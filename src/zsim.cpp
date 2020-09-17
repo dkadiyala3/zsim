@@ -29,6 +29,10 @@
 #include "zsim.h"
 #include <algorithm>
 //#include <bits/signum.h>
+#define _SIGNAL_H
+#include <bits/signum.h>
+#undef _SIGNAL_H
+// >>>>>>> b46a6ed... [build] Make zsim Ubuntu 18.04 compatible
 #include <dlfcn.h>
 #include <execinfo.h>
 #include <fstream>
