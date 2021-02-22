@@ -26,6 +26,74 @@
 #include "simple_core.h"
 #include "filter_cache.h"
 #include "zsim.h"
+#include <iostream>
+
+//NIC buffer variables
+//extern UINT64 nic_buffer_addr;
+UINT64 nic_buffer_addr;
+UINT64 buffer_fill_addr=0;
+
+UINT64 simple_count=0;
+uint64_t next_packet_count=0;
+
+INT32 buffer_ini_flag=0;
+INT32 buffer_ini_flag2=0;
+
+void get_nic_buffer_addr(VOID * ea){
+	if (buffer_ini_flag==0)
+	{
+		//start transmission once buffer_fill is initialized to c0ffee
+		if (*static_cast<UINT64*>(ea) == 0xc0ffee ) 
+		{
+			std::cout<<"PIN observed buffer_fill addr: "<<std::hex<<(UINT64)ea <<std::endl;
+			buffer_ini_flag=1;
+			//FIXME: hardcoding for now
+			std::cout<<"PIN init buffer addresses"<<std::endl;
+		//	buffer_fill_addr=0x7fffffffea68;
+		//	nic_buffer_addr=0x7fffffffea80;
+			buffer_fill_addr = (UINT64)ea;
+		}
+	}
+
+
+	if(buffer_ini_flag2==0)
+	{
+		if (*static_cast<UINT64*>(ea) == 0xdeadbeee ) 
+		{
+			buffer_ini_flag2++;
+			nic_buffer_addr = (UINT64)ea;
+			std::cout << "PIN: Got buffer address!: 0x" << std::hex << (UINT64)ea << std::endl;
+			
+
+		}
+	}	
+
+
+}
+
+void nic_send_packet()
+{
+	//start transmission once buffer_fill is initialized to c0ffee
+	if(buffer_ini_flag2<1) return;
+	if(buffer_ini_flag<1) return;
+	
+	//FIXME: simple count is a testing var. remove when appropriate
+	if(simple_count>14) return;
+	if(next_packet_count<1000){
+		next_packet_count++;
+		return;
+	}
+	next_packet_count=0;
+
+
+	std::cout<<"write to nic_buffer"<<std::endl;
+	
+	*static_cast<UINT64*>((UINT64*)(nic_buffer_addr)) = simple_count;
+	*static_cast<UINT64*>((UINT64*)(buffer_fill_addr)) = 0xaabb;
+	//*static_cast<UINT64*>((UINT64*)(hack_addr)) = simple_count;
+	simple_count++;
+}
+
 
 SimpleCore::SimpleCore(FilterCache* _l1i, FilterCache* _l1d, g_string& _name) : Core(_name), l1i(_l1i), l1d(_l1d), instrs(0), curCycle(0), haltedCycles(0) {
 }
@@ -49,10 +117,13 @@ uint64_t SimpleCore::getPhaseCycles() const {
 
 void SimpleCore::load(Address addr) {
     curCycle = l1d->load(addr, curCycle);
+	get_nic_buffer_addr((void*)addr);
+	nic_send_packet();
 }
 
 void SimpleCore::store(Address addr) {
     curCycle = l1d->store(addr, curCycle);
+	//get_nic_buffer_addr((void*)addr);
 }
 
 void SimpleCore::bbl(Address bblAddr, BblInfo* bblInfo) {
