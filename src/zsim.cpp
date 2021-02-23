@@ -142,7 +142,7 @@ VOID SimThreadStart(THREADID tid);
 VOID SimThreadFini(THREADID tid);
 VOID SimEnd();
 
-VOID Handle_register_buffer(THREADID tid, ADDRINT buffer_addr);
+VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field);
 VOID HandleMagicOp(THREADID tid, ADDRINT op);
 
 VOID FakeCPUIDPre(THREADID tid, REG eax, REG ecx);
@@ -574,7 +574,7 @@ VOID Instruction(INS ins) {
 
 	if (INS_IsXchg(ins) && INS_OperandReg(ins, 0) == REG_RBX && INS_OperandReg(ins, 1) == REG_RBX) {
 		std::cout<<"zsim: xchg rbx rbx caught!"<<std::endl;
-        INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR) Handle_register_buffer, IARG_THREAD_ID, IARG_REG_VALUE, REG_RBX, IARG_END);
+        INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR) HandleNicMagicOp, IARG_THREAD_ID, IARG_REG_VALUE, REG_RBX, IARG_REG_VALUE, REG_RCX, IARG_END);
 	}
 
     //Intercept and process magic ops
@@ -1134,10 +1134,9 @@ VOID SimEnd() {
 
 
 
-VOID Handle_register_buffer(THREADID tid, ADDRINT buffer_addr) {
-	std::cout<<"handling register_buffer - tid:"<<tid<<", buffer_addr: "<<std::hex<<(UINT64)buffer_addr<<std::endl;
-	//TODO: find a way to pass buffer_addr to appropriate thread/process
-	
+VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
+	std::cout<<"zsim: handling register_buffer - tid:"<<tid<<", buffer_addr: "<<std::hex<<(UINT64)val<<", field: "<<std::hex<<(UINT64)field<<std::endl;
+	//TODO: find a way to pass buffer_addr to appropriate thread/process	
 }
 
 // Magic ops interface

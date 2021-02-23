@@ -1,14 +1,18 @@
 
 
-int register_buffer(void * buffer_addr)
+int register_buffer(void * val, void* field)
 {
+//variables: start addr of WQ/CQ
+//			 size of WQ/CQ
+//can distinguish the type of variable depending on value of rbx?
 	int dummy;
 	asm(
 		"movq %1, %%rbx;"
+		"movq %2, %%rcx;"
 		"xchg %%rbx, %%rbx;"
-		//"movq %%rbx, %0"
 		:"=r" (dummy)
-		:"r"(buffer_addr)
+		:"r"(val), "r"(field)
+		:"%rbx","%rcx" //clobbered registers
 	);
 	return 0;
 }

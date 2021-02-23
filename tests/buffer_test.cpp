@@ -25,7 +25,7 @@ int main() {
     //for (uint64_t i = 0; i < 16; i++) {
     //}
 
-	register_buffer((void*) nic_buffer);
+	register_buffer((void*) nic_buffer, (void*)0xaa);
     
 	int count=0;
 	while(1)
