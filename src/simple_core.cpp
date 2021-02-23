@@ -30,7 +30,7 @@
 
 //NIC buffer variables
 //extern UINT64 nic_buffer_addr;
-UINT64 nic_buffer_addr;
+UINT64 nic_buffer_addr=0;
 UINT64 buffer_fill_addr=0;
 
 UINT64 simple_count=0;
@@ -48,7 +48,6 @@ void get_nic_buffer_addr(VOID * ea){
 			std::cout<<"PIN observed buffer_fill addr: "<<std::hex<<(UINT64)ea <<std::endl;
 			buffer_ini_flag=1;
 			//FIXME: hardcoding for now
-			std::cout<<"PIN init buffer addresses"<<std::endl;
 		//	buffer_fill_addr=0x7fffffffea68;
 		//	nic_buffer_addr=0x7fffffffea80;
 			buffer_fill_addr = (UINT64)ea;
