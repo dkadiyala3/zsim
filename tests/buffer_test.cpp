@@ -1,6 +1,7 @@
 #include <iostream>
 #include <cstdint>
 #include <stdlib.h>
+#include "magic_insts.hpp"
 
 using namespace std;
 
@@ -24,6 +25,7 @@ int main() {
     //for (uint64_t i = 0; i < 16; i++) {
     //}
 
+	register_buffer((void*) nic_buffer);
     
 	int count=0;
 	while(1)
