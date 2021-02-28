@@ -70,6 +70,60 @@ void get_nic_buffer_addr(VOID * ea){
 
 }
 
+
+int wqcq_flag=0;
+void nic_send_packet(THREADID tid)
+{
+	if(!wq_valid[tid]) return;
+	if(!cq_valid[tid]) return;
+
+	if(wqcq_flag==0)
+	{
+		wqcq_flag++;
+		std::cout<<"NIC_SEND_PACKET: wq_addr:"<<std::hex<<wq_addr[tid]<<std::endl;
+	}
+
+	//FIXME: simple count is a testing var. remove when appropriate
+	if(simple_count>14) return;
+	if(next_packet_count<1000){
+		next_packet_count++;
+		return;
+	}
+	next_packet_count=0;
+
+	//TODO: handle head and tail wrap around
+	if(*wq_head[tid]>*wq_tail[tid]){
+		//UINT64 * in_msg_addr =(UINT64*) wq_addr[tid]+((sizeof(uint64_t)) * (*wq_tail[tid]));
+		UINT64 * in_msg_addr =(UINT64*) wq_addr[tid]+( (*wq_tail[tid]));
+
+		std::cout<<"NIC_SEND_PACKET: inMsg_addr: wq["<<*wq_tail[tid]<<"]: "<<in_msg_addr<<std::endl;
+		UINT64 incoming_msg = *static_cast<UINT64*>(in_msg_addr); 
+
+		UINT64 out_msg = incoming_msg+0xaabb0000;
+
+		//UINT64 * out_addr = (UINT64*) cq_addr[tid]+((sizeof(uint64_t)) * (*cq_head[tid]));
+		UINT64 * out_addr = (UINT64*) cq_addr[tid]+( (*cq_head[tid]));
+		*static_cast<UINT64*>((UINT64*)(out_addr)) = out_msg;
+
+		//UINT64 next_cq_head = (*cq_head[tid]);	
+		(*wq_tail[tid])++;
+		(*cq_head[tid])++;
+		std::cout<<"NIC_SEND_PACKET: wq_tail:"<<*wq_tail[tid]<<std::endl;
+		std::cout<<"NIC_SEND_PACKET: cq_head:"<<*cq_head[tid]<<std::endl;
+	}
+
+	return;
+
+	std::cout<<"write to nic_buffer"<<std::endl;
+	
+	*static_cast<UINT64*>((UINT64*)(nic_buffer_addr)) = simple_count;
+	*static_cast<UINT64*>((UINT64*)(buffer_fill_addr)) = 0xaabb;
+	//*static_cast<UINT64*>((UINT64*)(hack_addr)) = simple_count;
+	simple_count++;
+}
+
+
+
 void nic_send_packet()
 {
 	//start transmission once buffer_fill is initialized to c0ffee
@@ -116,8 +170,8 @@ uint64_t SimpleCore::getPhaseCycles() const {
 
 void SimpleCore::load(Address addr) {
     curCycle = l1d->load(addr, curCycle);
-	get_nic_buffer_addr((void*)addr);
-	nic_send_packet();
+	//get_nic_buffer_addr((void*)addr);
+	//nic_send_packet();
 }
 
 void SimpleCore::store(Address addr) {
@@ -164,14 +218,19 @@ InstrFuncPtrs SimpleCore::GetFuncPtrs() {
 
 void SimpleCore::LoadFunc(THREADID tid, ADDRINT addr) {
     static_cast<SimpleCore*>(cores[tid])->load(addr);
+	nic_send_packet(tid);
 }
 
 void SimpleCore::StoreFunc(THREADID tid, ADDRINT addr) {
     static_cast<SimpleCore*>(cores[tid])->store(addr);
 }
 
+
 void SimpleCore::PredLoadFunc(THREADID tid, ADDRINT addr, BOOL pred) {
-    if (pred) static_cast<SimpleCore*>(cores[tid])->load(addr);
+    if (pred){
+		static_cast<SimpleCore*>(cores[tid])->load(addr);
+		nic_send_packet(tid);
+	}
 }
 
 void SimpleCore::PredStoreFunc(THREADID tid, ADDRINT addr, BOOL pred) {

@@ -1,6 +1,8 @@
 #!/bin/sh
 
-rm buffer_test
-rm buffer_test_2
-g++ buffer_test.cpp -std=c++11 -o buffer_test
-g++ buffer_test2.cpp -std=c++11 -o buffer_test_2
+#rm buffer_test
+#rm buffer_test_2
+#g++ buffer_test.cpp -std=c++11 -o buffer_test
+#g++ buffer_test2.cpp -std=c++11 -o buffer_test_2
+rm wqcq_test
+g++ wqcq_test.cpp -std=c++11 -o wqcq_test

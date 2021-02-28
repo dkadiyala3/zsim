@@ -187,11 +187,11 @@ extern bool cq_valid[MAX_THREADS];
 extern bool wq_valid[MAX_THREADS];
 extern uint64_t wq_addr[MAX_THREADS];
 extern uint64_t cq_addr[MAX_THREADS];
-extern uint32_t wq_head[MAX_THREADS];
-extern uint32_t wq_tail[MAX_THREADS];
-extern uint32_t cq_head[MAX_THREADS];
-extern uint32_t cq_tail[MAX_THREADS];
-extern uint32_t q_size;
+extern uint64_t* wq_head[MAX_THREADS];
+extern uint64_t* wq_tail[MAX_THREADS];
+extern uint64_t* cq_head[MAX_THREADS];
+extern uint64_t* cq_tail[MAX_THREADS];
+extern uint64_t q_size;
 
 
 //Process-wide global variables, defined in zsim.cpp

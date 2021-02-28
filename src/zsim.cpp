@@ -116,20 +116,20 @@ bool cq_valid[MAX_THREADS];
 bool wq_valid[MAX_THREADS];
 uint64_t wq_addr[MAX_THREADS];
 uint64_t cq_addr[MAX_THREADS];
-uint32_t wq_head[MAX_THREADS];
-uint32_t wq_tail[MAX_THREADS];
-uint32_t cq_head[MAX_THREADS];
-uint32_t cq_tail[MAX_THREADS];
-uint32_t q_size=32;
+uint64_t* wq_head[MAX_THREADS];
+uint64_t* wq_tail[MAX_THREADS];
+uint64_t* cq_head[MAX_THREADS];
+uint64_t* cq_tail[MAX_THREADS];
+uint64_t q_size=32;
 
 static void init_NIC_queue(){
-	for(uint32_t i;i<MAX_THREADS;i++){
+	for(uint32_t i=0; i<MAX_THREADS; i++){
 		wq_valid[i]=false;
 		cq_valid[i]=false;
-		wq_head[i]=0;
-		wq_tail[i]=0;
-		cq_head[i]=0;
-		cq_tail[i]=0;
+		//wq_head[i]=0;
+		//wq_tail[i]=0;
+		//cq_head[i]=0;
+		//cq_tail[i]=0;
 	}
 }
 
@@ -1166,6 +1166,18 @@ VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
 	case 1:
 		cq_valid[tid]=true;
 		cq_addr[tid] = val;
+		break;
+	case 2:
+		wq_head[tid]=(uint64_t*)val;
+		break;
+	case 3:
+		wq_tail[tid]=(uint64_t*)val;
+		break;
+	case 4:
+		cq_head[tid]=(uint64_t*)val;
+		break;
+	case 5:
+		cq_tail[tid]=(uint64_t*)val;
 		break;
 	default:
 		break;
