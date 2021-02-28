@@ -114,8 +114,8 @@ Core* cores[MAX_THREADS];
 
 bool cq_valid[MAX_THREADS];
 bool wq_valid[MAX_THREADS];
-UINT64 wq_head_addr[MAX_THREADS];
-UINT64 cq_head_addr[MAX_THREADS];
+uint64_t wq_addr[MAX_THREADS];
+uint64_t cq_addr[MAX_THREADS];
 uint32_t wq_head[MAX_THREADS];
 uint32_t wq_tail[MAX_THREADS];
 uint32_t cq_head[MAX_THREADS];
