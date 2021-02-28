@@ -183,6 +183,16 @@ struct GlobSimInfo {
     TraceDriver* traceDriver;
 };
 
+extern bool cq_valid[MAX_THREADS];
+extern bool wq_valid[MAX_THREADS];
+extern UINT64 wq_head_addr[MAX_THREADS];
+extern UINT64 cq_head_addr[MAX_THREADS];
+extern uint32_t wq_head[MAX_THREADS];
+extern uint32_t wq_tail[MAX_THREADS];
+extern uint32_t cq_head[MAX_THREADS];
+extern uint32_t cq_tail[MAX_THREADS];
+extern uint32_t q_size=32;
+
 
 //Process-wide global variables, defined in zsim.cpp
 extern Core* cores[MAX_THREADS]; //tid->core array

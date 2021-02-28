@@ -112,6 +112,27 @@ static uint32_t cids[MAX_THREADS];
 // Per TID core pointers (TODO: phase out cid/tid state --- this is enough)
 Core* cores[MAX_THREADS];
 
+bool cq_valid[MAX_THREADS];
+bool wq_valid[MAX_THREADS];
+UINT64 wq_head_addr[MAX_THREADS];
+UINT64 cq_head_addr[MAX_THREADS];
+uint32_t wq_head[MAX_THREADS];
+uint32_t wq_tail[MAX_THREADS];
+uint32_t cq_head[MAX_THREADS];
+uint32_t cq_tail[MAX_THREADS];
+uint32_t q_size=32;
+
+static void init_NIC_queue(){
+	for(uint32_t i;i<MAX_THREADS;i++){
+		wq_valid[i]=false;
+		cq_valid[i]=false;
+		wq_head[i]=0;
+		wq_tail[i]=0;
+		cq_head[i]=0;
+		cq_tail[i]=0;
+	}
+}
+
 static inline void clearCid(uint32_t tid) {
     assert(tid < MAX_THREADS);
     assert(cids[tid] != INVALID_CID);
@@ -1136,7 +1157,19 @@ VOID SimEnd() {
 
 VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
 	std::cout<<"zsim: handling register_buffer - tid:"<<tid<<", buffer_addr: "<<std::hex<<(UINT64)val<<", field: "<<std::hex<<(UINT64)field<<std::endl;
-	//TODO: find a way to pass buffer_addr to appropriate thread/process	
+	//TODO: find a way to pass buffer_addr to appropriate thread/process
+	switch(field){
+	case 0:
+		wq_valid[tid]=true;
+		wq_addr[tid] = val;
+		break;
+	case 1:
+		cq_valid[tid]=true;
+		cq_addr[tid] = val;
+		break;
+	default:
+		break;
+	}
 }
 
 // Magic ops interface
@@ -1444,6 +1477,9 @@ static EXCEPT_HANDLING_RESULT InternalExceptionHandler(THREADID tid, EXCEPTION_I
 /* ===================================================================== */
 
 int main(int argc, char *argv[]) {
+	
+	init_NIC_queue();
+
     PIN_InitSymbols();
     if (PIN_Init(argc, argv)) return Usage();
 
