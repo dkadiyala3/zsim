@@ -56,5 +56,6 @@ int main() {
 		}
 	}
 
+	register_buffer((void*) 0, (void*) 0xdead);
     return 0;
 }

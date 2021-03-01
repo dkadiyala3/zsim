@@ -164,6 +164,7 @@ VOID SimThreadFini(THREADID tid);
 VOID SimEnd();
 
 VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field);
+void nic_send_packet_main(THREADID tid);
 VOID HandleMagicOp(THREADID tid, ADDRINT op);
 
 VOID FakeCPUIDPre(THREADID tid, REG eax, REG ecx);
@@ -553,6 +554,7 @@ static void PrintIp(THREADID tid, ADDRINT ip) {
 VOID Instruction(INS ins) {
     //Uncomment to print an instruction trace
     //INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR)PrintIp, IARG_THREAD_ID, IARG_REG_VALUE, REG_INST_PTR, IARG_END);
+    INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR) nic_send_packet_main, IARG_THREAD_ID,IARG_END);
 
     if (!procTreeNode->isInFastForward() || !zinfo->ffReinstrument) {
         AFUNPTR LoadFuncPtr = (AFUNPTR) IndirectLoadSingle;
@@ -1179,10 +1181,61 @@ VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
 	case 5:
 		cq_tail[tid]=(uint64_t*)val;
 		break;
+	case 0xdead: //invalidate entries after test app terminates
+		wq_valid[tid]=false;
+		cq_valid[tid]=false;
 	default:
 		break;
 	}
 }
+int Wqcq_flag=0;
+int Simple_count=0;
+int Next_packet_count=0;
+void nic_send_packet_main(THREADID tid)
+{
+	if(!wq_valid[tid]) return;
+	if(!cq_valid[tid]) return;
+
+	if(Wqcq_flag==0)
+	{
+		Wqcq_flag++;
+		std::cout<<"NIC_SEND_PACKET: wq_addr:"<<std::hex<<wq_addr[tid]<<std::endl;
+	}
+
+	//FIXME: simple count is a testing var. remove when appropriate
+	if(Simple_count>14) return;
+	if(Next_packet_count<1000){
+		Next_packet_count++;
+		return;
+	}
+	Next_packet_count=0;
+
+	//TODO: handle head and tail wrap around
+	if(*wq_head[tid]>*wq_tail[tid]){
+		//UINT64 * in_msg_addr =(UINT64*) wq_addr[tid]+((sizeof(uint64_t)) * (*wq_tail[tid]));
+		UINT64 * in_msg_addr =(UINT64*) wq_addr[tid]+( (*wq_tail[tid]));
+
+		std::cout<<"NIC_SEND_PACKET: inMsg_addr: wq["<<*wq_tail[tid]<<"]: "<<in_msg_addr<<std::endl;
+		UINT64 incoming_msg = *static_cast<UINT64*>(in_msg_addr); 
+
+		UINT64 out_msg = incoming_msg+0xaabb0000;
+
+		//UINT64 * out_addr = (UINT64*) cq_addr[tid]+((sizeof(uint64_t)) * (*cq_head[tid]));
+		UINT64 * out_addr = (UINT64*) cq_addr[tid]+( (*cq_head[tid]));
+		*static_cast<UINT64*>((UINT64*)(out_addr)) = out_msg;
+
+		//UINT64 next_cq_head = (*cq_head[tid]);	
+		(*wq_tail[tid])++;
+		(*cq_head[tid])++;
+		std::cout<<"NIC_SEND_PACKET: wq_tail:"<<*wq_tail[tid]<<std::endl;
+		std::cout<<"NIC_SEND_PACKET: cq_head:"<<*cq_head[tid]<<std::endl;
+	}
+
+	return;
+
+}
+
+
 
 // Magic ops interface
 /* TODO: In the future, we might want to return values to the program.
