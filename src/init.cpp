@@ -1019,9 +1019,18 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
     zinfo->contentionSim->postInit();
 
-    info("Initialization complete");
+	//init nic_elements ptr
+	//glob_nic_elements* nicInfo= gm_calloc<glob_nic_elements>();
+	nicInfo= gm_calloc<glob_nic_elements>();
 
-    //Causes every other process to wake up
+    gm_set_nic_ptr(nicInfo);
+  
+	//TODO: remove test_tag after validation
+	nicInfo->nic_elem[0].test_tag=0xdab055;
+
+	info("Initialization complete");
+    
+	//Causes every other process to wake up
     gm_set_glob_ptr(zinfo);
 }
 

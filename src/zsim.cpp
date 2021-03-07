@@ -95,6 +95,9 @@ INT32 Usage() {
 
 GlobSimInfo* zinfo;
 
+glob_nic_elements* nicInfo;
+
+
 /* Per-process variables */
 
 uint32_t procIdx;
@@ -596,7 +599,7 @@ VOID Instruction(INS ins) {
     }
 
 	if (INS_IsXchg(ins) && INS_OperandReg(ins, 0) == REG_RBX && INS_OperandReg(ins, 1) == REG_RBX) {
-		std::cout<<"zsim: xchg rbx rbx caught!"<<std::endl;
+		std::cout<<"zsim p"<<procIdx<<": xchg rbx rbx caught!"<<std::endl;
         INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR) HandleNicMagicOp, IARG_THREAD_ID, IARG_REG_VALUE, REG_RBX, IARG_REG_VALUE, REG_RCX, IARG_END);
 	}
 
@@ -1159,6 +1162,19 @@ VOID SimEnd() {
 
 VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
 	std::cout<<"zsim: handling register_buffer - tid:"<<tid<<", buffer_addr: "<<std::hex<<(UINT64)val<<", field: "<<std::hex<<(UINT64)field<<std::endl;
+
+	if(procIdx==0)
+	{
+		nicInfo->nic_elem[1].test_tag=0xE1E1;
+	}
+	if(procIdx==1)
+	{
+		nicInfo->nic_elem[2].test_tag=0xE2E2;
+	}
+
+	std::cout<<"temp_prt_statement from p"<<procIdx<<"- NICinfo-test_tag="<<nicInfo->nic_elem[procIdx].test_tag<<std::endl;
+	
+
 	//TODO: find a way to pass buffer_addr to appropriate thread/process
 	switch(field){
 	case 0:
@@ -1191,31 +1207,43 @@ VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
 int Wqcq_flag=0;
 int Simple_count=0;
 int Next_packet_count=0;
+struct timeval next_tv;
+
 void nic_send_packet_main(THREADID tid)
 {
 	if(!wq_valid[tid]) return;
 	if(!cq_valid[tid]) return;
 
+	struct timeval tv;
+	struct timezone tz;
+	gettimeofday(&tv, &tz);
 	if(Wqcq_flag==0)
 	{
-		Wqcq_flag++;
 		std::cout<<"NIC_SEND_PACKET: wq_addr:"<<std::hex<<wq_addr[tid]<<std::endl;
+		Wqcq_flag++;
+		next_tv.tv_sec=tv.tv_sec+2;
+		return;
 	}
+
+	//if(tv.tv_sec<next_tv.tv_sec) return;
 
 	//FIXME: simple count is a testing var. remove when appropriate
 	if(Simple_count>14) return;
-	if(Next_packet_count<1000){
-		Next_packet_count++;
-		return;
-	}
-	Next_packet_count=0;
+
+	//VirtGettimeofday(tid, (ADDRINT)(&tv));
+	//std::cout<<"t["<<tid<<"] virttime="<<tv.tv_sec<<std::endl;
+	//std::cout<<"t["<<tid<<"] virttimeusec="<<tv.tv_usec<<std::endl;
+
+	//std::cout<<"t["<<tid<<"] time="<<tv.tv_sec<<std::endl;
+	//std::cout<<"t["<<tid<<"] timeusec="<<tv.tv_usec<<std::endl;
+
 
 	//TODO: handle head and tail wrap around
 	if(*wq_head[tid]>*wq_tail[tid]){
 		//UINT64 * in_msg_addr =(UINT64*) wq_addr[tid]+((sizeof(uint64_t)) * (*wq_tail[tid]));
 		UINT64 * in_msg_addr =(UINT64*) wq_addr[tid]+( (*wq_tail[tid]));
 
-		std::cout<<"NIC_SEND_PACKET: inMsg_addr: wq["<<*wq_tail[tid]<<"]: "<<in_msg_addr<<std::endl;
+		//std::cout<<"NIC_SEND_PACKET: inMsg_addr: wq["<<*wq_tail[tid]<<"]: "<<in_msg_addr<<std::endl;
 		UINT64 incoming_msg = *static_cast<UINT64*>(in_msg_addr); 
 
 		UINT64 out_msg = incoming_msg+0xaabb0000;
@@ -1227,8 +1255,11 @@ void nic_send_packet_main(THREADID tid)
 		//UINT64 next_cq_head = (*cq_head[tid]);	
 		(*wq_tail[tid])++;
 		(*cq_head[tid])++;
-		std::cout<<"NIC_SEND_PACKET: wq_tail:"<<*wq_tail[tid]<<std::endl;
-		std::cout<<"NIC_SEND_PACKET: cq_head:"<<*cq_head[tid]<<std::endl;
+		//std::cout<<"NIC_SEND_PACKET: wq_tail:"<<*wq_tail[tid]<<std::endl;
+		//std::cout<<"NIC_SEND_PACKET: cq_head:"<<*cq_head[tid]<<std::endl;
+
+	next_tv.tv_sec=tv.tv_sec+2;
+
 	}
 
 	return;
@@ -1580,6 +1611,7 @@ int main(int argc, char *argv[]) {
     } else {
         while (!gm_isready()) usleep(1000);  // wait till proc idx 0 initializes everything
         zinfo = static_cast<GlobSimInfo*>(gm_get_glob_ptr());
+		nicInfo= static_cast<glob_nic_elements*>(gm_get_nic_ptr());
     }
 
     //If assertion below fails, use this to print maps

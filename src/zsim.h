@@ -72,6 +72,26 @@ enum ProcExitStatus {
     PROC_RESTARTME  = 2
 };
 
+
+struct nic_element {
+	uint64_t wq[32];
+	uint64_t cq[32];
+	uint64_t wq_addr; //not sure if needed
+	uint64_t cq_addr;
+	uint64_t wq_head;
+	uint64_t wq_tail;
+	uint64_t cq_head;
+	uint64_t cq_tail;
+	bool wq_valid;
+	bool cq_valid;
+	uint64_t test_tag; //TODO:remove after validation
+	PAD();
+};
+
+struct glob_nic_elements {
+	nic_element nic_elem[MAX_THREADS];
+};
+
 struct GlobSimInfo {
     //System configuration values, all read-only, set at initialization
     uint32_t numCores;
@@ -201,6 +221,8 @@ extern uint32_t lineBits; //process-local for performance, but logically global
 extern uint64_t procMask;
 
 extern GlobSimInfo* zinfo;
+
+extern glob_nic_elements* nicInfo;
 
 //Process-wide functions, defined in zsim.cpp
 uint32_t getCid(uint32_t tid);
