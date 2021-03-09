@@ -33,6 +33,32 @@
 #include "locks.h"
 #include "pad.h"
 
+#define NICELEM 		nicInfo->nic_elem[procIdx]
+#define NWQ_VAL 		nicInfo->nic_elem[procIdx].wq_valid
+#define NCQ_VAL 		nicInfo->nic_elem[procIdx].cq_valid
+
+#define NWQ_HEAD 		nicInfo->nic_elem[procIdx].wq_head
+#define NWQ_TAIL 		nicInfo->nic_elem[procIdx].wq_tail
+#define NCQ_HEAD 		nicInfo->nic_elem[procIdx].cq_head
+#define NCQ_TAIL 		nicInfo->nic_elem[procIdx].cq_tail
+
+#define NWQ_Q 			nicInfo->nic_elem[procIdx].wq
+#define NCQ_Q 			nicInfo->nic_elem[procIdx].cq
+
+
+#define NICELEM_P(a) 	nicInfo->nic_elem[a]
+#define NWQ_val_P(a) 	nicInfo->nic_elem[a].wq_valid
+#define NCQ_VAL_P(a)	nicInfo->nic_elem[a].cq_valid
+
+#define NWQ_HEAD_P(a) 	nicInfo->nic_elem[a].wq_head
+#define NWQ_TAIL_P(a) 	nicInfo->nic_elem[a].wq_tail
+#define NCQ_HEAD_P(a) 	nicInfo->nic_elem[a].cq_head
+#define NCQ_TAIL_P(a) 	nicInfo->nic_elem[a].cq_tail
+
+#define NWQ_Q_P(a)		nicInfo->nic_elem[a].wq
+#define NCQ_Q_P(a)		nicInfo->nic_elem[a].cq
+
+
 class Core;
 class Scheduler;
 class AggregateStat;

@@ -126,14 +126,6 @@ uint64_t* cq_tail[MAX_THREADS];
 uint64_t q_size=32;
 
 static void init_NIC_queue(){
-	for(uint32_t i=0; i<MAX_THREADS; i++){
-		wq_valid[i]=false;
-		cq_valid[i]=false;
-		//wq_head[i]=0;
-		//wq_tail[i]=0;
-		//cq_head[i]=0;
-		//cq_tail[i]=0;
-	}
 }
 
 static inline void clearCid(uint32_t tid) {
@@ -1161,49 +1153,60 @@ VOID SimEnd() {
 
 
 VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
-	std::cout<<"zsim: handling register_buffer - tid:"<<tid<<", buffer_addr: "<<std::hex<<(UINT64)val<<", field: "<<std::hex<<(UINT64)field<<std::endl;
-
-	if(procIdx==0)
-	{
-		nicInfo->nic_elem[1].test_tag=0xE1E1;
-	}
-	if(procIdx==1)
-	{
-		nicInfo->nic_elem[2].test_tag=0xE2E2;
-	}
-
-	std::cout<<"temp_prt_statement from p"<<procIdx<<"- NICinfo-test_tag="<<nicInfo->nic_elem[procIdx].test_tag<<std::endl;
-	
+	//std::cout<<"zsim: handling register_buffer - tid:"<<tid<<", buffer_addr: "<<std::hex<<(UINT64)val<<", field: "<<std::hex<<(UINT64)field<<std::endl;
 
 	//TODO: find a way to pass buffer_addr to appropriate thread/process
 	switch(field){
 	case 0:
-		wq_valid[tid]=true;
-		wq_addr[tid] = val;
+		//wq_valid[tid]=true;
+		//wq_addr[tid] = val;
+		nicInfo->nic_elem[procIdx].wq_valid=true;
+		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].wq[0]));
 		break;
 	case 1:
-		cq_valid[tid]=true;
-		cq_addr[tid] = val;
+		//cq_valid[tid]=true;
+		//cq_addr[tid] = val;
+		//nicInfo->nic_elem[procIdx].cq_valid=true;
+		NICELEM.cq_valid=true;
+		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].cq[0]));
 		break;
 	case 2:
-		wq_head[tid]=(uint64_t*)val;
+		//wq_head[tid]=(uint64_t*)val;
+		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].wq_head));
 		break;
 	case 3:
-		wq_tail[tid]=(uint64_t*)val;
+		//wq_tail[tid]=(uint64_t*)val;
+		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].wq_tail));
 		break;
 	case 4:
-		cq_head[tid]=(uint64_t*)val;
+		//cq_head[tid]=(uint64_t*)val;
+		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].cq_head));
 		break;
 	case 5:
-		cq_tail[tid]=(uint64_t*)val;
+		//cq_tail[tid]=(uint64_t*)val;
+		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].cq_tail));
 		break;
 	case 0xdead: //invalidate entries after test app terminates
-		wq_valid[tid]=false;
-		cq_valid[tid]=false;
+		//wq_valid[tid]=false;
+		//cq_valid[tid]=false;
+		nicInfo->nic_elem[procIdx].wq_head=0;
+		nicInfo->nic_elem[procIdx].wq_tail=0;
+		nicInfo->nic_elem[procIdx].cq_head=0;
+		nicInfo->nic_elem[procIdx].cq_tail=0;
+		nicInfo->nic_elem[procIdx].wq_valid=false;
+		nicInfo->nic_elem[procIdx].cq_valid=false;
+		break;
+	case 0xaa://test_tag TODO:remove after testing
+		//*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].test_tag));
+		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[0].test_tag));
+		break;
+
 	default:
 		break;
 	}
 }
+
+
 int Wqcq_flag=0;
 int Simple_count=0;
 int Next_packet_count=0;
@@ -1211,15 +1214,17 @@ struct timeval next_tv;
 
 void nic_send_packet_main(THREADID tid)
 {
-	if(!wq_valid[tid]) return;
-	if(!cq_valid[tid]) return;
+
+	//if(!nicInfo->nic_elem[procIdx].wq_valid) return;
+	//if(!nicInfo->nic_elem[procIdx].cq_valid) return;
+	if(!NWQ_VAL) return;
+	if(!NCQ_VAL) return;
 
 	struct timeval tv;
 	struct timezone tz;
 	gettimeofday(&tv, &tz);
 	if(Wqcq_flag==0)
 	{
-		std::cout<<"NIC_SEND_PACKET: wq_addr:"<<std::hex<<wq_addr[tid]<<std::endl;
 		Wqcq_flag++;
 		next_tv.tv_sec=tv.tv_sec+2;
 		return;
@@ -1228,43 +1233,59 @@ void nic_send_packet_main(THREADID tid)
 	//if(tv.tv_sec<next_tv.tv_sec) return;
 
 	//FIXME: simple count is a testing var. remove when appropriate
-	if(Simple_count>14) return;
+	//if(Simple_count>14) return;
 
 	//VirtGettimeofday(tid, (ADDRINT)(&tv));
-	//std::cout<<"t["<<tid<<"] virttime="<<tv.tv_sec<<std::endl;
-	//std::cout<<"t["<<tid<<"] virttimeusec="<<tv.tv_usec<<std::endl;
-
-	//std::cout<<"t["<<tid<<"] time="<<tv.tv_sec<<std::endl;
-	//std::cout<<"t["<<tid<<"] timeusec="<<tv.tv_usec<<std::endl;
-
 
 	//TODO: handle head and tail wrap around
-	if(*wq_head[tid]>*wq_tail[tid]){
-		//UINT64 * in_msg_addr =(UINT64*) wq_addr[tid]+((sizeof(uint64_t)) * (*wq_tail[tid]));
-		UINT64 * in_msg_addr =(UINT64*) wq_addr[tid]+( (*wq_tail[tid]));
+	
 
-		//std::cout<<"NIC_SEND_PACKET: inMsg_addr: wq["<<*wq_tail[tid]<<"]: "<<in_msg_addr<<std::endl;
-		UINT64 incoming_msg = *static_cast<UINT64*>(in_msg_addr); 
-
+	if(NWQ_HEAD > NWQ_TAIL){
+		UINT64 incoming_msg = (UINT64) NWQ_Q[NWQ_TAIL];
 		UINT64 out_msg = incoming_msg+0xaabb0000;
-
-		//UINT64 * out_addr = (UINT64*) cq_addr[tid]+((sizeof(uint64_t)) * (*cq_head[tid]));
-		UINT64 * out_addr = (UINT64*) cq_addr[tid]+( (*cq_head[tid]));
-		*static_cast<UINT64*>((UINT64*)(out_addr)) = out_msg;
-
-		//UINT64 next_cq_head = (*cq_head[tid]);	
-		(*wq_tail[tid])++;
-		(*cq_head[tid])++;
-		//std::cout<<"NIC_SEND_PACKET: wq_tail:"<<*wq_tail[tid]<<std::endl;
-		//std::cout<<"NIC_SEND_PACKET: cq_head:"<<*cq_head[tid]<<std::endl;
-
-	next_tv.tv_sec=tv.tv_sec+2;
-
+		NCQ_Q[NCQ_HEAD] = out_msg;
+		NWQ_TAIL++;
+		NCQ_HEAD++;
+		next_tv.tv_sec=tv.tv_sec+2;
 	}
+	
+//	if(nicInfo->nic_elem[procIdx].wq_head > nicInfo->nic_elem[procIdx].wq_tail){
+//		UINT64 incoming_msg = (UINT64) nicInfo->nic_elem[procIdx].wq[nicInfo->nic_elem[procIdx].wq_tail];
+//		UINT64 out_msg = incoming_msg+0xaabb0000;
+//		nicInfo->nic_elem[procIdx].cq[nicInfo->nic_elem[procIdx].cq_head] = out_msg;
+//		nicInfo->nic_elem[procIdx].wq_tail++;
+//		nicInfo->nic_elem[procIdx].cq_head++;
+//		next_tv.tv_sec=tv.tv_sec+2;
+//	}
+
 
 	return;
 
 }
+
+
+//	if(*wq_head[tid]>*wq_tail[tid]){
+//		//UINT64 * in_msg_addr =(UINT64*) wq_addr[tid]+((sizeof(uint64_t)) * (*wq_tail[tid]));
+//		UINT64 * in_msg_addr =(UINT64*) wq_addr[tid]+( (*wq_tail[tid]));
+//
+//		//std::cout<<"NIC_SEND_PACKET: inMsg_addr: wq["<<*wq_tail[tid]<<"]: "<<in_msg_addr<<std::endl;
+//		UINT64 incoming_msg = *static_cast<UINT64*>(in_msg_addr); 
+//
+//		UINT64 out_msg = incoming_msg+0xaabb0000;
+//
+//		//UINT64 * out_addr = (UINT64*) cq_addr[tid]+((sizeof(uint64_t)) * (*cq_head[tid]));
+//		UINT64 * out_addr = (UINT64*) cq_addr[tid]+( (*cq_head[tid]));
+//		*static_cast<UINT64*>((UINT64*)(out_addr)) = out_msg;
+//
+//		//UINT64 next_cq_head = (*cq_head[tid]);	
+//		(*wq_tail[tid])++;
+//		(*cq_head[tid])++;
+//		//std::cout<<"NIC_SEND_PACKET: wq_tail:"<<*wq_tail[tid]<<std::endl;
+//		//std::cout<<"NIC_SEND_PACKET: cq_head:"<<*cq_head[tid]<<std::endl;
+//
+//	next_tv.tv_sec=tv.tv_sec+2;
+//
+//	}
 
 
 
