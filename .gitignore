@@ -9,3 +9,4 @@ zsim.out
 *.swp
 *nfs*
 pintool.log
+tests/old_wqcq_test.cpp
