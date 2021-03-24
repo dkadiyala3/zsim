@@ -114,6 +114,22 @@ struct nic_element {
 	PAD();
 };
 
+typedef struct wq_entry{
+	//first double-word (8 bytes)
+	uint8_t op;        //up to 64 soNUMA ops
+	volatile bool SR;        //sense reverse bit
+	volatile bool valid;    //set with a new WQ entry, unset when entry completed. Required for pipelining async ops
+	uint64_t buf_addr;
+	uint8_t cid;
+	uint16_t nid;
+	//second double-word (8 bytes)
+	uint64_t offset;
+	uint64_t length;
+} wq_entry_t;
+
+
+
+
 struct glob_nic_elements {
 	nic_element nic_elem[MAX_THREADS];
 };

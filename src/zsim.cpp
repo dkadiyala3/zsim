@@ -549,7 +549,7 @@ static void PrintIp(THREADID tid, ADDRINT ip) {
 VOID Instruction(INS ins) {
     //Uncomment to print an instruction trace
     //INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR)PrintIp, IARG_THREAD_ID, IARG_REG_VALUE, REG_INST_PTR, IARG_END);
-    INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR) nic_send_packet_main, IARG_THREAD_ID,IARG_END);
+    //INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR) nic_send_packet_main, IARG_THREAD_ID,IARG_END);
 
     if (!procTreeNode->isInFastForward() || !zinfo->ffReinstrument) {
         AFUNPTR LoadFuncPtr = (AFUNPTR) IndirectLoadSingle;
@@ -1214,6 +1214,7 @@ struct timeval next_tv;
 
 void nic_send_packet_main(THREADID tid)
 {
+	std::cout<<"in NIC_SNED_PACKET"<<std::endl;
 
 	//if(!nicInfo->nic_elem[procIdx].wq_valid) return;
 	//if(!nicInfo->nic_elem[procIdx].cq_valid) return;
