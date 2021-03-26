@@ -13,3 +13,6 @@ rm buffer_test_2
 rm buffer_test
 g++ buffer_test.cpp -std=c++11 -o buffer_test
 g++ buffer_test2.cpp -std=c++11 -o buffer_test_2
+
+rm qp_test
+g++ qp_test.cpp -std=c++11 -o qp_test

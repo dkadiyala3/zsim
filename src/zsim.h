@@ -33,6 +33,8 @@
 #include "locks.h"
 #include "pad.h"
 
+#define MAX_NUM_WQ 128
+
 #define NICELEM 		nicInfo->nic_elem[procIdx]
 #define NWQ_VAL 		nicInfo->nic_elem[procIdx].wq_valid
 #define NCQ_VAL 		nicInfo->nic_elem[procIdx].cq_valid
@@ -99,20 +101,6 @@ enum ProcExitStatus {
 };
 
 
-struct nic_element {
-	uint64_t wq[32];
-	uint64_t cq[32];
-	uint64_t wq_addr; //not sure if needed
-	uint64_t cq_addr;
-	uint64_t wq_head;
-	uint64_t wq_tail;
-	uint64_t cq_head;
-	uint64_t cq_tail;
-	bool wq_valid;
-	bool cq_valid;
-	uint64_t test_tag; //TODO:remove after validation
-	PAD();
-};
 
 typedef struct wq_entry{
 	//first double-word (8 bytes)
@@ -127,7 +115,39 @@ typedef struct wq_entry{
 	uint64_t length;
 } wq_entry_t;
 
+typedef struct cq_entry{
+    volatile bool SR;     //sense reverse bit
+    volatile bool success; /* Success bit/type */
+    volatile unsigned int tid; /* Uses tid to specify incoming send id and qp */
+    volatile uint64_t recv_buf_addr; /* Incoming recv buf block address (42 bits) */
+} cq_entry_t;
 
+typedef struct rmc_wq {
+    wq_entry_t q[MAX_NUM_WQ];
+    uint8_t head;
+    uint8_t SR ;    //sense reverse bit
+} rmc_wq_t;
+
+typedef struct rmc_cq {
+    cq_entry_t q[MAX_NUM_WQ];
+    uint8_t tail;
+    uint8_t SR ;    //sense reverse bit
+} rmc_cq_t;
+
+struct nic_element {
+	rmc_wq_t wq;
+	rmc_cq_t cq;
+	uint64_t wq_tail;
+	uint64_t cq_head;
+	bool wq_valid;
+	bool cq_valid;
+//	uint64_t wq_addr; //not sure if needed
+//	uint64_t cq_addr;
+//	uint64_t wq_head;
+//	uint64_t cq_tail;
+//	uint64_t test_tag; //TODO:remove after validation
+	PAD();
+};
 
 
 struct glob_nic_elements {

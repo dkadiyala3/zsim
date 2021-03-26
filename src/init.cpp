@@ -1026,7 +1026,6 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     gm_set_nic_ptr(nicInfo);
   
 	//TODO: remove test_tag after validation
-	nicInfo->nic_elem[0].test_tag=0xdab055;
 
 	info("Initialization complete");
     
