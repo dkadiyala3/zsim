@@ -1158,31 +1158,31 @@ VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
 	case 0://WQ
 		//nicInfo->nic_elem[procIdx].wq_valid=true;
 		//*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].wq.q[0]));
-		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].wq));
-		NICELEM.wq.head=0;
-		NICELEM.wq.SR=1;
+		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(nicInfo->nic_elem[procIdx].wq);
+		NICELEM.wq->head=0;
+		NICELEM.wq->SR=1;
 		for(int i=0; i<MAX_NUM_WQ; i++){
-			NICELEM.wq.q[i].SR=0;
+			NICELEM.wq->q[i].SR=0;
 		}
 		NICELEM.wq_tail=0;
 		NICELEM.wq_valid=true;
 		break;
 	case 1://CQ
 		//nicInfo->nic_elem[procIdx].cq_valid=true;
-		NICELEM.cq.tail=0;
-		NICELEM.cq.SR=1;
+		NICELEM.cq->tail=0;
+		NICELEM.cq->SR=1;
 		for(int i=0; i<MAX_NUM_WQ; i++){
-			NICELEM.cq.q[i].SR=0;
+			NICELEM.cq->q[i].SR=0;
 		}
 
 		NICELEM.cq_valid=true;
 		//*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].cq.q[0]));
-		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].cq));
+		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(nicInfo->nic_elem[procIdx].cq);
 		break;
-	//case 2:
-	//	//wq_head[tid]=(uint64_t*)val;
-	//	*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].wq_head));
-	//	break;
+	case 2: // wq_head
+		//wq_head[tid]=(uint64_t*)val;
+		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].wq->head));
+		break;
 	//case 3:
 	//	//wq_tail[tid]=(uint64_t*)val;
 	//	*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].wq_tail));

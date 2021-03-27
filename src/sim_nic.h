@@ -23,20 +23,20 @@ void run_NIC_proc(){
 		if(!glob_nicInfo->nic_elem[0].wq_valid) continue;
 		if(!glob_nicInfo->nic_elem[0].cq_valid) continue;
 
-		uint8_t wq_head = glob_nicInfo->nic_elem[0].wq.head;
+		uint8_t wq_head = glob_nicInfo->nic_elem[0].wq->head;
 		//uint8_t wq_tail = glob_nicInfo->nic_elem[0].wq_tail;
 		uint8_t wq_tail = 0;
-		wq_entry_t cur_wq_entry=glob_nicInfo->nic_elem[0].wq.q[wq_tail];
-		while(cur_wq_entry.valid!=1 || cur_wq_entry.SR!=glob_nicInfo->nic_elem[0].wq.SR){
-			cur_wq_entry=glob_nicInfo->nic_elem[0].wq.q[wq_tail];
+		wq_entry_t cur_wq_entry=glob_nicInfo->nic_elem[0].wq->q[wq_tail];
+		while(cur_wq_entry.valid!=1 || cur_wq_entry.SR!=glob_nicInfo->nic_elem[0].wq->SR){
+			cur_wq_entry=glob_nicInfo->nic_elem[0].wq->q[wq_tail];
 		}
 
 		uint8_t wq_entry_op = cur_wq_entry.op;
 
 		std::cout<<"wq_entry op is "<<wq_entry_op<<std::endl;
 
-		glob_nicInfo->nic_elem[0].cq.q[0].tid=0xab;
-		glob_nicInfo->nic_elem[0].cq.q[0].SR=glob_nicInfo->nic_elem[0].cq.SR;
+		glob_nicInfo->nic_elem[0].cq->q[0].tid=0xab;
+		glob_nicInfo->nic_elem[0].cq->q[0].SR=glob_nicInfo->nic_elem[0].cq->SR;
 
 		break;
 
