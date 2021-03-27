@@ -11,7 +11,6 @@
 
 void run_NIC_proc(){
 
-
 	glob_nic_elements* glob_nicInfo;
 	glob_nicInfo= static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 
@@ -29,11 +28,13 @@ void run_NIC_proc(){
 		wq_entry_t cur_wq_entry=glob_nicInfo->nic_elem[0].wq->q[wq_tail];
 		while(cur_wq_entry.valid!=1 || cur_wq_entry.SR!=glob_nicInfo->nic_elem[0].wq->SR){
 			cur_wq_entry=glob_nicInfo->nic_elem[0].wq->q[wq_tail];
+			//std::cout<<"cur_wq_entryt.valdi="<<cur_wq_entry.valid<<", cur_wq_entry.SR="<<cur_wq_entry.SR<<",wq->SR="<<glob_nicInfo->nic_elem[0].wq->SR<<std::endl;
+			usleep(500);
 		}
 
-		uint8_t wq_entry_op = cur_wq_entry.op;
+		uint16_t wq_entry_op = cur_wq_entry.op;
 
-		std::cout<<"wq_entry op is "<<wq_entry_op<<std::endl;
+		std::cout<<"wq_entry op is "<<std::hex<<wq_entry_op<<std::endl;
 
 		glob_nicInfo->nic_elem[0].cq->q[0].tid=0xab;
 		glob_nicInfo->nic_elem[0].cq->q[0].SR=glob_nicInfo->nic_elem[0].cq->SR;

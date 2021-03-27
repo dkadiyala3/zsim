@@ -12,11 +12,8 @@ int main() {
 	rmc_wq_t * wq;
 	rmc_cq_t * cq;
 
-	uint64_t *wq_head;
-	uint8_t *wq_SR;
-	
-	register_buffer((void*) (&wq_head), (void*) 2);
-	std::cout<<"APP: wq_head="<<std::hex<<wq_head<<std::endl;
+	//register_buffer((void*) (&wq_head), (void*) 2);
+	//std::cout<<"APP: wq_head="<<std::hex<<wq_head<<std::endl;
 	register_buffer((void*) (&wq), (void*) 0);
 	register_buffer((void*) (&cq), (void*) 1);
 
@@ -28,14 +25,14 @@ int main() {
 
 	int count=0;
 
-	//uint8_t wq_head = wq->head;
-	//uint8_t wq_head = (*wq).head;
-	uint8_t cq_tail = cq->tail;
-	//uint8_t wq_SR = wq->SR;
-	uint8_t cq_SR = cq->SR;
+	uint32_t wq_head = wq->head;
+	uint32_t cq_tail = cq->tail;
+	bool wq_SR = wq->SR;
+	bool cq_SR = cq->SR;
 
+	bool cq_entry_SR = cq->q[0].SR;
 
-	//std::cout<<"wq->head="<<wq_head<<", wq->SR="<<wq_SR<<"cq->SR="<<cq_SR<<std::endl;
+	std::cout<<"wq->head="<<wq_head<<", wq->SR="<<wq_SR<<", cq->SR="<<cq_SR<<", cq_entry_SR="<<cq_entry_SR<<std::endl;
 
 	wq->q[wq->head].op=0xcc;
 	wq->q[wq->head].valid=true;
