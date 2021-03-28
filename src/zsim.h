@@ -118,20 +118,22 @@ typedef struct wq_entry{
 typedef struct cq_entry{
     volatile bool SR;     //sense reverse bit
     volatile bool success; /* Success bit/type */
-    volatile unsigned int tid; /* Uses tid to specify incoming send id and qp */
-    volatile uint64_t recv_buf_addr; /* Incoming recv buf block address (42 bits) */
+    //volatile unsigned int tid; /* Uses tid to specify incoming send id and qp */
+    uint32_t tid; /* Uses tid to specify incoming send id and qp */
+    //volatile uint64_t recv_buf_addr; /* Incoming recv buf block address (42 bits) */
+    uint64_t recv_buf_addr; /* Incoming recv buf block address (42 bits) */
 } cq_entry_t;
 
 typedef struct rmc_wq {
     wq_entry_t q[MAX_NUM_WQ];
     uint32_t head;
-    uint32_t SR ;    //sense reverse bit
+    bool SR ;    //sense reverse bit
 } rmc_wq_t;
 
 typedef struct rmc_cq {
     cq_entry_t q[MAX_NUM_WQ];
     uint32_t tail;
-    uint32_t SR ;    //sense reverse bit
+    bool SR ;    //sense reverse bit
 } rmc_cq_t;
 
 struct nic_element {
