@@ -15,4 +15,4 @@
 #g++ buffer_test2.cpp -std=c++11 -o buffer_test_2
 
 rm qp_test
-g++ qp_test.cpp -std=c++11 -o qp_test
+g++ qp_test.cpp zsim_nic_defines.cpp -std=c++11 -o qp_test
