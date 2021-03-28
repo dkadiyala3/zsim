@@ -50,3 +50,14 @@ int register_buffer(void * val, void* field)
 	);
 	return 0;
 }
+
+int reg_wq(rmc_wq_t ** wq){
+	register_buffer((void*) (wq), (void*) 0);
+	return 0;
+}
+
+int reg_cq(rmc_cq_t **cq){
+	register_buffer((void*) (cq), (void*) 1);
+	return 0;
+}
+

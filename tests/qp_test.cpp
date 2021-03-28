@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <stdlib.h>
 #include <stdint.h>
-#include "magic_insts.hpp"
+#include "zsim_nic_defines.hpp"
 
 using namespace std;
 
