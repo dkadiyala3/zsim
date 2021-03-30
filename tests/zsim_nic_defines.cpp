@@ -36,8 +36,107 @@ successStruct rmc_check_cq(rmc_wq_t *wq, rmc_cq_t *cq){
 	uint32_t cq_tail = cq->tail;
 	ret.success=1;
 
+	wq_entry_t raw_wqe;
+	do{
+		raw_wqe=wq->q[wq->head];
 
+		cq_entry_t raw_cqe_entry = cq->q[cq_tail];
+		bool tail_SR=raw_cqe_entry.SR;
+		while((tail_SR==cq->SR) && (ret.success!=0))
+		{
+			cq->tail = cq->tail + 1;
+			if (cq->tail >= MAX_NUM_WQ) {
+                cq->tail = 0;
+                cq->SR ^= 1;
+            }
+
+		
+			if ( raw_cqe_entry.success == 0x7F) {
+				ret.recv_buf_addr =  raw_cqe_entry.recv_buf_addr;
+				ret.op = RMC_INCOMING_SEND;
+				ret.tid = raw_cqe_entry.tid;
+				return ret;		
+			}
+
+			//FIXME: tid supposed to be used like this?
+			tid = raw_cqe_entry.tid;
+	        wq->q[tid].valid = 0;
+	
+		  	ret.op = wq->q[tid].op;
+			if (ret.op == RMC_SABRE) {
+				ret.success = cq->q[cq_tail].success;
+				if (ret.success == 0) {
+	                    ret.tid = tid;
+				}
+			}
+			else
+			{
+				ret.op=0;
+			}
+			cq_tail = cq->tail;
+	
+			//original code calls handler here
+	
+			raw_cqe_entry = cq->q[cq_tail]; 
+			tail_SR = raw_cqe_entry.SR;
+	
+	
+			}
+
+
+	}while (raw_wqe.valid && (ret.success != 0));
 
 
 	return ret;
+}
+
+//FIXME check data address datatype
+int rmc_hw_send(rmc_wq_t *wq, uint32_t ctx_id, void *data_address, uint64_t length, int nid)
+{
+	uint32_t wq_head = wq->head;
+
+	//original code manipulates length with cacheblock size (?)
+
+	 create_wq_entry(RMC_SEND, wq->SR, (uint32_t)ctx_id, (uint32_t)nid, (uint64_t)data_address, 0, length, (uint64_t)&(wq->q[wq_head]));
+
+	wq->head =  wq->head + 1;
+  	// check if WQ reached its end
+  	if (wq->head >= MAX_NUM_WQ) {
+    	wq->head = 0;
+		wq->SR ^= 1;
+	}
+	return 0;
+}
+
+void create_wq_entry(uint32_t op, bool SR, uint32_t cid, uint32_t nid,
+            uint64_t buf_addr, uint64_t offset, uint64_t length,
+            uint64_t wq_entry_addr) {
+	
+	wq_entry_t anEntry;
+    anEntry.op = op;
+    anEntry.SR = SR;
+    anEntry.valid = 1;
+    anEntry.buf_addr = buf_addr;
+    anEntry.cid = cid;
+    anEntry.nid = nid;
+    anEntry.offset = offset;
+    anEntry.length = length;
+    *((wq_entry_t *)wq_entry_addr) = anEntry;
+
+}
+
+int rmc_hw_recv(rmc_wq_t *wq, uint32_t ctx_id, void *recv_buf, uint64_t length){
+
+	uint32_t wq_head = wq->head;
+	create_wq_entry(RMC_RECV, wq->SR, ctx_id, 0, (uint64_t)recv_buf, 0, length, (uint64_t)&(wq->q[wq_head])); // node id and ctx offset don't care
+
+	wq->head =  wq->head + 1;
+  // check if WQ reached its end
+  
+	if (wq->head >= MAX_NUM_WQ) {
+		wq->head = 0;
+		wq->SR ^= 1;	
+	}
+
+	return 0;
 }

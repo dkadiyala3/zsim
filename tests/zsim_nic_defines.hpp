@@ -1,5 +1,25 @@
 #include <stdint.h>
+
 #define MAX_NUM_WQ 128
+
+
+#define RMC_READ                1
+#define RMC_WRITE               2
+#define RMC_RMW                 3
+#define RMC_SABRE	            4
+#define RMC_RECV                5
+#define RMC_MSG_NACK            6
+
+#define SEND_OP_SHIFT           4
+#define PAIRED_SEND_SHIFT       0
+#define INCOMING_SEND_SHIFT     1
+#define INCOMING_RESP_SHIFT     2
+#define RMC_SEND                (1<<SEND_OP_SHIFT)
+#define RMC_PAIRED_SEND         (1<<SEND_OP_SHIFT) | (1<<PAIRED_SEND_SHIFT)
+#define RMC_INCOMING_SEND       (1<<SEND_OP_SHIFT) | (1<<INCOMING_SEND_SHIFT)
+#define RMC_INCOMING_RESP       (1<<SEND_OP_SHIFT) | (1<<INCOMING_RESP_SHIFT)
+#define RMC_INVAL               42
+
 
 typedef struct wq_entry{
 	//first double-word (8 bytes)
@@ -73,3 +93,9 @@ int reg_cq(rmc_cq_t **cq);
 //}
 
 successStruct rmc_check_cq(rmc_wq_t *wq, rmc_cq_t *cq);
+int rmc_hw_send(rmc_wq_t *wq, uint32_t ctx_id, void *data_address, uint64_t length, int nid);
+
+void create_wq_entry(uint32_t op, bool SR, uint32_t cid, uint32_t nid,
+            uint64_t buf_addr, uint64_t offset, uint64_t length,
+            uint64_t wq_entry_addr);
+int rmc_hw_recv(rmc_wq_t *wq, uint32_t ctx_id, void *recv_buf, uint64_t length);
