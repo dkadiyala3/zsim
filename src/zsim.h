@@ -61,6 +61,25 @@
 #define NCQ_Q_P(a)		nicInfo->nic_elem[a].cq
 
 
+#define RMC_READ                1
+#define RMC_WRITE               2
+#define RMC_RMW                 3
+#define RMC_SABRE	            4
+#define RMC_RECV                5
+#define RMC_MSG_NACK            6
+
+#define SEND_OP_SHIFT           4
+#define PAIRED_SEND_SHIFT       0
+#define INCOMING_SEND_SHIFT     1
+#define INCOMING_RESP_SHIFT     2
+#define RMC_SEND                (1<<SEND_OP_SHIFT)
+#define RMC_PAIRED_SEND         (1<<SEND_OP_SHIFT) | (1<<PAIRED_SEND_SHIFT)
+#define RMC_INCOMING_SEND       (1<<SEND_OP_SHIFT) | (1<<INCOMING_SEND_SHIFT)
+#define RMC_INCOMING_RESP       (1<<SEND_OP_SHIFT) | (1<<INCOMING_RESP_SHIFT)
+#define RMC_INVAL               42
+
+
+
 class Core;
 class Scheduler;
 class AggregateStat;
@@ -117,7 +136,7 @@ typedef struct wq_entry{
 
 typedef struct cq_entry{
     volatile bool SR;     //sense reverse bit
-    volatile bool success; /* Success bit/type */
+    uint32_t success; /* Success bit/type */
     //volatile unsigned int tid; /* Uses tid to specify incoming send id and qp */
     uint32_t tid; /* Uses tid to specify incoming send id and qp */
     //volatile uint64_t recv_buf_addr; /* Incoming recv buf block address (42 bits) */

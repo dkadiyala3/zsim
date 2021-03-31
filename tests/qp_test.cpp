@@ -25,8 +25,8 @@ int main() {
 
 	std::cout<<"APP: wq="<<std::hex<<wq<<std::endl;
 
-	int send_count=0;
-	int send_serviced=0;
+	uint64_t send_count=0;
+	uint64_t send_serviced=0;
 
 	while(send_count<20)
 	{
@@ -34,6 +34,11 @@ int main() {
 		do{
 			recv_completion = rmc_check_cq(wq,cq);
 		} while (recv_completion.op != (RMC_INCOMING_SEND));
+
+
+		//test_prints
+		std::cout<<"APP - recvd incoming msg\ttid:"<<recv_completion.tid<<"\trecv_buf_addr:"<<recv_completion.recv_buf_addr<<std::endl;
+
 
 		send_serviced++;
 		uint32_t target_node = recv_completion.tid;
@@ -43,6 +48,7 @@ int main() {
 		int send_ret;
 		//FIXME: figure out what to do with msg_entry_size
 		uint64_t msg_entry_size=1;
+		lbuf_ptr=(void*) (0xaa0+send_count);
 		do{
 			send_ret=rmc_hw_send(wq, ctx_id, lbuf_ptr, msg_entry_size, target_node);
 		} while (send_ret);

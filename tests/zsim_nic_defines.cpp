@@ -1,5 +1,10 @@
 #include "zsim_nic_defines.hpp"
 
+#include <iostream>
+#include <cstdint>
+#include <stdlib.h>
+#include <stdint.h>
+
 
 int register_buffer(void * val, void* field)
 {
@@ -34,7 +39,9 @@ successStruct rmc_check_cq(rmc_wq_t *wq, rmc_cq_t *cq){
 	uint32_t tid;
 	uint32_t wq_head = wq->head;
 	uint32_t cq_tail = cq->tail;
+	//std::cout<<"cq_tail at start of rmc_check_cq: "<<cq_tail<<std::endl;
 	ret.success=1;
+	ret.op=0;
 
 	wq_entry_t raw_wqe;
 	do{
@@ -42,6 +49,7 @@ successStruct rmc_check_cq(rmc_wq_t *wq, rmc_cq_t *cq){
 
 		cq_entry_t raw_cqe_entry = cq->q[cq_tail];
 		bool tail_SR=raw_cqe_entry.SR;
+		//std::cout<<"in rmc_check_cq - tail_SR:"<<tail_SR<<", cq->SR:"<<cq->SR<<std::endl;
 		while((tail_SR==cq->SR) && (ret.success!=0))
 		{
 			cq->tail = cq->tail + 1;
