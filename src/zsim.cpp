@@ -117,13 +117,6 @@ Core* cores[MAX_THREADS];
 
 bool cq_valid[MAX_THREADS];
 bool wq_valid[MAX_THREADS];
-uint64_t wq_addr[MAX_THREADS];
-uint64_t cq_addr[MAX_THREADS];
-uint64_t* wq_head[MAX_THREADS];
-uint64_t* wq_tail[MAX_THREADS];
-uint64_t* cq_head[MAX_THREADS];
-uint64_t* cq_tail[MAX_THREADS];
-uint64_t q_size=32;
 
 static void init_NIC_queue(){
 }
@@ -1161,6 +1154,7 @@ VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
 		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(nicInfo->nic_elem[procIdx].wq);
 		NICELEM.wq->head=0;
 		NICELEM.wq->SR=1;
+		NICELEM.nwq_SR=1;
 		for(int i=0; i<MAX_NUM_WQ; i++){
 			NICELEM.wq->q[i].SR=0;
 		}
@@ -1171,39 +1165,27 @@ VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
 		//nicInfo->nic_elem[procIdx].cq_valid=true;
 		NICELEM.cq->tail=0;
 		NICELEM.cq->SR=1;
+		NICELEM.ncq_SR=1;
 		for(int i=0; i<MAX_NUM_WQ; i++){
 			NICELEM.cq->q[i].SR=0;
 		}
 
 		NICELEM.cq_valid=true;
-		//*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].cq.q[0]));
 		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(nicInfo->nic_elem[procIdx].cq);
 		break;
-	case 2: // wq_head
-		//wq_head[tid]=(uint64_t*)val;
-		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].wq->head));
+	case 2: // lbuf
+		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].lbuf[0]));
 		break;
-	//case 3:
-	//	//wq_tail[tid]=(uint64_t*)val;
-	//	*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].wq_tail));
-	//	break;
-	//case 4:
-	//	//cq_head[tid]=(uint64_t*)val;
-	//	*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].cq_head));
-	//	break;
-	//case 5:
-	//	//cq_tail[tid]=(uint64_t*)val;
-	//	*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[procIdx].cq_tail));
-	//	break;
 	case 0xdead: //invalidate entries after test app terminates
-		//wq_valid[tid]=false;
-		//cq_valid[tid]=false;
-		//nicInfo->nic_elem[procIdx].wq_head=0;
 		nicInfo->nic_elem[procIdx].wq_tail=0;
 		nicInfo->nic_elem[procIdx].cq_head=0;
-		//nicInfo->nic_elem[procIdx].cq_tail=0;
 		nicInfo->nic_elem[procIdx].wq_valid=false;
 		nicInfo->nic_elem[procIdx].cq_valid=false;
+		NICELEM.wq->head=0;
+		NICELEM.cq->tail=0;
+		for(int i=0; i<100; i++){
+			NICELEM.rb_dir[i]=0;
+		}
 		break;
 	default:
 		break;
@@ -1215,58 +1197,6 @@ int Wqcq_flag=0;
 int Simple_count=0;
 int Next_packet_count=0;
 struct timeval next_tv;
-
-//void nic_send_packet_main(THREADID tid)
-//{
-//	std::cout<<"in NIC_SNED_PACKET"<<std::endl;
-//
-//	//if(!nicInfo->nic_elem[procIdx].wq_valid) return;
-//	//if(!nicInfo->nic_elem[procIdx].cq_valid) return;
-//	if(!NWQ_VAL) return;
-//	if(!NCQ_VAL) return;
-//
-//	struct timeval tv;
-//	struct timezone tz;
-//	gettimeofday(&tv, &tz);
-//	if(Wqcq_flag==0)
-//	{
-//		Wqcq_flag++;
-//		next_tv.tv_sec=tv.tv_sec+2;
-//		return;
-//	}
-//
-//	//if(tv.tv_sec<next_tv.tv_sec) return;
-//
-//	//FIXME: simple count is a testing var. remove when appropriate
-//	//if(Simple_count>14) return;
-//
-//	//VirtGettimeofday(tid, (ADDRINT)(&tv));
-//
-//	//TODO: handle head and tail wrap around
-//	
-//
-//	if(NWQ_HEAD > NWQ_TAIL){
-//		UINT64 incoming_msg = (UINT64) NWQ_Q[NWQ_TAIL];
-//		UINT64 out_msg = incoming_msg+0xaabb0000;
-//		NCQ_Q[NCQ_HEAD] = out_msg;
-//		NWQ_TAIL++;
-//		NCQ_HEAD++;
-//		next_tv.tv_sec=tv.tv_sec+2;
-//	}
-//	
-////	if(nicInfo->nic_elem[procIdx].wq_head > nicInfo->nic_elem[procIdx].wq_tail){
-////		UINT64 incoming_msg = (UINT64) nicInfo->nic_elem[procIdx].wq[nicInfo->nic_elem[procIdx].wq_tail];
-////		UINT64 out_msg = incoming_msg+0xaabb0000;
-////		nicInfo->nic_elem[procIdx].cq[nicInfo->nic_elem[procIdx].cq_head] = out_msg;
-////		nicInfo->nic_elem[procIdx].wq_tail++;
-////		nicInfo->nic_elem[procIdx].cq_head++;
-////		next_tv.tv_sec=tv.tv_sec+2;
-////	}
-//
-//
-//	return;
-//
-//}
 
 
 

@@ -36,6 +36,7 @@ typedef struct wq_entry{
 
 typedef struct cq_entry{
     volatile bool SR;     //sense reverse bit
+	volatile bool valid;
     uint32_t success; /* Success bit/type */
     //volatile unsigned int tid; /* Uses tid to specify incoming send id and qp */
     uint32_t tid; /* Uses tid to specify incoming send id and qp */

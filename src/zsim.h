@@ -136,6 +136,7 @@ typedef struct wq_entry{
 
 typedef struct cq_entry{
     volatile bool SR;     //sense reverse bit
+	volatile bool valid;
     uint32_t success; /* Success bit/type */
     //volatile unsigned int tid; /* Uses tid to specify incoming send id and qp */
     uint32_t tid; /* Uses tid to specify incoming send id and qp */
@@ -164,12 +165,12 @@ struct nic_element {
 	uint64_t cq_head;
 	bool wq_valid;
 	bool cq_valid;
-//	uint64_t wq_addr; //not sure if needed
-//	uint64_t cq_addr;
-//	uint64_t wq_head;
-//	uint64_t cq_tail;
-//	uint64_t test_tag; //TODO:remove after validation
+	bool nwq_SR;
+	bool ncq_SR;
 	PAD();
+	uint32_t recv_buf[100];
+	bool rb_dir[100];
+	uint32_t lbuf[100];
 };
 
 
@@ -290,13 +291,6 @@ struct GlobSimInfo {
 
 extern bool cq_valid[MAX_THREADS];
 extern bool wq_valid[MAX_THREADS];
-extern uint64_t wq_addr[MAX_THREADS];
-extern uint64_t cq_addr[MAX_THREADS];
-extern uint64_t* wq_head[MAX_THREADS];
-extern uint64_t* wq_tail[MAX_THREADS];
-extern uint64_t* cq_head[MAX_THREADS];
-extern uint64_t* cq_tail[MAX_THREADS];
-extern uint64_t q_size;
 
 
 //Process-wide global variables, defined in zsim.cpp

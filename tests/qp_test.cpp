@@ -12,10 +12,11 @@ int main() {
 	rmc_wq_t * wq;
 	rmc_cq_t * cq;
 
-	void * lbuf_base;
-	void * lbuf_ptr;
+	uint32_t * lbuf_base;
+	uint32_t * lbuf_ptr;
 	//register lbuf_base
 
+	register_buffer((void*) (&lbuf_base), (void*) 2);
 	register_buffer((void*) (&wq), (void*) 0);
 	register_buffer((void*) (&cq), (void*) 1);
 
@@ -37,7 +38,7 @@ int main() {
 
 
 		//test_prints
-		std::cout<<"APP - recvd incoming msg\ttid:"<<recv_completion.tid<<"\trecv_buf_addr:"<<recv_completion.recv_buf_addr<<std::endl;
+		std::cout<<"APP - recvd incoming msg\ttid:"<<recv_completion.tid<<"\trecv_buf_addr:"<<recv_completion.recv_buf_addr<<"\trecv_buf val:"<<*(uint32_t*)(recv_completion.recv_buf_addr)<<std::endl;
 
 
 		send_serviced++;
@@ -48,7 +49,10 @@ int main() {
 		int send_ret;
 		//FIXME: figure out what to do with msg_entry_size
 		uint64_t msg_entry_size=1;
-		lbuf_ptr=(void*) (0xaa0+send_count);
+		//lbuf_ptr=(void*) (0xaa0+send_count);
+		lbuf_ptr=lbuf_base+send_count;
+		std::cout<<"APP: lbuf_Ptr="<<lbuf_ptr<<std::endl;
+		*lbuf_ptr=0xabcd0+send_count;
 		do{
 			send_ret=rmc_hw_send(wq, ctx_id, lbuf_ptr, msg_entry_size, target_node);
 		} while (send_ret);

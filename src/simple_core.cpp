@@ -28,61 +28,6 @@
 #include "zsim.h"
 #include <iostream>
 
-//NIC buffer variables
-
-UINT64 simple_count=0;
-uint64_t next_packet_count=0;
-
-
-
-int wqcq_flag=0;
-void nic_send_packet(THREADID tid)
-{
-	if(!wq_valid[tid]) return;
-	if(!cq_valid[tid]) return;
-
-	if(wqcq_flag==0)
-	{
-		wqcq_flag++;
-		std::cout<<"NIC_SEND_PACKET: wq_addr:"<<std::hex<<wq_addr[tid]<<std::endl;
-	}
-
-	//FIXME: simple count is a testing var. remove when appropriate
-	if(simple_count>14) return;
-	if(next_packet_count<1000){
-		next_packet_count++;
-		return;
-	}
-	next_packet_count=0;
-
-	//TODO: handle head and tail wrap around
-	if(*wq_head[tid]>*wq_tail[tid]){
-		//UINT64 * in_msg_addr =(UINT64*) wq_addr[tid]+((sizeof(uint64_t)) * (*wq_tail[tid]));
-		UINT64 * in_msg_addr =(UINT64*) wq_addr[tid]+( (*wq_tail[tid]));
-
-		std::cout<<"NIC_SEND_PACKET: inMsg_addr: wq["<<*wq_tail[tid]<<"]: "<<in_msg_addr<<std::endl;
-		UINT64 incoming_msg = *static_cast<UINT64*>(in_msg_addr); 
-
-		UINT64 out_msg = incoming_msg+0xaabb0000;
-
-		//UINT64 * out_addr = (UINT64*) cq_addr[tid]+((sizeof(uint64_t)) * (*cq_head[tid]));
-		UINT64 * out_addr = (UINT64*) cq_addr[tid]+( (*cq_head[tid]));
-		*static_cast<UINT64*>((UINT64*)(out_addr)) = out_msg;
-
-		//UINT64 next_cq_head = (*cq_head[tid]);	
-		(*wq_tail[tid])++;
-		(*cq_head[tid])++;
-		std::cout<<"NIC_SEND_PACKET: wq_tail:"<<*wq_tail[tid]<<std::endl;
-		std::cout<<"NIC_SEND_PACKET: cq_head:"<<*cq_head[tid]<<std::endl;
-	}
-
-	return;
-
-}
-
-
-
-
 SimpleCore::SimpleCore(FilterCache* _l1i, FilterCache* _l1d, g_string& _name) : Core(_name), l1i(_l1i), l1d(_l1d), instrs(0), curCycle(0), haltedCycles(0) {
 }
 
@@ -150,7 +95,6 @@ InstrFuncPtrs SimpleCore::GetFuncPtrs() {
 
 void SimpleCore::LoadFunc(THREADID tid, ADDRINT addr) {
     static_cast<SimpleCore*>(cores[tid])->load(addr);
-	//nic_send_packet(tid);
 }
 
 void SimpleCore::StoreFunc(THREADID tid, ADDRINT addr) {
@@ -161,7 +105,6 @@ void SimpleCore::StoreFunc(THREADID tid, ADDRINT addr) {
 void SimpleCore::PredLoadFunc(THREADID tid, ADDRINT addr, BOOL pred) {
     if (pred){
 		static_cast<SimpleCore*>(cores[tid])->load(addr);
-		//nic_send_packet(tid);
 	}
 }
 
@@ -187,60 +130,3 @@ void SimpleCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
 }
 
 
-//UINT64 nic_buffer_addr=0;
-//UINT64 buffer_fill_addr=0;
-//INT32 buffer_ini_flag=0;
-//INT32 buffer_ini_flag2=0;
-//
-//void get_nic_buffer_addr(VOID * ea){
-//	if (buffer_ini_flag==0)
-//	{
-//		//start transmission once buffer_fill is initialized to c0ffee
-//		if (*static_cast<UINT64*>(ea) == 0xc0ffee ) 
-//		{
-//			std::cout<<"PIN observed buffer_fill addr: "<<std::hex<<(UINT64)ea <<std::endl;
-//			buffer_ini_flag=1;
-//			//FIXME: hardcoding for now
-//		//	buffer_fill_addr=0x7fffffffea68;
-//		//	nic_buffer_addr=0x7fffffffea80;
-//			buffer_fill_addr = (UINT64)ea;
-//		}
-//	}
-//
-//
-//	if(buffer_ini_flag2==0)
-//	{
-//		if (*static_cast<UINT64*>(ea) == 0xdeadbeee ) 
-//		{
-//			buffer_ini_flag2++;
-//			nic_buffer_addr = (UINT64)ea;
-//			std::cout << "PIN: Got buffer address!: 0x" << std::hex << (UINT64)ea << std::endl;
-//			
-//
-//		}
-//	}	
-//
-//
-//}
-//void nic_send_packet()
-//{
-//	//start transmission once buffer_fill is initialized to c0ffee
-//	if(buffer_ini_flag2<1) return;
-//	if(buffer_ini_flag<1) return;
-//	
-//	//FIXME: simple count is a testing var. remove when appropriate
-//	if(simple_count>14) return;
-//	if(next_packet_count<1000){
-//		next_packet_count++;
-//		return;
-//	}
-//	next_packet_count=0;
-//
-//
-//	std::cout<<"write to nic_buffer"<<std::endl;
-//	
-//	*static_cast<UINT64*>((UINT64*)(nic_buffer_addr)) = simple_count;
-//	*static_cast<UINT64*>((UINT64*)(buffer_fill_addr)) = 0xaabb;
-//	//*static_cast<UINT64*>((UINT64*)(hack_addr)) = simple_count;
-//	simple_count++;
-//}
