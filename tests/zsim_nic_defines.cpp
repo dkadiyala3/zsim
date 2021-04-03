@@ -60,6 +60,7 @@ successStruct rmc_check_cq(rmc_wq_t *wq, rmc_cq_t *cq){
 				//std::cout<<"APP - flips cq SR"<<std::endl;
             }
 
+			//std::cout<<"rmc_check_cq - success:"<<std::hex<<raw_cqe_entry.success<<std::endl;
 		
 			if ( raw_cqe_entry.success == 0x7F) {
 				ret.recv_buf_addr =  raw_cqe_entry.recv_buf_addr;
@@ -69,8 +70,9 @@ successStruct rmc_check_cq(rmc_wq_t *wq, rmc_cq_t *cq){
 			}
 
 			//FIXME: tid supposed to be used like this?
-			//tid = raw_cqe_entry.tid;
-	        //wq->q[tid].valid = 0;
+			tid = raw_cqe_entry.tid;
+			std::cout<<"APP - invalidating wq entry "<<tid<<std::endl;
+	        wq->q[tid].valid = 0;
 	
 		  	ret.op = wq->q[tid].op;
 			if (ret.op == RMC_SABRE) {
@@ -96,6 +98,8 @@ successStruct rmc_check_cq(rmc_wq_t *wq, rmc_cq_t *cq){
 
 	}while (raw_wqe.valid && (ret.success != 0));
 
+	//std::cout<<"rmc_check_cq - ret.op:"<<std::hex<<ret.op<<std::endl;
+
 
 	return ret;
 }
@@ -105,6 +109,9 @@ int rmc_hw_send(rmc_wq_t *wq, uint32_t ctx_id, void *data_address, uint64_t leng
 {
 	uint32_t wq_head = wq->head;
 
+	if(wq->q[wq_head].valid!=0){
+		return -1;
+	}
 	//original code manipulates length with cacheblock size (?)
 
 	 create_wq_entry(RMC_SEND, wq->SR, (uint32_t)ctx_id, (uint32_t)nid, (uint64_t)data_address, 0, length, (uint64_t)&(wq->q[wq_head]));
@@ -139,6 +146,10 @@ void create_wq_entry(uint32_t op, bool SR, uint32_t cid, uint32_t nid,
 int rmc_hw_recv(rmc_wq_t *wq, uint32_t ctx_id, void *recv_buf, uint64_t length){
 
 	uint32_t wq_head = wq->head;
+	if(wq->q[wq_head].valid!=0){
+		return -1;
+	}
+
 	create_wq_entry(RMC_RECV, wq->SR, ctx_id, 0, (uint64_t)recv_buf, 0, length, (uint64_t)&(wq->q[wq_head])); // node id and ctx offset don't care
 
 	wq->head =  wq->head + 1;

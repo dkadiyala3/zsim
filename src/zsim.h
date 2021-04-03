@@ -33,7 +33,7 @@
 #include "locks.h"
 #include "pad.h"
 
-#define MAX_NUM_WQ 128
+#define MAX_NUM_WQ 8
 
 #define NICELEM 		nicInfo->nic_elem[procIdx]
 #define NWQ_VAL 		nicInfo->nic_elem[procIdx].wq_valid

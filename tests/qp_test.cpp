@@ -32,6 +32,7 @@ int main() {
 			recv_completion = rmc_check_cq(wq,cq);
 		} while (recv_completion.op != (RMC_INCOMING_SEND));
 
+		//std::cout<<"APP - recv_completion.op="<<recv_completion.op<<std::endl;
 
 		//test_prints
 		std::cout<<"APP - recvd incoming msg. tid:"<<std::hex<<recv_completion.tid<<", recv_buf_addr:"<<recv_completion.recv_buf_addr<<", recv_buf_val:"<<*(uint32_t*)(recv_completion.recv_buf_addr)<<",send_count: "<<send_count<<std::endl;

@@ -98,7 +98,7 @@ void run_NIC_proc(){
 
 
 		//TODO: fill in correct felds
-		ncq_success=create_cq_entry(procIdx, p0_cq, p0_cq->SR,success, tid, recv_buf_addr);
+		ncq_success=create_cq_entry(procIdx, p0_cq, NICELEM.ncq_SR, success, tid, recv_buf_addr);
 		if(ncq_success!=0){
 			std::cout<<"NIC: cq entry enqueu failed\t success:"<<p0_cq->q[procIdx].success<<std::endl;
 		}
@@ -116,8 +116,10 @@ void run_NIC_proc(){
 		//}
 
 		
+		tid = NICELEM.wq_tail;
 		wq_entry_t cur_wq_entry = poll_wq(procIdx, p0_wq);
 		while(cur_wq_entry.op!=RMC_SEND){
+			tid=NICELEM.wq_tail;
 			cur_wq_entry = poll_wq(procIdx, p0_wq);
 		}
 
@@ -128,6 +130,12 @@ void run_NIC_proc(){
 		{
 			recv_count++;
 			std::cout<<"NIC: wq op is RMC_SEND - lbuf addr:"<<std::hex<<cur_wq_entry.buf_addr<<", lbuf_val:"<<*((uint32_t*)(cur_wq_entry.buf_addr))<<", recv_count:"<<recv_count<<std::endl;
+			//send cq_entry so APP can invalidate corresponding wq_entry
+			//ncq_success=1;
+			//while(ncq_success!=0){
+			//	ncq_success=create_cq_entry(procIdx, p0_cq, NICELEM.ncq_SR, 1, tid, 0);
+			//}
+
 		}
 		count++;
 	}

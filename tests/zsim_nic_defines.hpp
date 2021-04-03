@@ -1,6 +1,6 @@
 #include <stdint.h>
 
-#define MAX_NUM_WQ 128
+#define MAX_NUM_WQ 8
 
 
 #define RMC_READ                1
