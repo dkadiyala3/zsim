@@ -49,13 +49,15 @@ successStruct rmc_check_cq(rmc_wq_t *wq, rmc_cq_t *cq){
 
 		cq_entry_t raw_cqe_entry = cq->q[cq_tail];
 		bool tail_SR=raw_cqe_entry.SR;
-		//std::cout<<"in rmc_check_cq - tail_SR:"<<tail_SR<<", cq->SR:"<<cq->SR<<std::endl;
 		while((tail_SR==cq->SR) && (ret.success!=0))
 		{
+			//FIXME: okay to unset cq valid here?
+			cq->q[cq_tail].valid=0;
 			cq->tail = cq->tail + 1;
 			if (cq->tail >= MAX_NUM_WQ) {
                 cq->tail = 0;
                 cq->SR ^= 1;
+				//std::cout<<"APP - flips cq SR"<<std::endl;
             }
 
 		
@@ -67,8 +69,8 @@ successStruct rmc_check_cq(rmc_wq_t *wq, rmc_cq_t *cq){
 			}
 
 			//FIXME: tid supposed to be used like this?
-			tid = raw_cqe_entry.tid;
-	        wq->q[tid].valid = 0;
+			//tid = raw_cqe_entry.tid;
+	        //wq->q[tid].valid = 0;
 	
 		  	ret.op = wq->q[tid].op;
 			if (ret.op == RMC_SABRE) {
@@ -112,6 +114,7 @@ int rmc_hw_send(rmc_wq_t *wq, uint32_t ctx_id, void *data_address, uint64_t leng
   	if (wq->head >= MAX_NUM_WQ) {
     	wq->head = 0;
 		wq->SR ^= 1;
+		//std::cout<<"APP - flips wq SR"<<std::endl;
 	}
 	return 0;
 }
@@ -144,6 +147,7 @@ int rmc_hw_recv(rmc_wq_t *wq, uint32_t ctx_id, void *recv_buf, uint64_t length){
 	if (wq->head >= MAX_NUM_WQ) {
 		wq->head = 0;
 		wq->SR ^= 1;	
+		//std::cout<<"APP - flips wq SR"<<std::endl;
 	}
 
 	return 0;

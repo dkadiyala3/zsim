@@ -10,10 +10,14 @@
 #define _SIM_NIC_H_
 
 
+glob_nic_elements* nicInfo;
+
+void init_nicInfo(){
+	nicInfo= static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+}
+
 int create_cq_entry(uint32_t procIdx, rmc_cq_t * cq, bool SR, uint32_t success, uint32_t tid, uint64_t recv_buf_addr){
 
-	glob_nic_elements* nicInfo;
-	nicInfo= static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 	
 	uint64_t cq_head = nicInfo->nic_elem[procIdx].cq_head;
 	
@@ -21,7 +25,8 @@ int create_cq_entry(uint32_t procIdx, rmc_cq_t * cq, bool SR, uint32_t success, 
 		return -1;
 	}
 	cq_entry_t ncq_entry;
-	ncq_entry.SR=cq->SR;
+	ncq_entry.valid=1;
+	ncq_entry.SR=NICELEM.ncq_SR;
 	ncq_entry.success=success;
 	ncq_entry.tid=tid;
 	ncq_entry.recv_buf_addr=recv_buf_addr;
@@ -30,33 +35,55 @@ int create_cq_entry(uint32_t procIdx, rmc_cq_t * cq, bool SR, uint32_t success, 
 
 	//increment head here? or outside
 	cq_head=cq_head+1;
-	if(cq_head >= MAX_NUM_WQ){ cq_head=0; }
+	if(cq_head >= MAX_NUM_WQ){ 
+		cq_head=0; 
+		//flip SR!
+		NICELEM.ncq_SR=!(NICELEM.ncq_SR);
+		//std::cout<<"NIC - flip cq SR"<<std::endl;
+	}
 	nicInfo->nic_elem[procIdx].cq_head=cq_head;
-	//TODO: flip SR!
 	return 0;
 
 }
 
-//int create_cq_entry(uint32_t procIdx, rmc_cq_t * cq, bool SR, uint32_t success, uint32_t tid, uint64_t recv_buf_addr){
 //TODO: write this funciton. return type may have to be some type of
 //succesStruct
-int poll_wq(uint32_t procIdx, rmc_wq_t * wq){
+//int poll_wq(uint32_t procIdx, rmc_wq_t * wq){
+wq_entry_t poll_wq(uint32_t procIdx, rmc_wq_t * wq){
 
 //TODO: poll on wq. should we account for open CQ entry at cq_head?
-//TODO: increment wq_tail and flip SR if necessary.
-//TODO: if wq entry op is RMC_RECV, unset valid bit in CQ and free recv buffer
-	return 0;
+//TODO: if wq entry op is RMC_RECV, unset valid bit in CQ and free recv buffer - let's do this in a separate function
+
+	wq_entry_t raw_wq_entry=wq->q[NICELEM.wq_tail];
+	while ((raw_wq_entry.valid==0) || (NICELEM.nwq_SR!=(raw_wq_entry.SR)) ){
+		raw_wq_entry=wq->q[NICELEM.wq_tail];
+		usleep(500);
+	}
+
+	//FIXME: invalidating WQ at NIC for now. 
+	//must be updated s.t. app does this when getting cq entry
+	wq->q[NICELEM.wq_tail].valid=0;
+
+	NICELEM.wq_tail=NICELEM.wq_tail+1;
+	if(NICELEM.wq_tail >= MAX_NUM_WQ){
+		NICELEM.wq_tail=0;
+		NICELEM.nwq_SR=!(NICELEM.nwq_SR);
+		//std::cout<<"NIC - flip wq SR "<<std::endl;
+	}
+
+	return raw_wq_entry;
 }
 
 void run_NIC_proc(){
 	
-	glob_nic_elements* nicInfo;
-	nicInfo= static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+
+	init_nicInfo();
 
 	int procIdx=0;
 	uint32_t count=0;
+	uint32_t recv_count=0;
 	while(1){
-		if (count>10) break;
+		if (recv_count>32) break;
 		usleep(100);
 		if(!nicInfo->nic_elem[0].wq_valid) continue;
 		if(!nicInfo->nic_elem[0].cq_valid) continue;
@@ -72,36 +99,40 @@ void run_NIC_proc(){
 
 		//TODO: fill in correct felds
 		ncq_success=create_cq_entry(procIdx, p0_cq, p0_cq->SR,success, tid, recv_buf_addr);
-		if(ncq_success==0){
-			std::cout<<"NIC: cq entry enqueued successfully\n success:"<<p0_cq->q[procIdx].success<<std::endl;
+		if(ncq_success!=0){
+			std::cout<<"NIC: cq entry enqueu failed\t success:"<<p0_cq->q[procIdx].success<<std::endl;
 		}
 
 		rmc_wq_t * p0_wq=nicInfo->nic_elem[procIdx].wq;
-		while(p0_wq->q[nicInfo->nic_elem[procIdx].wq_tail].valid==0 && (p0_wq->SR)!=(p0_wq->q[nicInfo->nic_elem[procIdx].wq_tail].SR)){
-			usleep(500);
+		//while(p0_wq->q[nicInfo->nic_elem[procIdx].wq_tail].valid==0 && (p0_wq->SR)!=(p0_wq->q[nicInfo->nic_elem[procIdx].wq_tail].SR)){
+		//	usleep(500);
+		//}
+
+		//wq_entry_t cur_wq_entry=p0_wq->q[nicInfo->nic_elem[procIdx].wq_tail];
+		//nicInfo->nic_elem[procIdx].wq_tail=nicInfo->nic_elem[procIdx].wq_tail +1;
+		//if(nicInfo->nic_elem[procIdx].wq_tail>=MAX_NUM_WQ){
+		//	nicInfo->nic_elem[procIdx].wq_tail=0;
+		//	//REVERSE SR
+		//}
+
+		
+		wq_entry_t cur_wq_entry = poll_wq(procIdx, p0_wq);
+		while(cur_wq_entry.op!=RMC_SEND){
+			cur_wq_entry = poll_wq(procIdx, p0_wq);
 		}
 
-		wq_entry_t cur_wq_entry=p0_wq->q[nicInfo->nic_elem[procIdx].wq_tail];
-		nicInfo->nic_elem[procIdx].wq_tail=nicInfo->nic_elem[procIdx].wq_tail +1;
-		if(nicInfo->nic_elem[procIdx].wq_tail>=MAX_NUM_WQ){
-			nicInfo->nic_elem[procIdx].wq_tail=0;
-			//REVERSE SR
-		}
 
-		std::cout<<"NIC:wq entry- op:"<<cur_wq_entry.op<<std::hex<<", buf_addr:"<<cur_wq_entry.buf_addr<<", cid:"<<cur_wq_entry.cid<<", nid:"<<cur_wq_entry.nid<<std::endl;
+		//std::cout<<"NIC:wq entry- op:"<<cur_wq_entry.op<<std::hex<<", buf_addr:"<<cur_wq_entry.buf_addr<<", cid:"<<cur_wq_entry.cid<<", nid:"<<cur_wq_entry.nid<<std::endl;
 
 		if(cur_wq_entry.op==RMC_SEND)
 		{
-			std::cout<<"NIC: wq op is RMC_SEND - lbuf addr:"<<cur_wq_entry.buf_addr<<", lbuf_val:"<<*((uint32_t*)(cur_wq_entry.buf_addr))<<std::endl;
+			recv_count++;
+			std::cout<<"NIC: wq op is RMC_SEND - lbuf addr:"<<std::hex<<cur_wq_entry.buf_addr<<", lbuf_val:"<<*((uint32_t*)(cur_wq_entry.buf_addr))<<", recv_count:"<<recv_count<<std::endl;
 		}
-
 		count++;
 	}
 
-
 	exit(0);
-
-
 
 }
 
