@@ -74,6 +74,89 @@ wq_entry_t poll_wq(uint32_t procIdx, rmc_wq_t * wq){
 	return raw_wq_entry;
 }
 
+uint32_t allocate_recv_buf(uint32_t blen, uint32_t procIdx){
+	uint32_t head=0;
+	while(head<RECV_BUF_POOL_SIZE)
+	{
+		if(NICELEM.rb_dir[head].in_use==false)
+		{
+			bool fit=true;
+			for(uint32_t i=head;i<head+blen;i++)
+			{
+				if(i>=RECV_BUF_POOL_SIZE){
+					return RECV_BUF_POOL_SIZE+1;
+				}
+				if(NICELEM.rb_dir[i].in_use==true)
+				{
+					fit=false;
+					if(NICELEM.rb_dir[i].is_head)
+					{
+						head=i+NICELEM.rb_dir[i].len;								
+					}
+					else//should not happen
+					{
+						std::cout<<"ALLOCATE_RECV_BUF BROKEN - IS_HEAD ERROR"<<std::endl;
+					}
+					break;
+				}
+				
+			}
+			if(fit)
+			{
+				NICELEM.rb_dir[head].is_head=true;
+				NICELEM.rb_dir[head].len=blen;
+				for(uint32_t i=head;i<head+blen;i++)
+				{
+					NICELEM.rb_dir[i].in_use=true;
+				}
+				return head;
+			}
+		}
+		else
+		{
+			if(NICELEM.rb_dir[head].is_head)
+			{
+				head=head+NICELEM.rb_dir[head].len;								
+			}
+			else//should not happen
+			{
+				std::cout<<"ALLOCATE_RECV_BUF BROKEN - IS_HEAD ERROR"<<std::endl;
+			}
+
+		}
+
+	}
+
+	return RECV_BUF_POOL_SIZE+1;
+}
+
+int free_recv_buf(uint32_t head, uint32_t procIdx){
+	if(NICELEM.rb_dir[head].is_head==false){
+		return -1;
+	}
+	if(NICELEM.rb_dir[head].in_use==false){
+		return -1;
+	}
+
+	uint32_t blen = NICELEM.rb_dir[head].len;
+	for (uint32_t i = head; i<head+blen; i++){
+		NICELEM.rb_dir[i].in_use=false;
+		NICELEM.rb_dir[i].is_head=false;
+		NICELEM.rb_dir[i].len=0;
+	}
+
+	return 0;
+
+}
+
+int free_recv_buf_addr(uint64_t buf_addr, uint32_t procIdx){
+	uint64_t buf_base = (uint64_t) (&( NICELEM.recv_buf[0] ));
+	uint64_t offset = buf_addr-buf_base;
+	uint32_t head = (uint32_t) (offset/8);
+	//TODO may need debug prints to check offset and head calculation
+	return free_recv_buf(head, procIdx); 
+}
+
 void run_NIC_proc(){
 	
 
@@ -93,9 +176,13 @@ void run_NIC_proc(){
 		uint32_t success=0x7F;
 		uint32_t tid = 0xdd0 + count;
 		//uint64_t recv_buf_addr=0xee0 + count;
-		uint64_t recv_buf_addr=(uint64_t)(&(nicInfo->nic_elem[0].recv_buf[count]));
-		nicInfo->nic_elem[0].recv_buf[count]=0xabc0+count;
+		
+		uint32_t rb_head = allocate_recv_buf(1,procIdx);
 
+		uint64_t recv_buf_addr=(uint64_t)(&(nicInfo->nic_elem[0].recv_buf[rb_head]));
+		nicInfo->nic_elem[0].recv_buf[rb_head]=0xabc0+count;
+
+		std::cout<<"NIC - before filling recv_buf. count="<<count<<", rb_head="<<rb_head<<std::endl;
 
 		//TODO: fill in correct felds
 		ncq_success=create_cq_entry(procIdx, p0_cq, NICELEM.ncq_SR, success, tid, recv_buf_addr);
@@ -118,9 +205,17 @@ void run_NIC_proc(){
 		
 		tid = NICELEM.wq_tail;
 		wq_entry_t cur_wq_entry = poll_wq(procIdx, p0_wq);
+		if (cur_wq_entry.op==RMC_RECV){
+			free_recv_buf_addr(cur_wq_entry.buf_addr, procIdx);
+		}
+	
 		while(cur_wq_entry.op!=RMC_SEND){
 			tid=NICELEM.wq_tail;
 			cur_wq_entry = poll_wq(procIdx, p0_wq);
+			if (cur_wq_entry.op==RMC_RECV){
+				free_recv_buf_addr(cur_wq_entry.buf_addr, procIdx);
+			}
+
 		}
 
 

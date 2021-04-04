@@ -78,7 +78,7 @@
 #define RMC_INCOMING_RESP       (1<<SEND_OP_SHIFT) | (1<<INCOMING_RESP_SHIFT)
 #define RMC_INVAL               42
 
-
+#define RECV_BUF_POOL_SIZE 100
 
 class Core;
 class Scheduler;
@@ -156,6 +156,12 @@ typedef struct rmc_cq {
     bool SR ;    //sense reverse bit
 } rmc_cq_t;
 
+typedef struct recv_buf_dir {
+	bool in_use;
+	bool is_head;
+	uint32_t len;
+} recv_buf_dir_t;
+
 struct nic_element {
 	//rmc_wq_t wq;
 	//rmc_cq_t cq;
@@ -168,9 +174,9 @@ struct nic_element {
 	bool nwq_SR;
 	bool ncq_SR;
 	PAD();
-	uint32_t recv_buf[100];
-	bool rb_dir[100];
-	uint32_t lbuf[100];
+	uint32_t recv_buf[RECV_BUF_POOL_SIZE];
+	recv_buf_dir_t rb_dir[RECV_BUF_POOL_SIZE];
+	uint32_t lbuf[RECV_BUF_POOL_SIZE];
 };
 
 

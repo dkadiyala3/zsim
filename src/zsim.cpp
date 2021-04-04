@@ -1184,7 +1184,9 @@ VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
 		NICELEM.wq->head=0;
 		NICELEM.cq->tail=0;
 		for(int i=0; i<100; i++){
-			NICELEM.rb_dir[i]=0;
+			NICELEM.rb_dir[i].in_use=false;
+			NICELEM.rb_dir[i].is_head=false;
+			NICELEM.rb_dir[i].len=0;
 		}
 		break;
 	default:
