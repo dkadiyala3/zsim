@@ -42,6 +42,8 @@
 
 #define CQ_WR_EV_Q		nicInfo->nic_elem[core_id].cq_wr_event_q
 
+#define NOTIFY_WQ_WRITE 0xA
+
 #define RMC_READ                1
 #define RMC_WRITE               2
 #define RMC_RMW                 3
@@ -111,6 +113,12 @@ typedef struct cq_wr_event {
 //class cq_wr_event : public GlobAlloc {
 //};
 
+typedef struct rcp_eq_entry {
+	uint64_t q_cycle;
+	uint64_t lbuf_addr;
+	uint64_t lbuf_data; //may not need
+} rcp_eq_entry_t;
+
 struct nic_element {
 	//rmc_wq_t wq;
 	//rmc_cq_t cq;
@@ -138,7 +146,41 @@ struct glob_nic_elements {
 	//adding additional elements to this struct causes segfault at gm_calloc for unknown reason
 };
 
+struct load_generator {
+	int next_cycle;
+	int message; //may replace this to appropriate type
+};
+
 
 #endif // _NIC_DEFINS_H_
 
 
+
+/* don't know how to make a class accessible globally
+class load_generator {
+public:
+	load_generator();
+	int get_next_cycle();
+	int get_message(); //may replace this to appropriate type
+	void tread();
+
+private:
+	int next_cycle;
+	int message;
+};
+
+load_generator::load_generator() {
+	next_cycle = 10000;
+	message = 0;
+}
+int load_generator::get_message() {
+	return message;
+}
+int load_generator::get_next_cycle() {
+	return next_cycle;
+}
+void load_generator::tread() {
+	next_cycle += 10000;
+	message += 1;
+}
+*/

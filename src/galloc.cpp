@@ -54,6 +54,7 @@ struct gm_segment {
     volatile void* base_regp; //common data structure, accessible with glob_ptr; threads poll on gm_isready to determine when everything has been initialized
     volatile void* secondary_regp; //secondary data structure, used to exchange information between harness and initializing process
 	volatile void* nic_regp;
+    volatile void* lg_p;
     mspace mspace_ptr;
 
     PAD();
@@ -206,6 +207,17 @@ void* gm_get_nic_ptr() {
     return const_cast<void*>(GM->nic_regp);  // devolatilize
 }
 
+void gm_set_lg_ptr(void* ptr) {
+    assert(GM);
+    assert(GM->lg_p == nullptr);
+    GM->lg_p = ptr;
+}
+
+void* gm_get_lg_ptr() {
+    assert(GM);
+    assert(GM->lg_p);
+    return const_cast<void*>(GM->lg_p);  // devolatilize
+}
 
 void gm_stats() {
     assert(GM);
