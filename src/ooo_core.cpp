@@ -32,6 +32,8 @@
 #include "filter_cache.h"
 #include "zsim.h"
 
+#include "core_nic_api.h"
+
 /* Uncomment to induce backpressure to the IW when the load/store buffers fill up. In theory, more detailed,
  * but sometimes much slower (as it relies on range poisoning in the IW, potentially O(n^2)), and in practice
  * makes a negligible difference (ROB backpressures).
@@ -523,3 +525,11 @@ void OOOCore::BranchFunc(THREADID tid, ADDRINT pc, BOOL taken, ADDRINT takenNpc,
     static_cast<OOOCore*>(cores[tid])->branch(pc, taken, takenNpc, notTakenNpc);
 }
 
+void cycle_increment_routine(uint64_t& curCycle) {
+    curCycle++;
+    glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+    void* lg_p = static_cast<void*>(gm_get_lg_ptr());
+    core_ceq_routine(curCycle, nicInfo, 0);
+    RRPP_routine(curCycle, nicInfo, lg_p, 0);
+    RCP_routine(curCycle, nicInfo, 0);
+}

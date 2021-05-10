@@ -35,8 +35,14 @@
 #include "ooo_core_recorder.h"
 #include "pad.h"
 
+#include "nic_defines.h"
+//#include "core_nic_api.h"
+
 // Uncomment to enable stall stats
 // #define OOO_STALL_STATS
+
+void cycle_increment_routine(uint64_t& curCycle);
+
 
 class FilterCache;
 
@@ -152,7 +158,35 @@ class WindowStructure {
             occupancy -= curWin[curPos].count;
             curWin[curPos].set(0, 0);
             curPos++;
-            curCycle++;
+            //curCycle++;
+            cycle_increment_routine(curCycle);
+
+            
+            glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+            void* lg_p = static_cast<void*>(gm_get_lg_ptr());
+
+            //TODO: find core number
+            //core_ceq_routine(curCycle, nicInfo, 0);
+            //RRPP_routine(curCycle, nicInfo, lg_p, 0);
+            //RCP_routine(curCycle, nicInfo, 0);
+
+            //TODO: remove expeirment code
+            /*
+            info("curCycle:%ld", curCycle);
+            if (nicInfo->nic_elem[0].cq->q[0].success == 3) {
+                info("APP's while loop started");
+                nicInfo->nic_elem[0].cq->q[0].recv_buf_addr = curCycle + 5000;
+                nicInfo->nic_elem[0].cq->q[0].success = 2;
+            }
+            if ((nicInfo->nic_elem[0].cq->q[0].success == 2) &&(curCycle >= nicInfo->nic_elem[0].cq->q[0].recv_buf_addr) && (nicInfo->nic_elem[0].cq->q[0].valid==false)) {
+                info("flipping cq valid");
+                nicInfo->nic_elem[0].cq->q[0].valid = true;
+            }
+            if (nicInfo->nic_elem[0].cq->q[0].tid == 3) {
+                info("APP exited while loop");
+                nicInfo->nic_elem[0].cq->q[0].tid = 4;
+            }
+            */
 
             if (curPos == H) {  // rebase
                 // info("[%ld] Rebasing, curCycle=%ld", curCycle/H, curCycle);

@@ -8,6 +8,7 @@ zsim.h5
 zsim.out
 *.swp
 *nfs*
+*sample_out*
 pintool.log
 tests/old_wqcq_test.cpp
 tests/buffer_test
@@ -15,3 +16,4 @@ tests/wqcq_test
 tests/wqcq_test2
 tests/buffer_test_2
 tests/qp_test
+tests/*test

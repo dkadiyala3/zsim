@@ -27,7 +27,7 @@
 #include "filter_cache.h"
 #include "zsim.h"
 
-#include "core_nic_api.h"
+//#include "core_nic_api.h"
 
 #include <thread>
 
@@ -96,15 +96,32 @@ void TimingCore::storeAndRecord(Address addr) {
 void TimingCore::bblAndRecord(Address bblAddr, BblInfo* bblInfo) {
     instrs += bblInfo->instrs;
     curCycle += bblInfo->instrs;
+    /*
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
     void* lg_p = static_cast<void*>(gm_get_lg_ptr());
+    
+    //TODO: remove experiment code
+    info("curCycle:%ld", curCycle);
+    info("instrs:%ld", bblInfo->instrs);
+    if (nicInfo->nic_elem[0].cq->q[0].success == 3) {
+        info("APP's while loop started");
+        nicInfo->nic_elem[0].cq->q[0].recv_buf_addr = curCycle + 5000;
+        nicInfo->nic_elem[0].cq->q[0].success = 2;
+    }
+    if ((nicInfo->nic_elem[0].cq->q[0].success == 2) && (curCycle >= nicInfo->nic_elem[0].cq->q[0].recv_buf_addr) && (nicInfo->nic_elem[0].cq->q[0].valid == false)) {
+        info("flipping cq valid");
+        nicInfo->nic_elem[0].cq->q[0].valid = true;
+    }
+    if (nicInfo->nic_elem[0].cq->q[0].tid == 3) {
+        info("APP exited while loop");
+        nicInfo->nic_elem[0].cq->q[0].tid = 4;
+    }
 
     //TODO: find core number
-    //core_cq_wr_event_action(curCycle, nicInfo, 0);
     core_ceq_routine(curCycle, nicInfo, 0);
     RRPP_routine(curCycle, nicInfo, lg_p, 0);
     RCP_routine(curCycle, nicInfo, 0);
-
+    */
     Address endBblAddr = bblAddr + bblInfo->bytes;
     for (Address fetchAddr = bblAddr; fetchAddr < endBblAddr; fetchAddr+=(1 << lineBits)) {
         uint64_t startCycle = curCycle;

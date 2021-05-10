@@ -12,16 +12,17 @@
 #include "core.h"
 
 
+
 #ifndef _SIM_NIC_H_
 #define _SIM_NIC_H_
 
 //#include "nic_functions.h"
 
 #define SIM_NICELEM 		sim_nicInfo->nic_elem[core_id]
-
+/*
 glob_nic_elements* sim_nicInfo;
 
-/*
+
 void init_nicInfo();
 int create_cq_event(uint32_t procIdx, bool SR, uint32_t success, uint32_t tid, uint64_t recv_buf_addr);
 int create_cq_entry(uint32_t procIdx, rmc_cq_t* cq, bool SR, uint32_t success, uint32_t tid, uint64_t recv_buf_addr);
@@ -35,8 +36,8 @@ void run_NIC_proc();
 //Issue where when functions are moved to .cpp file, compiler won't recognize them. May have to do with SConstruct
 
 //Functions for Queueing write events
-
-cq_entry_t generate_cqe(uint32_t success, uint32_t tid, uint64_t recv_buf_addr)
+/*
+cq_entry_t generate_cqe_(uint32_t success, uint32_t tid, uint64_t recv_buf_addr)
 {
 	cq_entry_t cqe;
 	cqe.recv_buf_addr = recv_buf_addr;
@@ -138,6 +139,8 @@ wq_entry_t poll_wq(uint32_t core_id, rmc_wq_t* wq) {
 }
 
 uint32_t allocate_recv_buf(uint32_t blen, uint32_t core_id) {
+
+	//returns index of allocated recv buffer, not the addr!
 	uint32_t head = 0;
 	while (head < RECV_BUF_POOL_SIZE)
 	{
@@ -256,7 +259,7 @@ void run_NIC_proc() {
 		//uint64_t q_cycle = 10000000 + (count * 10000000);
 		uint64_t q_cycle = core_cycle+ (10000000);
 		std::cout << std::dec << "NIC will put cq_wr_event for:" << q_cycle<< std::endl;
-		cq_entry_t cqe = generate_cqe(success, tid, recv_buf_addr);
+		cq_entry_t cqe = generate_cqe_(success, tid, recv_buf_addr);
 		cq_wr_event_enqueue(q_cycle, cqe, sim_nicInfo, 0);
 		
 		//ncq_success = create_cq_entry(procIdx, p0_cq, SIM_NICELEM.ncq_SR, success, tid, recv_buf_addr);
@@ -309,7 +312,7 @@ void run_NIC_proc() {
 	exit(0);
 
 }
-
+*/
 
 #endif // _SIM_NIC_H_
 
