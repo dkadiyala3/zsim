@@ -57,7 +57,7 @@
 #define ISSUES_PER_CYCLE 4
 #define RF_READS_PER_CYCLE 3
 
-OOOCore::OOOCore(FilterCache* _l1i, FilterCache* _l1d, g_string& _name) : Core(_name), l1i(_l1i), l1d(_l1d), cRec(0, _name) {
+OOOCore::OOOCore(FilterCache* _l1i, FilterCache* _l1d, uint32_t _domain, g_string& _name) : Core(_name), l1i(_l1i), l1d(_l1d), cRec(_domain, _name) {
     decodeCycle = DECODE_STAGE;  // allow subtracting from it
     curCycle = 0;
     phaseEndCycle = zinfo->phaseLength;
@@ -273,6 +273,7 @@ inline void OOOCore::bbl(Address bblAddr, BblInfo* bblInfo) {
                         reqSatisfiedCycle = l1d->load(addr, dispatchCycle) + L1D_LAT;
                         cRec.record(curCycle, dispatchCycle, reqSatisfiedCycle);
                     }
+                    
 
                     // Enforce st-ld forwarding
                     uint32_t fwdIdx = (addr>>2) & (FWD_ENTRIES-1);
@@ -504,9 +505,30 @@ void OOOCore::PredStoreFunc(THREADID tid, ADDRINT addr, BOOL pred) {
 void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
     OOOCore* core = static_cast<OOOCore*>(cores[tid]);
     core->bbl(bblAddr, bblInfo);
-
+    
     while (core->curCycle > core->phaseEndCycle) {
         core->phaseEndCycle += zinfo->phaseLength;
+        //experiment code
+        
+        /*
+        if (core->curCycle <= core->phaseEndCycle) {
+            if (procIdx == 0) {
+                //info("calling mock memory access from NIC");
+                //std::cout << "coreCurcycle:" << core->curCycle << std::endl;
+                    for (uint64_t i = 0; i < RECV_BUF_POOL_SIZE; i+=8) {
+                        uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[procIdx].recv_buf[i]));
+                        nicInfo->nic_elem[procIdx].recv_buf[i] = i;
+                        //uint64_t reqSatisfiedCycle = l1d->store(addr, dispatchCycle) + L1D_LAT;
+                        uint64_t reqSatisfiedCycle = core->l1d->store_norecord(recv_buf_addr, core->curCycle)+ L1D_LAT;
+                        
+                        //core->cRec.record(core->curCycle, core->curCycle, reqSatisfiedCycle);
+                        //core->cRec.discard_record();
+                    }
+                    //std::cout << "coreCurcycle:" << core->curCycle << std::endl;
+                
+            }
+        }
+        */
 
         uint32_t cid = getCid(tid);
         // NOTE: TakeBarrier may take ownership of the core, and so it will be used by some other thread. If TakeBarrier context-switches us,
@@ -526,10 +548,16 @@ void OOOCore::BranchFunc(THREADID tid, ADDRINT pc, BOOL taken, ADDRINT takenNpc,
 }
 
 void cycle_increment_routine(uint64_t& curCycle) {
+    
     curCycle++;
+
+    return;
+
+    /*
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
     void* lg_p = static_cast<void*>(gm_get_lg_ptr());
     core_ceq_routine(curCycle, nicInfo, 0);
     RRPP_routine(curCycle, nicInfo, lg_p, 0);
     RCP_routine(curCycle, nicInfo, 0);
+    */
 }

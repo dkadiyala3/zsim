@@ -269,6 +269,7 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
     }
     rp->setCC(cc);
     if (!isTerminal) {
+        std::cout << "!isTerminal, type=" << type << std::endl; 
         if (type == "Simple") {
             cache = new Cache(numLines, cc, array, rp, accLat, invLat, name);
         } else if (type == "Timing") {
@@ -478,9 +479,17 @@ static void InitSystem(Config& config) {
     unordered_map<string, CacheGroup*> cMap;
     list<string> fringe;  // FIFO
     fringe.push_back(llc);
+    
+    auto fringe_front = fringe.begin();
+    std::cout << "fringe size:"<< fringe.size() << std::endl;
+    for (uint32_t i = 0; i < fringe.size(); i++) {
+        std::cout << *fringe_front << std::endl;
+        std::advance(fringe_front, 1);
+    }
     while (!fringe.empty()) {
         string group = fringe.front();
         fringe.pop_front();
+        std::cout << "group:" << group << std::endl; 
         if (cMap.count(group)) panic("The cache 'tree' has a loop at %s", group.c_str());
         cMap[group] = BuildCacheGroup(config, group, isTerminal(group));
         for (auto& childVec : childMap[group]) fringe.insert(fringe.end(), childVec.begin(), childVec.end());
@@ -691,7 +700,8 @@ static void InitSystem(Config& config) {
                         core = tcore;
                     } else {
                         assert(type == "OOO");
-                        OOOCore* ocore = new (&oooCores[j]) OOOCore(ic, dc, name);
+                        uint32_t domain = j * zinfo->numDomains / cores;
+                        OOOCore* ocore = new (&oooCores[j]) OOOCore(ic, dc, domain, name);
                         zinfo->eventRecorders[coreIdx] = ocore->getEventRecorder();
                         zinfo->eventRecorders[coreIdx]->setSourceId(coreIdx);
                         core = ocore;

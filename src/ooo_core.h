@@ -158,8 +158,9 @@ class WindowStructure {
             occupancy -= curWin[curPos].count;
             curWin[curPos].set(0, 0);
             curPos++;
-            //curCycle++;
-            cycle_increment_routine(curCycle);
+            curCycle++;
+            /*NIC logic triggers*/
+            //cycle_increment_routine(curCycle);
 
             
             glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
@@ -468,7 +469,7 @@ class OOOCore : public Core {
         OOOCoreRecorder cRec;
 
     public:
-        OOOCore(FilterCache* _l1i, FilterCache* _l1d, g_string& _name);
+        OOOCore(FilterCache* _l1i, FilterCache* _l1d, uint32_t domain, g_string& _name);
 
         void initStats(AggregateStat* parentStat);
 
