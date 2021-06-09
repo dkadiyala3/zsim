@@ -510,24 +510,78 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
         core->phaseEndCycle += zinfo->phaseLength;
         //experiment code
         
-        /*
+        
+        
         if (core->curCycle <= core->phaseEndCycle) {
-            if (procIdx == 0) {
-                //info("calling mock memory access from NIC");
-                //std::cout << "coreCurcycle:" << core->curCycle << std::endl;
-                    for (uint64_t i = 0; i < RECV_BUF_POOL_SIZE; i+=8) {
-                        uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[procIdx].recv_buf[i]));
-                        nicInfo->nic_elem[procIdx].recv_buf[i] = i;
-                        //uint64_t reqSatisfiedCycle = l1d->store(addr, dispatchCycle) + L1D_LAT;
-                        uint64_t reqSatisfiedCycle = core->l1d->store_norecord(recv_buf_addr, core->curCycle)+ L1D_LAT;
-                        
-                        //core->cRec.record(core->curCycle, core->curCycle, reqSatisfiedCycle);
-                    }
-                    //std::cout << "coreCurcycle:" << core->curCycle << std::endl;
+            //if (procIdx == 0) {
+            //if (getCid(tid) == 0) {
+            if((nicInfo->nic_pid == procIdx) && (nicInfo->nic_proc_on)){
+                //std::cout << "nic_pid:" << nicInfo->nic_pid << ", nic_core_id:" << getCid(tid) << std::endl;
                 
+                //TODO: CHECK for TERMINATE condition. Need to be refined
+                if (core->curCycle > 10000000) {
+                    int cores_connected_to_network = 0;
+                    for (uint64_t i = 0; i < zinfo->numCores; i++) {
+                        if (nicInfo->nic_elem[i].cq_valid) {
+                            cores_connected_to_network++;
+                        }
+                    }
+                    if (cores_connected_to_network == 0) {
+                        nicInfo->nic_proc_on = false;
+                    }
+
+                    /*
+                    if (nicInfo->nic_proc_on == false) {
+                        info("nic_proc_on is false, sim should end!")
+                    }
+                    */
+
+                }
+
+                
+
+                for (uint64_t i = 0; i < RECV_BUF_POOL_SIZE; i += 8) {
+                        uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[procIdx].recv_buf[i]));
+                        nicInfo->nic_elem[procIdx].recv_buf[i] = i;                        
+                        //uint64_t reqSatisfiedCycle = core->l1d->store_norecord(recv_buf_addr, core->curCycle)+ L1D_LAT;
+                        //uint64_t reqSatisfiedCycle = core->l1d->store(recv_buf_addr, core->curCycle)+ L1D_LAT;
+                        Address rbuf_lineAddr = recv_buf_addr >> lineBits;
+                        MESIState dummyState = MESIState::I;
+                        assert((!core->cRec.getEventRecorder()->hasRecord()));
+                        //MemReq req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, core->curCycle, NULL, dummyState, 0, MemReq::NORECORD };
+                        int srcId = getCid(tid);
+                        
+                        MemReq req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, core->curCycle, NULL, dummyState, srcId, 0};
+                        uint64_t reqSatisfiedCycle = core->l1d->getParent(recv_buf_addr >> lineBits)->access(req);
+                        //std::cout << core->l1d->getParent(recv_buf_addr >> lineBits)->getName() << std::endl;
+                        //assert((!core->cRec.getEventRecorder()->hasRecord()));
+                        core->cRec.record(core->curCycle, core->curCycle, reqSatisfiedCycle);
+                        
+                }
+                    //std::cout << "coreCurcycle:" << core->curCycle << std::endl;
             }
+            /*
+            else if (getCid(tid) == 1) {
+                for (uint64_t i = 8; i < RECV_BUF_POOL_SIZE; i += 16) {
+                    uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[procIdx].recv_buf[i]));
+                    nicInfo->nic_elem[procIdx].recv_buf[i] = i;
+                    //uint64_t reqSatisfiedCycle = core->l1d->store_norecord(recv_buf_addr, core->curCycle)+ L1D_LAT;
+                    //uint64_t reqSatisfiedCycle = core->l1d->store(recv_buf_addr, core->curCycle)+ L1D_LAT;
+                    Address rbuf_lineAddr = recv_buf_addr >> lineBits;
+                    MESIState dummyState = MESIState::I;
+                    assert((!core->cRec.getEventRecorder()->hasRecord()));
+                    //MemReq req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, core->curCycle, NULL, dummyState, 1, MemReq::NORECORD };
+                    MemReq req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, core->curCycle, NULL, dummyState, 1, 0};
+                    uint64_t reqSatisfiedCycle = core->l1d->getParent(recv_buf_addr >> lineBits)->access(req);
+                    //std::cout << core->l1d->getParent(recv_buf_addr >> lineBits)->getName() << std::endl;
+                    //assert((!core->cRec.getEventRecorder()->hasRecord()));
+                    core->cRec.record(core->curCycle, core->curCycle, reqSatisfiedCycle);
+
+                }
+            }
+            */
         }
-        */
+        
 
         uint32_t cid = getCid(tid);
         // NOTE: TakeBarrier may take ownership of the core, and so it will be used by some other thread. If TakeBarrier context-switches us,
@@ -549,14 +603,14 @@ void OOOCore::BranchFunc(THREADID tid, ADDRINT pc, BOOL taken, ADDRINT takenNpc,
 void cycle_increment_routine(uint64_t& curCycle) {
     
     curCycle++;
-
-    return;
-
-    /*
+    
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
     void* lg_p = static_cast<void*>(gm_get_lg_ptr());
     core_ceq_routine(curCycle, nicInfo, 0);
-    RRPP_routine(curCycle, nicInfo, lg_p, 0);
+    //RRPP_routine(curCycle, nicInfo, lg_p, 0);
     RCP_routine(curCycle, nicInfo, 0);
-    */
+    
+    return;
+
+
 }

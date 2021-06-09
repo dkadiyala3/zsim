@@ -42,6 +42,7 @@ class CC : public GlobAlloc {
     public:
         //Initialization
         virtual void setParents(uint32_t childId, const g_vector<MemObject*>& parents, Network* network) = 0;
+        virtual MemObject* getParent(Address lineaddr) = 0;
         virtual void setChildren(const g_vector<BaseCache*>& children, Network* network) = 0;
         virtual void initStats(AggregateStat* cacheStat) = 0;
 
@@ -109,6 +110,7 @@ class MESIBottomCC : public GlobAlloc {
             futex_init(&ccLock);
         }
 
+
         void init(const g_vector<MemObject*>& _parents, Network* network, const char* name);
 
         inline bool isExclusive(uint32_t lineId) {
@@ -153,6 +155,12 @@ class MESIBottomCC : public GlobAlloc {
         void processInval(Address lineAddr, uint32_t lineId, InvType type, bool* reqWriteback);
 
         uint64_t processNonInclusiveWriteback(Address lineAddr, AccessType type, uint64_t cycle, MESIState* state, uint32_t srcId, uint32_t flags);
+
+
+        MemObject* getParentC(Address lineaddr) {
+            uint32_t parentId = getParentId(lineaddr);
+            return parents[parentId];
+        }
 
         inline void lock() {
             futex_lock(&ccLock);
@@ -292,6 +300,10 @@ class MESICC : public CC {
             bcc->init(parents, network, name.c_str());
         }
 
+        MemObject* getParent(Address lineaddr) {
+            return bcc->getParentC(lineaddr);
+        }
+
         void setChildren(const g_vector<BaseCache*>& children, Network* network) {
             tcc = new MESITopCC(numLines, nonInclusiveHack);
             tcc->init(children, network, name.c_str());
@@ -422,6 +434,10 @@ class MESITerminalCC : public CC {
         void setParents(uint32_t childId, const g_vector<MemObject*>& parents, Network* network) {
             bcc = new MESIBottomCC(numLines, childId, false /*inclusive*/);
             bcc->init(parents, network, name.c_str());
+        }
+
+        MemObject* getParent(Address lineaddr) {
+            return bcc->getParentC(lineaddr);
         }
 
         void setChildren(const g_vector<BaseCache*>& children, Network* network) {

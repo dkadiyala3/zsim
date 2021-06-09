@@ -64,6 +64,7 @@
 #define RMC_INVAL               42
 
 #define RECV_BUF_POOL_SIZE 16000
+//#define RECV_BUF_POOL_SIZE 32000
 
 typedef struct wq_entry {
 	//first double-word (8 bytes)
@@ -145,7 +146,10 @@ struct nic_element {
 
 
 struct glob_nic_elements {
+	uint64_t nic_pid;
+	bool nic_proc_on;
 	nic_element nic_elem[MAX_NUM_CORES];
+	
 	//cq_wr_event* cq_wr_event_q[MAX_NUM_CORES];
 	//adding additional elements to this struct causes segfault at gm_calloc for unknown reason
 };

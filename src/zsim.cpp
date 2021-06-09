@@ -116,8 +116,6 @@ static uint32_t cids[MAX_THREADS];
 Core* cores[MAX_THREADS];
 
 
-static void init_NIC_queue(){
-}
 
 // NIC RGP functions 
 
@@ -1303,6 +1301,12 @@ VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
         }
         */
         break;
+    case 0xB: //indicate app is nic_proxy_process
+        *static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_proc_on));
+        nicInfo->nic_pid = procIdx;
+        nicInfo->nic_proc_on = true;
+        info("nic pid:%d, cid:%d", procIdx, core_id);
+        break;
 	case 0xdead: //invalidate entries after test app terminates
 		nicInfo->nic_elem[core_id].wq_tail=0;
 		nicInfo->nic_elem[core_id].cq_head=0;
@@ -1635,8 +1639,6 @@ static EXCEPT_HANDLING_RESULT InternalExceptionHandler(THREADID tid, EXCEPTION_I
 
 int main(int argc, char *argv[]) {
 	
-	init_NIC_queue();
-
     PIN_InitSymbols();
     if (PIN_Init(argc, argv)) return Usage();
 
