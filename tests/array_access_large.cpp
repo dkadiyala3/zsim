@@ -6,8 +6,8 @@
 #include <ctime>
 #include <chrono>
 
-//#define ARR_SIZE 1000000
-#define ARR_SIZE 130000
+#define ARR_SIZE 1000000
+//#define ARR_SIZE 130000
 
 using namespace std;
 
@@ -34,8 +34,8 @@ int main() {
 	}
 
 	uint64_t sum = 0;
-	//for (int j = 0; j < 4; j++) {
-	for (int j = 0; j < 16; j++) {
+	for (int j = 0; j < 4; j++) {
+	//for (int j = 0; j < 16; j++) {
 	//for (int j = 0; j < 10000; j++) {
 		for (int i = 0; i < ARR_SIZE; i++) {
 			sum += long_array[i];
@@ -46,7 +46,7 @@ int main() {
 	auto end = std::chrono::system_clock::now();
 	std::chrono::duration<double> elapsed_seconds = end - start;
 	std::cout << "elapsed time: " << elapsed_seconds.count() << std::endl;
-
+	register_buffer((void*)0, (void*)0xdead);
 	return 0;
 
 }

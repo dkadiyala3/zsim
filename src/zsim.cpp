@@ -121,7 +121,7 @@ Core* cores[MAX_THREADS];
 
 bool check_wq(uint64_t core_id, glob_nic_elements* nicInfo) {
 
-    if (nicInfo->nic_elem->wq_valid == false) {
+    if (nicInfo->nic_elem[core_id].wq_valid == false) {
         return false;
     }
 
@@ -194,6 +194,7 @@ int free_recv_buf_addr(uint64_t buf_addr, uint32_t core_id) {
     uint64_t offset = buf_addr - buf_base;
     uint32_t head = (uint32_t)(offset / 8);
     //TODO may need debug prints to check offset and head calculation
+
     return free_recv_buf(head, core_id);
 }
 
@@ -209,11 +210,13 @@ void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elemen
     if (cur_wq_entry.op == RMC_SEND)
     {
         //TODO - define this somewhere else? decide how to handle nw_roundtrip_delay
-        uint64_t nw_roundtrip_delay = 10000;
-        uint64_t q_cycle = cores[core_id]->getCycles() + nw_roundtrip_delay;
+        uint64_t nw_roundtrip_delay = 100;
+        
+        // TODO - getcycles may not retrun precise cycle (could be in phase granularity). May want something more precise
+        uint64_t q_cycle = zinfo->cores[core_id]->getCycles() + nw_roundtrip_delay;
         uint64_t lbuf_addr = cur_wq_entry.buf_addr;
         uint64_t lbuf_data = *((uint64_t*)lbuf_addr);
-        //TODO: create write this function
+
         enq_rcp_event(q_cycle, lbuf_addr, lbuf_data, nicInfo, core_id);
         return;
     }
@@ -223,6 +226,7 @@ int nic_rgp_action(uint64_t core_id, glob_nic_elements* nicInfo)
 {
     if (!check_wq(core_id, nicInfo))
     {
+        info("nic_rgp_action called but nothing in wq");
         //nothing in wq, return
         return 0;
     }
@@ -1285,13 +1289,19 @@ VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
 
 		NICELEM.cq_valid=true;
 		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(nicInfo->nic_elem[core_id].cq);
+        nicInfo->registered_core_count = nicInfo->registered_core_count + 1;
+        if (nicInfo->registered_core_count == nicInfo->expected_core_count) {
+            if (nicInfo->nic_proc_on) {
+                nicInfo->nic_init_done = true;
+            }
+        }
 		break;
 	case 2: // lbuf
 		*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[core_id].lbuf[0]));
 		break;
 
     case NOTIFY_WQ_WRITE://NOTIFY WQ WRITE from application
-        info("notify_wq_write")
+        //info("notify_wq_write")
         nic_rgp_action(core_id, nicInfo);
         /*
         if(check_wq(core_id, nicInfo))
@@ -1306,8 +1316,19 @@ VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
         nicInfo->nic_pid = procIdx;
         nicInfo->nic_proc_on = true;
         info("nic pid:%d, cid:%d", procIdx, core_id);
+        info("packet injection rate:%d", nicInfo->packet_injection_rate);
+        std::cout << "nicInfo->record_nic_access: " << nicInfo->record_nic_access << std::endl;
+        if (nicInfo->registered_core_count == nicInfo->expected_core_count) {
+            nicInfo->nic_init_done = true;
+        }
         break;
 	case 0xdead: //invalidate entries after test app terminates
+        nicInfo->registered_core_count = nicInfo->registered_core_count - 1;
+
+        //nicInfo->nic_elem[core_id].cq_valid = false;
+        
+        //setting cq_valid = false causes occasional crashes
+        //may want to look into debugging it
 		nicInfo->nic_elem[core_id].wq_tail=0;
 		nicInfo->nic_elem[core_id].cq_head=0;
 		nicInfo->nic_elem[core_id].wq_valid=false;
@@ -1319,6 +1340,9 @@ VOID HandleNicMagicOp(THREADID tid, ADDRINT val, ADDRINT field) {
 			NICELEM.rb_dir[i].is_head=false;
 			NICELEM.rb_dir[i].len=0;
 		}
+        
+        info("proc %d deregistered with NIC", procIdx);
+        std::cout << "cycle: " << zinfo->globPhaseCycles << std::endl;
 		break;
 	default:
 		break;

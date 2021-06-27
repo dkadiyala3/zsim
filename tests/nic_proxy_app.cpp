@@ -30,14 +30,17 @@ int main() {
 	register_buffer((void*)(&nic_proc_on), (void*)0xB);
 
 
-	int dummy;
+	int dummy=0;
 	while ((*nic_proc_on)) {
-		dummy = 0;
+		dummy++;
+		if (dummy % 10000 == 0) {
+			std::cout << "nic proxy app running" << std::endl;
+		}
 	}
 
 
 
-	register_buffer((void*) 0, (void*) 0xdead);
+	//register_buffer((void*) 0, (void*) 0xdead);
 	std::cout<<"nic proxy app - terminating"<<std::endl;
     return 0;
 }

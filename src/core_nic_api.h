@@ -1,5 +1,8 @@
 #include "nic_defines.h"
 #include "log.h"
+#include "ooo_core.h"
+#include "ooo_core_recorder.h"
+#include "memory_hierarchy.h"
 
 #ifndef _CORE_NIC_API_H_
 #define _CORE_NIC_API_H_
@@ -75,12 +78,21 @@ int process_cq_wr_event(cq_wr_event* cq_wr, glob_nic_elements* nicInfo, uint64_t
 //int core_cq_wr_event_action(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint64_t core_id){
 int core_ceq_routine(uint64_t cur_cycle, glob_nic_elements * nicInfo, uint64_t core_id) {
 //put all required action in one function to keep core.cpp files simpler
+	//TODO check if cq entry is available
+	rmc_cq_t* cq = nicInfo->nic_elem[core_id].cq;
+	uint64_t cq_head = nicInfo->nic_elem[core_id].cq_head;
+	if (cq->SR == cq->q[cq_head].SR) {
+		return -1;
+	}
+
+
+
 	if (cq_wr_event_ready(cur_cycle, nicInfo, core_id))
 	{
-		std::cout << std::dec << "wr_event ready @ cycle      :" << cur_cycle << std::endl;
+		//std::cout << std::dec << "wr_event ready @ cycle      :" << cur_cycle << std::endl;
 
 		cq_wr_event* cqwrev = deq_cq_wr_event(nicInfo, core_id);
-		//std::cout << "wrevent_q_cycle:" << cqwrev->q_cycle << std::endl;
+
 
 		if (process_cq_wr_event(cqwrev, nicInfo, core_id) != 0)
 		{
@@ -106,13 +118,14 @@ bool check_load_gen(void* lg_p, int cur_cycle) {
 int get_next_message(void* lg_p) {
 	int next_message = ((load_generator*)lg_p)->message;
 	((load_generator*)lg_p)->message = ((load_generator*)lg_p)->message + 1;
-	((load_generator*)lg_p)->next_cycle = ((load_generator*)lg_p)->next_cycle + 1000000; 
+	//((load_generator*)lg_p)->next_cycle = ((load_generator*)lg_p)->next_cycle + 1000000; 
+	((load_generator*)lg_p)->next_cycle = ((load_generator*)lg_p)->next_cycle + 10; 
 	//TODO: will do something more sophisticated for setting next_cycle offset 
 
 	return next_message;
 }
 
-uint64_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t core_id) { // reusing(modifying) sim_nic.h function
+uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t core_id) { // reusing(modifying) sim_nic.h function
 //TODO: go over this, find problems.. might be better to rewrite
 	//returns the index of allocated recv buffer, not the address!
 	uint32_t head = 0;
@@ -171,17 +184,6 @@ uint64_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t c
 
 }
 
-
-int inject_inbound_packet(int message, uint64_t recv_buf_addr) { //input is packet, so type may change with code update
-	//write to recv buffer TODO: do this in a function?
-
-	*((uint64_t*)recv_buf_addr) = message;
-
-	//update uarch state (call access)
-
-	//TODO: what to return? 
-	return 0;
-}
 cq_entry_t generate_cqe(uint32_t success, uint32_t tid, uint64_t recv_buf_addr)
 {
 	cq_entry_t cqe;
@@ -225,25 +227,63 @@ int create_CEQ_entry(uint64_t recv_buf_addr, uint32_t success, uint64_t cur_cycl
 	return 0;
 }
 
-
-
 int RRPP_routine(uint64_t cur_cycle, glob_nic_elements* nicInfo, void* lg_p, uint32_t core_id) {
-/*Wrapper for the whole RRPP routine*/
+	/*Wrapper for the whole RRPP routine*/
+
+	//TODO: rewrite this function around inject_incoming_packet
+
+	/*
 	if (!gm_isready()) return 0;
 	if (nicInfo->nic_elem[0].cq_valid == false) return 0;
 
 	if (check_load_gen(lg_p, cur_cycle)) {
 		int message = get_next_message(lg_p);
 		uint32_t rb_head = allocate_recv_buf(1, nicInfo, core_id);
-		uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[0].recv_buf[rb_head]));
-		inject_inbound_packet(message, recv_buf_addr);
+		uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[core_id].recv_buf[rb_head]));
+		//inject_inbound_packet(message, recv_buf_addr);
 		create_CEQ_entry(recv_buf_addr, 0x7f, cur_cycle, nicInfo, core_id);
 
 	}
-
+	*/
 	return 0;
 }
 
+
+int inject_incoming_packet(uint64_t cur_cycle, glob_nic_elements* nicInfo, void* lg_p, uint32_t core_id, int srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d/*MemObject* dest*/) {
+	//TODO: passing on l1d for now, to use getParent method. Will have to be updated with the correct Memory Direct access method
+	int message = get_next_message(lg_p);
+	uint32_t rb_head = allocate_recv_buf(8, nicInfo, core_id);
+	if (rb_head > RECV_BUF_POOL_SIZE) {
+		info("core %d out of recv buffer", core_id);
+		return -1;
+	}
+	uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[core_id].recv_buf[rb_head]));
+	// write message to recv buffer
+	nicInfo->nic_elem[core_id].recv_buf[rb_head] = message;
+
+	MemReq req;
+	Address rbuf_lineAddr = recv_buf_addr >> lineBits;
+	MESIState dummyState = MESIState::I;
+	assert((!cRec->getEventRecorder()->hasRecord()));
+
+	if (nicInfo->record_nic_access) {
+		req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, cur_cycle, NULL, dummyState, srcId, 0 };
+	}
+	else {
+		req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, cur_cycle, NULL, dummyState, srcId, MemReq::NORECORD };
+	}
+
+	//uint64_t reqSatisfiedCycle = core->l1d->getParent(recv_buf_addr >> lineBits)->access(req);
+	uint64_t reqSatisfiedCycle = l1d->getParent(rbuf_lineAddr)->access(req);
+	cRec->record(cur_cycle, cur_cycle, reqSatisfiedCycle);
+	uint64_t ceq_cycle = (uint64_t)(((load_generator*)lg_p)->next_cycle);
+	create_CEQ_entry(recv_buf_addr, 0x7f, ceq_cycle, nicInfo, core_id);
+
+	//TODO may want to pass the reqSatisfiedcycle value back to the caller via updating an argument
+
+	return 0;
+
+}
 
 
 /// RCP functions
@@ -275,7 +315,7 @@ rcp_event* deq_rcp_eq(glob_nic_elements* nicInfo, uint32_t core_id) {
 
 void process_rcp_event(rcp_event* nrcp_event, glob_nic_elements* nicInfo, uint32_t core_id, uint64_t cur_cycle) {
 	//write response to local buffer
-	uint64_t response = nrcp_event->lbuf_data + 0xab00;
+	uint64_t response = nrcp_event->lbuf_data + 0xca000000;
 	*((uint64_t*)(nrcp_event->lbuf_addr)) = response;
 	//access lbuf microarchitecturally
 	uint64_t lbuf_addr = nrcp_event->lbuf_addr;
@@ -292,6 +332,8 @@ void RCP_routine(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint32_t core_i
 		process_rcp_event(nrcp_event, nicInfo, core_id, cur_cycle);
 	}
 }
+
+
 
 
 /// RGP functions

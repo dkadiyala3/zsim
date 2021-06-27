@@ -147,7 +147,14 @@ struct nic_element {
 
 struct glob_nic_elements {
 	uint64_t nic_pid;
+	
+	uint64_t packet_injection_rate;
+	uint32_t expected_core_count;
+	uint32_t registered_core_count;
 	bool nic_proc_on;
+	bool nic_init_done;
+	bool record_nic_access;
+	PAD();
 	nic_element nic_elem[MAX_NUM_CORES];
 	
 	//cq_wr_event* cq_wr_event_q[MAX_NUM_CORES];

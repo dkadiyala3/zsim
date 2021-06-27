@@ -272,6 +272,24 @@ inline void OOOCore::bbl(Address bblAddr, BblInfo* bblInfo) {
                     if (addr != ((Address)-1L)) {
                         reqSatisfiedCycle = l1d->load(addr, dispatchCycle) + L1D_LAT;
                         cRec.record(curCycle, dispatchCycle, reqSatisfiedCycle);
+                        
+                        /*
+                        //TODO: remove experiment code
+                        if (addr == (Address)(&(nicInfo->nic_elem[0].cq->q[0].recv_buf_addr))) {
+                            if (nicInfo->nic_proc_on) {
+                                std::cout << "DA to rbuf_addr var has been made by NIC before" << std::endl;
+                            }
+                            std::cout << "recv_buf[0] access  time for APP:" << (reqSatisfiedCycle - dispatchCycle) << std::endl;
+                            std::cout << "procMask: " << procMask << std::endl;
+                        }
+                        if (addr == (Address)(&(nicInfo->nic_elem[1].cq->q[0].recv_buf_addr))) {
+                            if (nicInfo->nic_proc_on) {
+                                std::cout << "DA to rbuf_addr var has been made by NIC before" << std::endl;
+                            }
+                            std::cout << "recv_buf access[1]  time for APP:" << (reqSatisfiedCycle - dispatchCycle) << std::endl;
+                            std::cout << "procMask: " << procMask << std::endl;
+                        }
+                        */
                     }
                     
 
@@ -502,87 +520,67 @@ void OOOCore::PredStoreFunc(THREADID tid, ADDRINT addr, BOOL pred) {
     else core->predFalseMemOp();
 }
 
+
 void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
     OOOCore* core = static_cast<OOOCore*>(cores[tid]);
+    uint64_t core_id = getCid(tid);
     core->bbl(bblAddr, bblInfo);
     
+    glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+
     while (core->curCycle > core->phaseEndCycle) {
         core->phaseEndCycle += zinfo->phaseLength;
-        //experiment code
-        
-        
-        
+
+        //Do the nic routine once a phase
         if (core->curCycle <= core->phaseEndCycle) {
-            //if (procIdx == 0) {
-            //if (getCid(tid) == 0) {
-            if((nicInfo->nic_pid == procIdx) && (nicInfo->nic_proc_on)){
-                //std::cout << "nic_pid:" << nicInfo->nic_pid << ", nic_core_id:" << getCid(tid) << std::endl;
-                
-                //TODO: CHECK for TERMINATE condition. Need to be refined
-                if (core->curCycle > 10000000) {
-                    int cores_connected_to_network = 0;
-                    for (uint64_t i = 0; i < zinfo->numCores; i++) {
-                        if (nicInfo->nic_elem[i].cq_valid) {
-                            cores_connected_to_network++;
+            //start nic routine for this phase if this is the nic proxy process && cores are registered to NIC
+            if ((nicInfo->nic_pid == procIdx) && (nicInfo->nic_init_done)) {
+
+                //check if cores finished their processes
+                if (nicInfo->registered_core_count == 0) {
+                    nicInfo->nic_proc_on = false;
+                }
+                else{
+                    void* lg_p = static_cast<void*>(gm_get_lg_ptr());
+                    uint64_t packet_rate = nicInfo->packet_injection_rate;
+
+                    //initialize load generator's next cycle. lg needs a lot of update in general yet
+                    if (((load_generator*)lg_p)->next_cycle == 0) {
+                        ((load_generator*)lg_p)->next_cycle = core->curCycle;
+                    }
+                    uint32_t core_iterator = 0;
+                    //info("inject packets for this phase");
+                    packet_rate = packet_rate / 4;
+                    for (uint64_t i = 0; i < packet_rate; i += 8) {
+
+                        //assign core_id in round robin 
+                        core_iterator++;
+                        if (core_iterator >= zinfo->numCores) {
+                            core_iterator = 0;
                         }
-                    }
-                    if (cores_connected_to_network == 0) {
-                        nicInfo->nic_proc_on = false;
-                    }
+                        //find next valid core
+                        int drop_count = 0;
+                        while (!(nicInfo->nic_elem[core_iterator].cq_valid)) {
+                            core_iterator++;
+                            drop_count++;
+                            if (drop_count > 100) {
+                                std::cout << "other cores deregistered NIC" << std::endl;
+                                break;
+                            }
+                        }
 
-                    /*
-                    if (nicInfo->nic_proc_on == false) {
-                        info("nic_proc_on is false, sim should end!")
-                    }
-                    */
-
-                }
-
-                
-
-                for (uint64_t i = 0; i < RECV_BUF_POOL_SIZE; i += 8) {
-                        uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[procIdx].recv_buf[i]));
-                        nicInfo->nic_elem[procIdx].recv_buf[i] = i;                        
-                        //uint64_t reqSatisfiedCycle = core->l1d->store_norecord(recv_buf_addr, core->curCycle)+ L1D_LAT;
-                        //uint64_t reqSatisfiedCycle = core->l1d->store(recv_buf_addr, core->curCycle)+ L1D_LAT;
-                        Address rbuf_lineAddr = recv_buf_addr >> lineBits;
-                        MESIState dummyState = MESIState::I;
-                        assert((!core->cRec.getEventRecorder()->hasRecord()));
-                        //MemReq req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, core->curCycle, NULL, dummyState, 0, MemReq::NORECORD };
                         int srcId = getCid(tid);
-                        
-                        MemReq req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, core->curCycle, NULL, dummyState, srcId, 0};
-                        uint64_t reqSatisfiedCycle = core->l1d->getParent(recv_buf_addr >> lineBits)->access(req);
-                        //std::cout << core->l1d->getParent(recv_buf_addr >> lineBits)->getName() << std::endl;
-                        //assert((!core->cRec.getEventRecorder()->hasRecord()));
-                        core->cRec.record(core->curCycle, core->curCycle, reqSatisfiedCycle);
-                        
-                }
-                    //std::cout << "coreCurcycle:" << core->curCycle << std::endl;
-            }
-            /*
-            else if (getCid(tid) == 1) {
-                for (uint64_t i = 8; i < RECV_BUF_POOL_SIZE; i += 16) {
-                    uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[procIdx].recv_buf[i]));
-                    nicInfo->nic_elem[procIdx].recv_buf[i] = i;
-                    //uint64_t reqSatisfiedCycle = core->l1d->store_norecord(recv_buf_addr, core->curCycle)+ L1D_LAT;
-                    //uint64_t reqSatisfiedCycle = core->l1d->store(recv_buf_addr, core->curCycle)+ L1D_LAT;
-                    Address rbuf_lineAddr = recv_buf_addr >> lineBits;
-                    MESIState dummyState = MESIState::I;
-                    assert((!core->cRec.getEventRecorder()->hasRecord()));
-                    //MemReq req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, core->curCycle, NULL, dummyState, 1, MemReq::NORECORD };
-                    MemReq req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, core->curCycle, NULL, dummyState, 1, 0};
-                    uint64_t reqSatisfiedCycle = core->l1d->getParent(recv_buf_addr >> lineBits)->access(req);
-                    //std::cout << core->l1d->getParent(recv_buf_addr >> lineBits)->getName() << std::endl;
-                    //assert((!core->cRec.getEventRecorder()->hasRecord()));
-                    core->cRec.record(core->curCycle, core->curCycle, reqSatisfiedCycle);
+                        int inj_attempt = inject_incoming_packet(core->curCycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), core->l1d);
+                        if (inj_attempt == -1) {
+                            //core out of recv buffer
+                            break;
+                        }
 
+                    }
                 }
             }
-            */
         }
         
-
         uint32_t cid = getCid(tid);
         // NOTE: TakeBarrier may take ownership of the core, and so it will be used by some other thread. If TakeBarrier context-switches us,
         // the *only* safe option is to return inmmediately after we detect this, or we can race and corrupt core state. However, the information
@@ -601,16 +599,24 @@ void OOOCore::BranchFunc(THREADID tid, ADDRINT pc, BOOL taken, ADDRINT takenNpc,
 }
 
 void cycle_increment_routine(uint64_t& curCycle) {
-    
-    curCycle++;
+
+    //TODO: getting core_id - this works for single threaded apps! ideally want to find a way to pass on tid to getCid func
+    uint64_t core_id = getCid(0); 
     
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+
+
+    if (!(nicInfo->nic_elem[core_id].cq_valid)) {
+        return;
+    }
+
     void* lg_p = static_cast<void*>(gm_get_lg_ptr());
-    core_ceq_routine(curCycle, nicInfo, 0);
+    core_ceq_routine(curCycle, nicInfo, core_id);
     //RRPP_routine(curCycle, nicInfo, lg_p, 0);
-    RCP_routine(curCycle, nicInfo, 0);
+    RCP_routine(curCycle, nicInfo, core_id);
     
     return;
 
 
 }
+
