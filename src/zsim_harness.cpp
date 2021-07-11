@@ -74,7 +74,6 @@ struct ProcInfo {
 #define MAX_CHILDREN (2*MAX_THREADS)
 ProcInfo childInfo[MAX_CHILDREN];
 
-int NIC_proc_pid;
 
 volatile uint32_t debuggerChildIdx = MAX_THREADS;
 
@@ -104,9 +103,7 @@ int eraseChild(int pid) {
             return i;
         }
     }
-	if(pid== NIC_proc_pid){
-		return -0xff;
-	}
+
     panic("Could not erase child!!");
 }
 
@@ -118,7 +115,6 @@ void chldSigHandler(int sig) {
     int cpid;
     while ((cpid = waitpid(-1, &status, WNOHANG)) > 0) {
         int idx = eraseChild(cpid);
-		if(idx==-0xff) return;
         if (idx < MAX_THREADS) {
             info("Child %d done", cpid);
             int exitCode = WIFEXITED(status)? WEXITSTATUS(status) : 0;
@@ -180,9 +176,6 @@ void sigHandler(int sig) {
             }
         }
 
-        kill(-NIC_proc_pid,SIGKILL);
-        usleep(100000);
-        kill(NIC_proc_pid, SIGKILL);
         info("Done sending kill signals");
     }
 }
@@ -240,31 +233,7 @@ static void printHeartbeat(GlobSimInfo* zinfo) {
     lastCycles = cycles;
 }
 
-void Launch_nic_process(){
 
-	int cpid=fork();
-	if(cpid){ //parent
-		//TODO: may need parent to track this process
-		NIC_proc_pid=cpid;
-		return;
-	}
-	else{
-
-		std::cout<<"This is the NIC process!"<<std::endl;
-       while (!gm_isready()) {
-            usleep(1000);  // wait till proc idx 0 initializes everyhting
-       }
-
-	   //run_NIC_proc();
-
-	   std::cout<<"Launch_nic_process: we shouldn't see this"<<std::endl;
-
-		
-		exit(0);
-
-	}
-
-}
 
 void LaunchProcess(uint32_t procIdx) {
     int cpid = fork();
@@ -424,8 +393,6 @@ int main(int argc, char *argv[]) {
     if (aslr) info("Not disabling ASLR, multiprocess runs will fail");
 
 
-	//Launch_nic_process();
-
     //Create children processes
     pinCmd = new PinCmd(&conf, configFile, outputDir, shmid);
     uint32_t numProcs = pinCmd->getNumCmdProcs();
@@ -502,9 +469,6 @@ int main(int argc, char *argv[]) {
             exit(42);
         }
     }
-
-    kill(-NIC_proc_pid, SIGKILL);
-    kill(NIC_proc_pid, SIGKILL);
 
 
     uint32_t exitCode = 0;

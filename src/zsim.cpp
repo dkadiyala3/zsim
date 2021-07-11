@@ -177,6 +177,8 @@ void enq_rcp_event(uint64_t q_cycle, uint64_t lbuf_addr, uint64_t lbuf_data, glo
 int free_recv_buf(uint32_t head, uint32_t core_id) {
     assert(NICELEM.rb_dir[head].is_head);
     assert(NICELEM.rb_dir[head].in_use);
+    //dbg print
+    //info("free_recv_buf - core_id = %d, head = %d", core_id, head);
         
     uint32_t blen = NICELEM.rb_dir[head].len;
     for (uint32_t i = head; i < head + blen; i++) {
@@ -184,9 +186,9 @@ int free_recv_buf(uint32_t head, uint32_t core_id) {
         NICELEM.rb_dir[i].is_head = false;
         NICELEM.rb_dir[i].len = 0;
     }
-
+    //dbg print
+    //info("free_recv_buf - finished freeing");
     return 0;
-
 }
 
 int free_recv_buf_addr(uint64_t buf_addr, uint32_t core_id) {
@@ -203,6 +205,8 @@ void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elemen
     if (cur_wq_entry.op == RMC_RECV) {
         //TODO:rewrite free_recv_buf_addr for core_nic_api
         //free_recv_buf_addr(cur_wq_entry.buf_addr, core_id);
+
+        //info("RMC_RECV from APP"); // for debug
         free_recv_buf_addr(cur_wq_entry.buf_addr, core_id);
         return;
     }

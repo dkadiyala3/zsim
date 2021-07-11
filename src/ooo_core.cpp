@@ -551,7 +551,8 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
                     uint32_t core_iterator = 0;
                     //info("inject packets for this phase");
                     packet_rate = packet_rate / 4;
-                    for (uint64_t i = 0; i < packet_rate; i += 8) {
+                    //for (uint64_t i = 0; i < packet_rate; i += 8) {
+                    for (uint64_t i = 0; i < 800; i += 8) {
 
                         //assign core_id in round robin 
                         core_iterator++;
@@ -560,12 +561,21 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
                         }
                         //find next valid core
                         int drop_count = 0;
+                        //DBG code
+                        if (core_iterator >= zinfo->numCores) {
+                            info("BblFunc - core_iterator out of bound: %d", core_iterator);
+                        }
+
                         while (!(nicInfo->nic_elem[core_iterator].cq_valid)) {
                             core_iterator++;
                             drop_count++;
                             if (drop_count > 100) {
                                 std::cout << "other cores deregistered NIC" << std::endl;
                                 break;
+                            }
+                            //DBG code
+                            if (core_iterator >= zinfo->numCores) {
+                                info("BblFunc - core_iterator out of bound: %d", core_iterator);
                             }
                         }
 
@@ -605,6 +615,17 @@ void cycle_increment_routine(uint64_t& curCycle) {
     
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 
+    if (core_id > ((zinfo->numCores) - 1)) {
+        return;
+
+        //debug code
+        info("cycle_inc_routine - core_id out of bound: %d", core_id);
+        if (!(nicInfo->nic_elem[core_id].cq_valid)) {
+            info("past !(nicInfo->nic_elem[core_id].cq_valid)");
+            return;
+        }
+       
+    }
 
     if (!(nicInfo->nic_elem[core_id].cq_valid)) {
         return;
