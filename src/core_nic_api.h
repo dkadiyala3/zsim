@@ -245,14 +245,7 @@ int RRPP_routine(uint64_t cur_cycle, glob_nic_elements* nicInfo, void* lg_p, uin
 	if (!gm_isready()) return 0;
 	if (nicInfo->nic_elem[0].cq_valid == false) return 0;
 
-	if (check_load_gen(lg_p, cur_cycle)) {
-		int message = get_next_message(lg_p);
-		uint32_t rb_head = allocate_recv_buf(1, nicInfo, core_id);
-		uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[core_id].recv_buf[rb_head]));
-		//inject_inbound_packet(message, recv_buf_addr);
-		create_CEQ_entry(recv_buf_addr, 0x7f, cur_cycle, nicInfo, core_id);
 
-	}
 	*/
 	return 0;
 }
@@ -268,7 +261,7 @@ int inject_incoming_packet(uint64_t cur_cycle, glob_nic_elements* nicInfo, void*
 	uint32_t rb_head = allocate_recv_buf(8, nicInfo, core_id);
 	futex_unlock(&nicInfo->nic_elem[core_id].rb_lock);
 	if (rb_head > RECV_BUF_POOL_SIZE) {
-		info("core %d out of recv buffer", core_id);
+		info("core %d out of recv buffer, cycle %d", core_id, cur_cycle);
 		//info("((zinfo->numCores) - 1)=%d", ((zinfo->numCores) - 1));
 		return -1;
 	}
@@ -358,63 +351,5 @@ void RCP_routine(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint32_t core_i
 
 /// RGP functions
 // acho: Moved to zsim.cpp due to linking issues. May want to figure out a more elegant way later
-/*
-
-bool check_wq(uint64_t core_id, glob_nic_elements* nicInfo) {
-	wq_entry_t raw_wq_entry = NICELEM.wq->q[NICELEM.wq_tail];
-	//wq_entry_t raw_wq_entry = wq->q[SIM_NICELEM.wq_tail];
-	if ((raw_wq_entry.valid == 0) || (NICELEM.nwq_SR != (raw_wq_entry.SR))) {
-		return false;
-	}
-	return true;
-}
-
-wq_entry_t deq_wq_entry(uint64_t core_id, glob_nic_elements* nicInfo) {
-	wq_entry_t raw_wq_entry = NICELEM.wq->q[NICELEM.wq_tail];
-	
-	rmc_wq_t* wq = NICELEM.wq;
-
-	//FIXME: invalidating WQ at NIC for now. 
-	//must be updated s.t. app does this when getting cq entry
-	wq->q[NICELEM.wq_tail].valid = 0;
-	NICELEM.wq_tail = NICELEM.wq_tail + 1;
-	if (NICELEM.wq_tail >= MAX_NUM_WQ) {
-		NICELEM.wq_tail = 0;
-		NICELEM.nwq_SR = !(NICELEM.nwq_SR);
-		//std::cout<<"NIC - flip wq SR "<<std::endl;
-	}
-
-	return raw_wq_entry;
-}
-
-void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elements* nicInfo)
-{
-	if (cur_wq_entry.op == RMC_RECV) {
-		//TODO:rewrite free_recv_buf_addr for core_nic_api
-		//free_recv_buf_addr(cur_wq_entry.buf_addr, core_id);
-		return;
-	}
-
-	if (cur_wq_entry.op == RMC_SEND)
-	{
-		// create a RRPP EQ entry? if model expects a remote response for this send
-		return;
-	}
-}
-
-int nic_rgp_action(uint64_t core_id, glob_nic_elements* nicInfo)
-{
-	if (!check_wq(core_id, nicInfo))
-	{
-		//nothing in wq, return
-		return 0;
-	}
-	wq_entry_t cur_wq_entry = deq_wq_entry(core_id, nicInfo);
-	process_wq_entry(cur_wq_entry, core_id, nicInfo);
-
-	return 0;
-}
-
-*/
 
 #endif

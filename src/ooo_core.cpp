@@ -531,12 +531,12 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
     while (core->curCycle > core->phaseEndCycle) {
         core->phaseEndCycle += zinfo->phaseLength;
 
-        //Do the nic routine once a phase
+        /* Do the nic remote packet injection routine once a phase */
         if (core->curCycle <= core->phaseEndCycle) {
-            //start nic routine for this phase if this is the nic proxy process && cores are registered to NIC
+            /* execute this code only for the NIC process && nic init is done */
             if ((nicInfo->nic_pid == procIdx) && (nicInfo->nic_init_done)) {
 
-                //check if cores finished their processes
+                /* check if cores finished their processes and exit if so */
                 if (nicInfo->registered_core_count == 0) {
                     nicInfo->nic_proc_on = false;
                 }
@@ -550,24 +550,26 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
                     }
                     uint32_t core_iterator = 0;
                     //info("inject packets for this phase");
-                    packet_rate = packet_rate / 4;
-                    //for (uint64_t i = 0; i < packet_rate; i += 8) {
-                    for (uint64_t i = 0; i < 800; i += 8) {
+                    //packet_rate = packet_rate / 4;
 
-                        //assign core_id in round robin 
+                    uint32_t inject_fail_counter = 0;
+
+                    for (uint64_t i = 0; i < packet_rate; i += 8) {
+                    //for (uint64_t i = 0; i < 800; i += 8) {
+
+                        /* assign core_id in round robin */
                         core_iterator++;
                         if (core_iterator >= zinfo->numCores) {
                             core_iterator = 0;
                         }
-                        //find next valid core
+                        
+                        /* find next valid core that is still running */
                         int drop_count = 0;
-                        //DBG code
-                        if (core_iterator >= zinfo->numCores) {
-                            info("BblFunc - core_iterator out of bound: %d", core_iterator);
-                        }
-
                         while (!(nicInfo->nic_elem[core_iterator].cq_valid)) {
                             core_iterator++;
+                            if (core_iterator >= zinfo->numCores) {
+                                core_iterator = 0;
+                            }
                             drop_count++;
                             if (drop_count > 100) {
                                 std::cout << "other cores deregistered NIC" << std::endl;
@@ -575,15 +577,19 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
                             }
                             //DBG code
                             if (core_iterator >= zinfo->numCores) {
-                                info("BblFunc - core_iterator out of bound: %d", core_iterator);
+                                info("BblFunc (line578) - core_iterator out of bound: %d, cycle: %d", core_iterator, core->curCycle);
                             }
                         }
 
+                        /* Inject packet (call core function) */
                         int srcId = getCid(tid);
                         int inj_attempt = inject_incoming_packet(core->curCycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), core->l1d);
                         if (inj_attempt == -1) {
-                            //core out of recv buffer
-                            break;
+                            //core out of recv buffer. stop injecting for this phase
+                            inject_fail_counter++;
+                            if (inject_fail_counter >= (nicInfo->registered_core_count - 1)) {
+                                break;
+                            }
                         }
 
                     }
@@ -609,31 +615,29 @@ void OOOCore::BranchFunc(THREADID tid, ADDRINT pc, BOOL taken, ADDRINT takenNpc,
 }
 
 void cycle_increment_routine(uint64_t& curCycle) {
+/*
+* cycle_increment_routine
+*       checks CEQ and RCP-EQ every cycle
+*       Process entries that are due (by creating CQ_entries)
+*/
 
     //TODO: getting core_id - this works for single threaded apps! ideally want to find a way to pass on tid to getCid func
     uint64_t core_id = getCid(0); 
     
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 
+    /* if statement is for preventing crash at the end of simulation */
     if (core_id > ((zinfo->numCores) - 1)) {
-        return;
-
-        //debug code
-        info("cycle_inc_routine - core_id out of bound: %d", core_id);
-        if (!(nicInfo->nic_elem[core_id].cq_valid)) {
-            info("past !(nicInfo->nic_elem[core_id].cq_valid)");
-            return;
-        }
-       
+        return;  
     }
 
     if (!(nicInfo->nic_elem[core_id].cq_valid)) {
         return;
     }
 
-    void* lg_p = static_cast<void*>(gm_get_lg_ptr());
+
     core_ceq_routine(curCycle, nicInfo, core_id);
-    //RRPP_routine(curCycle, nicInfo, lg_p, 0);
+
     RCP_routine(curCycle, nicInfo, core_id);
     
     return;
