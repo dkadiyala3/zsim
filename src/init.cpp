@@ -269,7 +269,6 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
     }
     rp->setCC(cc);
     if (!isTerminal) {
-        std::cout << "!isTerminal, type=" << type << std::endl; 
         if (type == "Simple") {
             cache = new Cache(numLines, cc, array, rp, accLat, invLat, name);
         } else if (type == "Timing") {
@@ -480,16 +479,18 @@ static void InitSystem(Config& config) {
     list<string> fringe;  // FIFO
     fringe.push_back(llc);
     
+    /*
     auto fringe_front = fringe.begin();
     std::cout << "fringe size:"<< fringe.size() << std::endl;
     for (uint32_t i = 0; i < fringe.size(); i++) {
         std::cout << *fringe_front << std::endl;
         std::advance(fringe_front, 1);
     }
+    */
     while (!fringe.empty()) {
         string group = fringe.front();
         fringe.pop_front();
-        std::cout << "group:" << group << std::endl; 
+        //std::cout << "group:" << group << std::endl; 
         if (cMap.count(group)) panic("The cache 'tree' has a loop at %s", group.c_str());
         cMap[group] = BuildCacheGroup(config, group, isTerminal(group));
         for (auto& childVec : childMap[group]) fringe.insert(fringe.end(), childVec.begin(), childVec.end());
@@ -795,6 +796,15 @@ static void InitSystem(Config& config) {
     nicInfo->registered_core_count = 0;
     nicInfo->nic_init_done = false;
 
+    load_generator* lgp;
+    lgp=(load_generator*)gm_get_lg_ptr();
+
+    uint32_t num_keys = config.get<uint32_t>("sim.num_keys", 100);
+    lgp->RPCGen->set_num_keys(num_keys);
+    
+    uint32_t update_fraction = config.get<uint32_t>("sim.update_fraction", 10);
+    lgp->RPCGen->set_update_fraction(update_fraction);
+
     info("Initialized system");
 }
 
@@ -883,10 +893,17 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     zinfo->outputDir = gm_strdup(outputDir);
     zinfo->statsBackends = new g_vector<StatsBackend*>();
 
+    void* lgp;
+    lgp = gm_calloc<load_generator>();
+    //((load_generator*)lgp)->next_cycle = 100000;
+    ((load_generator*)lgp)->next_cycle = 0;
+    ((load_generator*)lgp)->RPCGen = new RPCGenerator(100, 10);
+    gm_set_lg_ptr(lgp);
+
     //init nic_elements ptr
     //glob_nic_elements* nicInfo= gm_calloc<glob_nic_elements>();
     nicInfo = gm_calloc<glob_nic_elements>();
-
+    //nicInfo->RPCGen = new RPCGenerator(100, 10);
     for (uint64_t i = 0; i < MAX_THREADS; i++) {
         nicInfo->nic_elem[i].wq = gm_calloc<rmc_wq_t>();
         nicInfo->nic_elem[i].cq = gm_calloc<rmc_cq_t>();
@@ -1053,14 +1070,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
 
     gm_set_nic_ptr(nicInfo);
-
-    void* lgp;
-    lgp = gm_calloc<load_generator>();
-    //((load_generator*)lgp)->next_cycle = 100000;
-    ((load_generator*)lgp)->next_cycle = 0;
-    gm_set_lg_ptr(lgp);
   
-	//TODO: remove test_tag after validation
 
 	info("Initialization complete");
     
