@@ -4,6 +4,10 @@
 #include "ooo_core_recorder.h"
 #include "memory_hierarchy.h"
 
+#include <iostream>
+#include <fstream>
+
+
 #ifndef _CORE_NIC_API_H_
 #define _CORE_NIC_API_H_
 
@@ -39,6 +43,25 @@ cq_wr_event* deq_cq_wr_event(glob_nic_elements* nicInfo, uint64_t core_id)
 
 	return ret;
 }
+
+//int add_time_card(p_time_card* ptc, load_generator* lg_p) {
+int tc_map_insert(uint64_t ptag, uint64_t issue_cycle) {
+
+
+	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
+	futex_lock(&lg_p->ptc_lock);
+	//info("ptc insert to map");
+	//(lg_p->tc_map)[ptag] = issue_time;
+	lg_p->tc_map->insert(std::make_pair(ptag, issue_cycle));
+	//info("ptc insert to map successful, map size : %d", lg_p->tc_map->size());
+	futex_unlock(&lg_p->ptc_lock);
+
+	return 0;
+}
+
+
+
+
 
 int put_cq_entry(cq_entry_t ncq_entry, glob_nic_elements* nicInfo, uint64_t core_id)
 {
@@ -80,11 +103,22 @@ int process_cq_wr_event(cq_wr_event* cq_wr, glob_nic_elements* nicInfo, uint64_t
 	assert(cq_wr != NULL);
 
 	cq_entry_t ncq_entry = cq_wr->cqe;
+
+	/*
+	if (ncq_entry.success==0x7f) {
+		uint64_t ptag = ncq_entry.tid;
+		uint64_t issue_cycle = cq_wr->q_cycle;
+		//add_time_card(ptag, issue_cycle);
+		tc_linked_list_insert(ptag, issue_cycle);
+	}
+	*/
+
 	int put_cq_entry_success = put_cq_entry(ncq_entry, nicInfo, core_id);
 	if (put_cq_entry_success == -1)
 	{
 		return -1;
 	}
+
 
 	gm_free(cq_wr);
 	return 0;
@@ -135,6 +169,8 @@ int get_next_message(void* lg_p) {
 	//((load_generator*)lg_p)->next_cycle = ((load_generator*)lg_p)->next_cycle + 1000000; 
 	((load_generator*)lg_p)->next_cycle = ((load_generator*)lg_p)->next_cycle + 10; 
 	//TODO: will do something more sophisticated for setting next_cycle offset 
+	
+	((load_generator*)lg_p)->ptag = ((load_generator*)lg_p)->ptag + 1;
 
 	return next_message;
 }
@@ -243,10 +279,13 @@ void cq_event_enqueue(uint64_t q_cycle, cq_entry_t cqe, glob_nic_elements* nicIn
 	futex_unlock(&nicInfo->nic_elem[core_id].ceq_lock);
 }
 
+
+
 int create_CEQ_entry(uint64_t recv_buf_addr, uint32_t success, uint64_t cur_cycle, glob_nic_elements* nicInfo, uint32_t core_id) {
 /*
 * create_CEQ_entry - wrapper to generate cq entry, and enq corresponding CEQ entry
 */
+	load_generator* lg_p = (load_generator * )gm_get_lg_ptr();
 	
 	if (core_id > ((zinfo->numCores) - 1)) {
 		info("create_ceq_entry - core_id out of bound: %d", core_id);
@@ -254,7 +293,20 @@ int create_CEQ_entry(uint64_t recv_buf_addr, uint32_t success, uint64_t cur_cycl
 
 
 	uint64_t ceq_delay = 100; //TODO: make this programmable
-	uint32_t tid = 0;//TODO: handle tid better
+	
+	uint32_t tid = lg_p->ptag;//TODO: put tid=lg_p->ptag
+
+	//TODO - log incoming packet ptag & issue time
+	//p_time_card* ptc = gm_calloc<p_time_card>();
+	//ptc->issue_cycle = cur_cycle;
+	//ptc->ptag = lg_p->ptag;
+
+	//insert_time_card(lg_p->ptag, cur_cycle, lg_p);
+	if (success == 0x7f) {
+		uint64_t start_cycle = cur_cycle;
+		tc_map_insert(tid, start_cycle);
+	}
+
 	cq_entry_t cqe = generate_cqe(success, tid, recv_buf_addr);
 	cq_event_enqueue(cur_cycle + ceq_delay, cqe, nicInfo, core_id);
 
@@ -495,6 +547,125 @@ int free_recv_buf_addr(uint64_t buf_addr, uint32_t core_id) {
 	return free_recv_buf(head, core_id);
 }
 
+int resize_latencies_arr() {
+	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+
+	uint64_t new_capa = (nicInfo->latencies_capa) * 2;
+
+	uint64_t * new_latencies = gm_calloc<uint64_t>(new_capa);
+
+	memcpy(new_latencies, nicInfo->latencies, (sizeof(uint64_t))*(nicInfo->latencies_size));
+
+	gm_free(nicInfo->latencies);
+
+	nicInfo->latencies = new_latencies;
+	nicInfo->latencies_capa = new_capa;
+	
+	return 0;
+}
+
+int insert_latency_stat(uint64_t p_latency) {
+	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+
+	if (nicInfo->latencies_size >= nicInfo->latencies_capa) {
+		resize_latencies_arr();
+	}
+
+	nicInfo->latencies[nicInfo->latencies_size] = p_latency;
+	nicInfo->latencies_size = nicInfo->latencies_size + 1;
+
+	return 0;
+}
+
+
+
+int enq_dpq(uint64_t lbuf_addr, uint64_t end_time, uint64_t ptag) {
+	done_packet_info* dpq_entry = gm_calloc<done_packet_info>();
+	dpq_entry->end_cycle = end_time;
+	dpq_entry->lbuf_addr = lbuf_addr;
+	dpq_entry->tag = ptag;
+	dpq_entry->next = NULL;
+	dpq_entry->prev = NULL;
+
+	glob_nic_elements* nicInfo = (glob_nic_elements * ) gm_get_nic_ptr();
+	futex_lock(&(nicInfo->dpq_lock));
+	if (nicInfo->done_packet_q_tail == NULL) {
+		nicInfo->done_packet_q_tail = dpq_entry;
+		nicInfo->done_packet_q_head = dpq_entry;
+	}
+	else {
+		nicInfo->done_packet_q_tail->next = dpq_entry;
+		dpq_entry->prev = nicInfo->done_packet_q_tail;
+		nicInfo->done_packet_q_tail = dpq_entry;
+	}
+
+	nicInfo->dpq_size = nicInfo->dpq_size + 1;
+	//info("dpq_size = %d", nicInfo->dpq_size);
+	futex_unlock(&(nicInfo->dpq_lock));
+
+	return 0;
+}
+
+int deq_dpq(int srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d/*MemObject* dest*/) {
+	/*
+	* deq_dpq - run by nic_core in bbl(). gets the packet latency info from tc_map
+	*			uarch access to memobject and record
+	*/
+	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
+
+
+	while (nicInfo->done_packet_q_head != NULL) {
+		futex_lock(&(nicInfo->dpq_lock));
+		done_packet_info* dp = nicInfo->done_packet_q_head;
+		nicInfo->done_packet_q_head = dp->next;
+		if (nicInfo->done_packet_q_head == NULL) {
+			nicInfo->done_packet_q_tail = NULL;
+		}
+		futex_unlock(&(nicInfo->dpq_lock));
+		
+		uint64_t end_cycle = dp->end_cycle;
+
+		/// handle done packet - uarch mem access, lookup map to match ptag and log latency
+		///////////////// UARCH MEM ACCESS /////////////////////////
+		/*
+		MemReq req;
+		Address lbuf_lineAddr = dp->lbuf_addr >> lineBits;
+		MESIState dummyState = MESIState::I;
+		assert((!cRec->getEventRecorder()->hasRecord()));
+
+		if (nicInfo->record_nic_access) {
+			req = { lbuf_lineAddr, GETS, 0xDA0000, &dummyState, end_cycle, NULL, dummyState, srcId, 0 };
+		}
+		else {
+			req = { lbuf_lineAddr, GETS, 0xDA0000, &dummyState, end_cycle, NULL, dummyState, srcId, MemReq::NORECORD };
+		}
+
+		uint64_t reqSatisfiedCycle = l1d->getParent(lbuf_lineAddr)->access(req);
+		cRec->record(end_cycle, end_cycle, reqSatisfiedCycle);
+		*/
+
+		//////// get packet latency info from tag-starttime map //////
+		uint64_t ptag = dp->tag;
+		
+		futex_lock(&lg_p->ptc_lock);
+		//info("reading ptc from map and removing");
+		uint64_t start_cycle = (*(lg_p->tc_map))[ptag];
+		lg_p->tc_map->erase(ptag);
+
+		nicInfo->dpq_size--;
+
+		futex_unlock(&lg_p->ptc_lock);
+
+		uint64_t p_latency = end_cycle - start_cycle;
+		insert_latency_stat(p_latency);
+
+
+	}
+
+	return 0;
+}
+
 void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elements* nicInfo)
 {
 	/*
@@ -515,11 +686,18 @@ void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elemen
 		uint64_t nw_roundtrip_delay = 100;
 
 		// TODO - getcycles may not retrun precise cycle (could be in phase granularity). May want something more precise
-		uint64_t q_cycle = zinfo->cores[core_id]->getCycles() + nw_roundtrip_delay;
+		uint64_t q_cycle = zinfo->cores[core_id]->getCycles();
+		uint64_t rcp_q_cycle = q_cycle + nw_roundtrip_delay;
 		uint64_t lbuf_addr = cur_wq_entry.buf_addr;
 		uint64_t lbuf_data = *((uint64_t*)lbuf_addr);
 
-		enq_rcp_event(q_cycle, lbuf_addr, lbuf_data, nicInfo, core_id);
+		uint64_t ptag = cur_wq_entry.nid;
+
+		//TODO - check what we want to use for timestamp
+		//log_packet_latency_list(ptag, q_cycle);
+		enq_dpq(lbuf_addr, q_cycle, ptag);
+
+		enq_rcp_event(rcp_q_cycle, lbuf_addr, lbuf_data, nicInfo, core_id);
 		return;
 	}
 }
@@ -546,3 +724,92 @@ int nic_rgp_action(uint64_t core_id, glob_nic_elements* nicInfo)
 ////////////////////////////////////////////////////////////////////
 
 #endif
+
+
+
+
+//int tc_linked_list_insert(uint64_t ptag, uint64_t issue_cycle) {
+//	/*
+//	 * we won't use list so this is obsolete, keeping for possible comparison
+//	 */
+//
+//	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
+//
+//
+//	p_time_card* ptc = gm_calloc<p_time_card>();
+//	ptc->issue_cycle = issue_cycle;
+//	ptc->ptag = ptag;
+//
+//	if (lg_p->ptc_head == NULL)
+//	{
+//		lg_p->ptc_head = ptc;
+//		return 0;
+//	}
+//
+//	uint64_t tcount = 0;
+//
+//	futex_lock(&lg_p->ptc_lock);
+//	p_time_card* head = lg_p->ptc_head;
+//	while (head->next != NULL) {
+//		head = head->next;
+//		tcount++;
+//	}
+//	head->next = ptc;
+//	//info("insert ptc pcount = %d", tcount);
+//	futex_unlock(&lg_p->ptc_lock);
+//	return 0;
+//
+//}
+
+//int log_packet_latency_list(uint64_t ptag, uint64_t fin_time) {
+//	/*
+//	* we won't use list so this is obsolete, keeping for possible comparison
+//	*/
+//
+//	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
+//
+//	ofstream list_latency_file("list_latency.txt", ios::app);
+//
+//	uint64_t tcount = 0;
+//
+//	assert(lg_p->ptc_head != NULL);
+//
+//	futex_lock(&lg_p->ptc_lock);
+//	p_time_card* tmp = lg_p->ptc_head;
+//
+//	if (tmp->ptag == ptag) {
+//		lg_p->ptc_head = tmp->next;
+//	}
+//	else {
+//		p_time_card* prev = tmp;
+//		tmp = tmp->next;
+//		while (tmp->ptag != ptag) {
+//			tcount++;
+//
+//			prev = tmp;
+//			tmp = tmp->next;
+//			//DBG
+//			if (tmp == NULL) {
+//				info("ptag=%d", ptag);
+//			}
+//			assert(tmp != NULL);
+//		}
+//
+//		prev->next = tmp->next;
+//
+//	}
+//	uint64_t latency = fin_time - tmp->issue_cycle;
+//	//info("log packet latency pcount = %d ,ptag = %d, latency = %d", tcount, ptag, latency);
+//	futex_unlock(&lg_p->ptc_lock);
+//
+//	//uint64_t latency = fin_time - tmp->issue_cycle;
+//
+//	//LOG latency
+//	//out >> "tag= " >> tmp->ptag >> ", lat= " >> latency >> std::endl;
+//	list_latency_file << ptag << ", " << (fin_time - (tmp->issue_cycle)) << std::endl;
+//
+//	list_latency_file.close();
+//	//FREE ptc pointer
+//	gm_free(tmp);
+//	return 0;
+//}
