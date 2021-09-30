@@ -54,6 +54,6 @@ int main() {
 
 
 	//register_buffer((void*) 0, (void*) 0xdead);
-	std::cout<<"nic proxy app - terminating"<<std::endl;
+	std::cout<<"nic ingress proxy app - terminating"<<std::endl;
     return 0;
 }

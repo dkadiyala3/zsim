@@ -791,10 +791,14 @@ static void InitSystem(Config& config) {
     bool record_nic_access = config.get<bool>("sim.record_nic_access", true);
     nicInfo->record_nic_access = record_nic_access;
 
-    uint32_t num_cores_serving_nw = config.get<uint32_t>("sim.num_cores_serving_nw", (zinfo->numCores - 1));
+    //uint32_t num_cores_serving_nw = config.get<uint32_t>("sim.num_cores_serving_nw", (zinfo->numCores - 1));
+    uint32_t num_cores_serving_nw = config.get<uint32_t>("sim.num_cores_serving_nw", (zinfo->numCores - 2));
     nicInfo->expected_core_count = num_cores_serving_nw;
     nicInfo->registered_core_count = 0;
     nicInfo->nic_init_done = false;
+
+    uint32_t hist_interval = config.get<uint32_t>("sim.hist_interval", 5000);
+    nicInfo->hist_interval = hist_interval;
 
     load_generator* lgp;
     lgp=(load_generator*)gm_get_lg_ptr();

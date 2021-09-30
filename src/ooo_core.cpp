@@ -524,87 +524,62 @@ void OOOCore::PredStoreFunc(THREADID tid, ADDRINT addr, BOOL pred) {
 
 void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
     OOOCore* core = static_cast<OOOCore*>(cores[tid]);
-    uint64_t core_id = getCid(tid);
+    //uint64_t core_id = getCid(tid); // using processID to identify nicCore for now
     core->bbl(bblAddr, bblInfo);
     
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 
-    if ((nicInfo->nic_pid == procIdx) && (nicInfo->nic_init_done)) {
+    //TODO check which nic (ingress or egress) should handle this
+    if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) {
         ///////////////CALL DEQ_DPQ//////////////////////
         int srcId = getCid(tid);
         deq_dpq(srcId, core, &(core->cRec), core->l1d/*MemObject* dest*/);
     }
+    
+    // Simple synchronization mechanism for enforcing producer consumer order for NIC_Ingress and other cores
+    if ((nicInfo->nic_ingress_pid != procIdx) && (nicInfo->nic_init_done)) {
+        if (nicInfo->nic_egress_pid == procIdx) {
+            //don't need to adjust egress core clock here
+        }
+        else {
+            // Sometime this check gets stuck at the end of the phase, adding safety break
+            int safety_counter = 0;
+            while (core->curCycle > (((OOOCore*)(nicInfo->nicCore_ingress))->getCycles())) {
+            //while (core->curCycle > ((((OOOCore*)(nicInfo->nicCore_ingress))->getCycles()) + 50) ) { 
+                // +50this could be a performance optmiziation, not sure how significant correctness hazard is
+                info("thisCore curCycle = %lu, nicCore curcycle = %lu", core->curCycle, ((OOOCore*)(nicInfo->nicCore_ingress))->getCycles());
+                usleep(10); // short delay seems to work sufficient
+                safety_counter++;
+                if (safety_counter > 2) { // >2 seems to work in current env. May need to be adjusted when running on different machine
+                    break;
+                }
+            }
+        }
+    }
+
 
     while (core->curCycle > core->phaseEndCycle) {
         core->phaseEndCycle += zinfo->phaseLength;
 
-        /* Do the nic remote packet injection routine once a phase */
         if (core->curCycle <= core->phaseEndCycle) {
+            /* Do the nic remote packet injection routine once a phase */
             /* execute this code only for the NIC process && nic init is done */
-            if ((nicInfo->nic_pid == procIdx) && (nicInfo->nic_init_done)) {
+            if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) {
 
                 /* check if cores finished their processes and exit if so */
                 if (nicInfo->registered_core_count == 0) {
                     info("ooo_core.cpp - turn off nic proc");
-                    nicInfo->nic_proc_on = false;
+                    nicInfo->nic_ingress_proc_on = false;
+                    nicInfo->nic_egress_proc_on = false;
                 }
                 else{
-
-                    //TODO - remove DBGPrint
-                    //info("p0 injecting packet for this phase");
-
-                    void* lg_p = static_cast<void*>(gm_get_lg_ptr());
-                    uint64_t packet_rate = nicInfo->packet_injection_rate;
-
-                    //initialize load generator's next cycle. lg needs a lot of update in general yet
-                    if (((load_generator*)lg_p)->next_cycle == 0) {
-                        ((load_generator*)lg_p)->next_cycle = core->curCycle;
-                    }
-                    uint32_t core_iterator = 0;
-                    //info("inject packets for this phase");
-
-                    uint32_t inject_fail_counter = 0;
-
-                    for (uint64_t i = 0; i < packet_rate; i++) {
-                    //for (uint64_t i = 0; i < 800; i += 8) {
-
-                        /* assign core_id in round robin */
-                        core_iterator++;
-                        if (core_iterator >= zinfo->numCores) {
-                            core_iterator = 0;
-                        }
-                        
-                        /* find next valid core that is still running */
-                        int drop_count = 0;
-                        while (!(nicInfo->nic_elem[core_iterator].cq_valid)) {
-                            core_iterator++;
-                            if (core_iterator >= zinfo->numCores) {
-                                core_iterator = 0;
-                            }
-                            drop_count++;
-                            if (drop_count > 100) {
-                                std::cout << "other cores deregistered NIC" << std::endl;
-                                break;
-                            }
-                            //DBG code
-                            if (core_iterator >= zinfo->numCores) {
-                                info("BblFunc (line578) - core_iterator out of bound: %d, cycle: %d", core_iterator, core->curCycle);
-                            }
-                        }
-
-                        /* Inject packet (call core function) */
-                        int srcId = getCid(tid);
-                        int inj_attempt = inject_incoming_packet(core->curCycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), core->l1d);
-                        if (inj_attempt == -1) {
-                            //core out of recv buffer. stop injecting for this phase
-                            inject_fail_counter++;
-                            if (inject_fail_counter >= (nicInfo->registered_core_count - 1)) {
-                                break;
-                            }
-                        }
-
-                    }
+                    //Inject packets for this phase
+                    nic_ingress_routine(tid);
+                    
                 }
+            }
+            else if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done)) {
+                //call egress routine
             }
         }
         
@@ -646,7 +621,7 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
         break;
     case 1://CQ
         //TODO: remove dbgprint
-        info("core %d registered CQ", core_id);
+        info("core %lu registered CQ", core_id);
 
         NICELEM.cq->tail = 0;
         NICELEM.cq->SR = 1;
@@ -659,7 +634,7 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
         *static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(nicInfo->nic_elem[core_id].cq);
         nicInfo->registered_core_count = nicInfo->registered_core_count + 1;
         if (nicInfo->registered_core_count == nicInfo->expected_core_count) {
-            if (nicInfo->nic_proc_on) {
+            if (nicInfo->nic_ingress_proc_on) {
                 nicInfo->nic_init_done = true;
             }
         }
@@ -672,16 +647,27 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
         //info("notify_wq_write")
         nic_rgp_action(core_id, nicInfo);
         break;
-    case 0xB: //indicate app is nic_proxy_process
-        *static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_proc_on));
-        nicInfo->nic_pid = procIdx;
-        nicInfo->nic_proc_on = true;
-        info("nic pid:%d, cid:%d", procIdx, core_id);
-        info("packet injection rate:%d", nicInfo->packet_injection_rate);
-        std::cout << "nicInfo->record_nic_access: " << nicInfo->record_nic_access << std::endl;
+    case 0xB: //indicate app is nic_proxy_process (INGRESS)
+        *static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_ingress_proc_on));
+        nicInfo->nic_ingress_pid = procIdx;
+        nicInfo->nic_ingress_proc_on = true;
+        info("nic ingress pid:%d, cid:%lu", procIdx, core_id);
+        info("packet injection rate:%lu", nicInfo->packet_injection_rate)
         if (nicInfo->registered_core_count == nicInfo->expected_core_count) {
             nicInfo->nic_init_done = true;
         }
+        nicInfo->nicCore_ingress = (void*) cores[tid];
+        break;
+
+    case 0xC: //indicate app is nic_proxy_process (EGRESS)
+        *static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_egress_proc_on));
+        nicInfo->nic_egress_pid = procIdx;
+        nicInfo->nic_egress_proc_on = true;
+        info("nic egress  pid:%d, cid:%lu", procIdx, core_id);
+        if (nicInfo->registered_core_count == nicInfo->expected_core_count) {
+            nicInfo->nic_init_done = true;
+        }
+        nicInfo->nicCore_egress = (void*)cores[tid];
         break;
     case 0xdead: //invalidate entries after test app terminates
         nicInfo->registered_core_count = nicInfo->registered_core_count - 1;
@@ -743,3 +729,59 @@ void cycle_increment_routine(uint64_t& curCycle) {
 
 }
 
+int OOOCore::nic_ingress_routine(THREADID tid) {
+
+    OOOCore* core = static_cast<OOOCore*>(cores[tid]);
+
+    glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+    void* lg_p = static_cast<void*>(gm_get_lg_ptr());
+    uint64_t packet_rate = nicInfo->packet_injection_rate;
+
+    if (((load_generator*)lg_p)->next_cycle == 0) {
+        ((load_generator*)lg_p)->next_cycle = core->curCycle;
+    }
+    uint32_t core_iterator = 0;
+
+    uint32_t inject_fail_counter = 0;
+
+    for (uint64_t i = 0; i < packet_rate; i++) {
+
+        /* assign core_id in round robin */
+        core_iterator++;
+        if (core_iterator >= zinfo->numCores) {
+            core_iterator = 0;
+        }
+
+        /* find next valid core that is still running */
+        int drop_count = 0;
+        while (!(nicInfo->nic_elem[core_iterator].cq_valid)) {
+            core_iterator++;
+            if (core_iterator >= zinfo->numCores) {
+                core_iterator = 0;
+            }
+            drop_count++;
+            if (drop_count > 100) { // TODO 100 is arbitrary, set a better number
+                std::cout << "other cores deregistered NIC" << std::endl;
+                break;
+            }
+            //DBG code
+            if (core_iterator >= zinfo->numCores) {
+                info("nic_ingress_routine (line803) - core_iterator out of bound: %d, cycle: %lu", core_iterator, core->curCycle);
+            }
+        }
+
+        /* Inject packet (call core function) */
+        uint32_t srcId = getCid(tid);
+        int inj_attempt = inject_incoming_packet(core->curCycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), core->l1d);
+        if (inj_attempt == -1) {
+            //core out of recv buffer. stop injecting for this phase
+            inject_fail_counter++;
+            if (inject_fail_counter >= (nicInfo->registered_core_count - 1)) {
+                break;
+            }
+        }
+
+    }
+
+    return 0;
+}

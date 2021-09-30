@@ -50,7 +50,7 @@ int main() {
 	uint64_t put_req_count = 0;
 
 	//while(send_count<=10000)
-	while (send_count <= 2000)
+	while (send_count <= 4000)
 	{
 		successStruct recv_completion;
 		do{
@@ -84,7 +84,13 @@ int main() {
 		if (mp->opcode != HERD_OP_PUT && mp->opcode != HERD_OP_GET) {
 			std::cout << "INCORRECT HERD OPCODE" << std::endl;
 		}
-
+		//san check code
+		/*
+		else {
+			if (mp->opcode == HERD_OP_PUT) std::cout << "HERD_OP_PUT" << std::endl;
+			if (mp->opcode == HERD_OP_GET) std::cout << "HERD_OP_GET" << std::endl;
+		}
+		*/
 		uint32_t target_node = recv_completion.tid;
 
 		//calcualte lbuf_ptr address

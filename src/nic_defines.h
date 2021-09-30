@@ -171,7 +171,10 @@ typedef struct done_packet_info {
 
 
 struct glob_nic_elements {
-	uint64_t nic_pid;
+	uint64_t nic_ingress_pid;
+	uint64_t nic_egress_pid;
+	void* nicCore_ingress;
+	void* nicCore_egress;
 	//RPCGenerator* RPCGen;
 	done_packet_info* done_packet_q_head;
 	done_packet_info* done_packet_q_tail;
@@ -182,7 +185,8 @@ struct glob_nic_elements {
 	uint64_t packet_injection_rate;
 	uint32_t expected_core_count;
 	uint32_t registered_core_count;
-	bool nic_proc_on;
+	bool nic_ingress_proc_on;
+	bool nic_egress_proc_on;
 	bool nic_init_done;
 	bool record_nic_access;
 
@@ -190,15 +194,17 @@ struct glob_nic_elements {
 	uint64_t* latencies;
 	uint64_t latencies_size;
 	uint64_t latencies_capa;
+
+	//var for histogram processing
+	uint32_t hist_interval;
+	uint64_t max_latency;
 	//debug data structures, to be commented out
 	//uint64_t* latencies_list;
 	//uint64_t latencies_list_capa;
 
 	PAD();
 	nic_element nic_elem[MAX_NUM_CORES];
-	
-	//cq_wr_event* cq_wr_event_q[MAX_NUM_CORES];
-	//adding additional elements to this struct causes segfault at gm_calloc for unknown reason
+	//adding additional elements to this struct below nic_elem causes segfault at gm_calloc for unknown reason
 };
 
 
