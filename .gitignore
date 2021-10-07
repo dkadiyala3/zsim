@@ -17,3 +17,5 @@ tests/wqcq_test2
 tests/buffer_test_2
 tests/qp_test
 tests/*test
+map_latency.txt
+latency_hist.txt

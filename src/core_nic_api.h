@@ -136,6 +136,7 @@ int core_ceq_routine(uint64_t cur_cycle, glob_nic_elements * nicInfo, uint64_t c
 	rmc_cq_t* cq = nicInfo->nic_elem[core_id].cq;
 	uint64_t cq_head = nicInfo->nic_elem[core_id].cq_head;
 	if (cq->SR == cq->q[cq_head].SR) {
+		//info("cq for core %lu is full", core_id);
 		return -1;
 	}
 
@@ -165,15 +166,17 @@ int update_loadgen(void* lg_p) {
 *					packet creation is done in RPCGEN::generatePackedRPC
 */
 		
-	//TODO: will do something more sophisticated for setting next_cycle offset 
-	((load_generator*)lg_p)->next_cycle = ((load_generator*)lg_p)->next_cycle + 10; 
+	// calculate based on injection rate. interval = phaseLen / injection rate
+	uint64_t interval = (zinfo->phaseLength) / (nicInfo->packet_injection_rate);
+	//info("interval: %lu", interval); 
+	((load_generator*)lg_p)->next_cycle = ((load_generator*)lg_p)->next_cycle + interval; 
 
 	((load_generator*)lg_p)->ptag = ((load_generator*)lg_p)->ptag + 1;
 
 	return 0;
 }
 
-uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t core_id) { // reusing(modifying) sim_nic.h function
+uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t core_id) { 
 /*
 * allocate_recv_buf - finds free recv buffer from buffer pool and returns head index
 *				returns the index of allocated recv buffer, not the address!
@@ -207,12 +210,14 @@ uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t c
 			}
 			if (fit)
 			{
+
 				NICELEM.rb_dir[head].is_head = true;
 				NICELEM.rb_dir[head].len = blen;
 				for (uint32_t i = head; i < head + blen; i++)
 				{
 					NICELEM.rb_dir[i].in_use = true;
 				}
+
 				return head;
 			}
 		}
@@ -290,14 +295,10 @@ int create_CEQ_entry(uint64_t recv_buf_addr, uint32_t success, uint64_t cur_cycl
 	}
 
 
-	uint64_t ceq_delay = 100; //TODO: make this programmable
+	uint64_t ceq_delay = nicInfo->ceq_delay; //TODO: make this programmable
 	
-	uint32_t tid = lg_p->ptag;//TODO: put tid=lg_p->ptag
+	uint32_t tid = lg_p->ptag; //put tid=lg_p->ptag for packet latency tracking. For now, no issues using tid for ptag
 
-	//TODO - log incoming packet ptag & issue time
-	//p_time_card* ptc = gm_calloc<p_time_card>();
-	//ptc->issue_cycle = cur_cycle;
-	//ptc->ptag = lg_p->ptag;
 
 	//insert_time_card(lg_p->ptag, cur_cycle, lg_p);
 	if (success == 0x7f) {
@@ -311,10 +312,9 @@ int create_CEQ_entry(uint64_t recv_buf_addr, uint32_t success, uint64_t cur_cycl
 	return 0;
 }
 
+//This function is pretty much replaced by inject incoming packet
 int RRPP_routine(uint64_t cur_cycle, glob_nic_elements* nicInfo, void* lg_p, uint32_t core_id) {
 	/*Wrapper for the whole RRPP routine*/
-
-	//TODO: rewrite this function around inject_incoming_packet
 
 	/*
 	if (!gm_isready()) return 0;
@@ -326,7 +326,7 @@ int RRPP_routine(uint64_t cur_cycle, glob_nic_elements* nicInfo, void* lg_p, uin
 }
 
 
-int inject_incoming_packet(uint64_t cur_cycle, glob_nic_elements* nicInfo, void* lg_p, uint32_t core_id, uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d/*MemObject* dest*/) {
+int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void* lg_p, uint32_t core_id, uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d/*MemObject* dest*/) {
 /*
 * inject_incoming_packet - takes necessary architectural AND microarchitectural actions to inject packet
 *				fetches next msg from load generator
@@ -341,6 +341,7 @@ int inject_incoming_packet(uint64_t cur_cycle, glob_nic_elements* nicInfo, void*
 
 	futex_lock(&nicInfo->nic_elem[core_id].rb_lock);
 	uint32_t rb_head = allocate_recv_buf(1, nicInfo, core_id);
+	//info("allocate_recv_buf for core %d returned head = %d", core_id, rb_head);
 	futex_unlock(&nicInfo->nic_elem[core_id].rb_lock);
 	if (rb_head > RECV_BUF_POOL_SIZE) {
 		info("core %d out of recv buffer, cycle %lu", core_id, cur_cycle);
@@ -367,8 +368,11 @@ int inject_incoming_packet(uint64_t cur_cycle, glob_nic_elements* nicInfo, void*
 		req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, cur_cycle, NULL, dummyState, srcId, MemReq::NORECORD };
 	}
 
-	//uint64_t reqSatisfiedCycle = core->l1d->getParent(recv_buf_addr >> lineBits)->access(req);
+
+	//I need to think through timing and clock cycle assignment/adjustment 
 	uint64_t reqSatisfiedCycle = l1d->getParent(rbuf_lineAddr)->access(req);
+
+	//TODO check what cycles need to be passed to recrod
 	cRec->record(cur_cycle, cur_cycle, reqSatisfiedCycle);
 	uint64_t ceq_cycle = (uint64_t)(((load_generator*)lg_p)->next_cycle);
 	create_CEQ_entry(recv_buf_addr, 0x7f, ceq_cycle, nicInfo, core_id);
@@ -403,9 +407,11 @@ rcp_event* deq_rcp_eq(glob_nic_elements* nicInfo, uint32_t core_id) {
 /* 
 * similar to deq_cq_wr_event
 */
+	futex_lock(&nicInfo->nic_elem[core_id].rcp_lock);
 	assert(RCP_EQ != NULL);
 	rcp_event* ret = RCP_EQ;
 	RCP_EQ = RCP_EQ->next;
+	futex_unlock(&nicInfo->nic_elem[core_id].rcp_lock);
 	return ret;
 }
 
@@ -493,6 +499,8 @@ void enq_rcp_event(uint64_t q_cycle, uint64_t lbuf_addr, uint64_t lbuf_data, glo
 	rcp_e->q_cycle = q_cycle;
 	rcp_e->next = NULL;
 
+	futex_lock(&nicInfo->nic_elem[core_id].rcp_lock);
+
 	if (RCP_EQ == NULL) {
 		RCP_EQ = rcp_e;
 	}
@@ -503,6 +511,7 @@ void enq_rcp_event(uint64_t q_cycle, uint64_t lbuf_addr, uint64_t lbuf_data, glo
 		}
 		rcp_eq_tail->next = rcp_e;
 	}
+	futex_unlock(&nicInfo->nic_elem[core_id].rcp_lock);
 }
 
 int free_recv_buf(uint32_t head, uint32_t core_id) {
@@ -510,19 +519,20 @@ int free_recv_buf(uint32_t head, uint32_t core_id) {
 	* free_recv_buf - called by free_recv_buf_addr.
 			Takes the index of the recv_buf to be freed
 	*/
+
 	assert(NICELEM.rb_dir[head].is_head);
 	assert(NICELEM.rb_dir[head].in_use);
 	//dbg print
 	//info("free_recv_buf - core_id = %d, head = %d", core_id, head);
 
 	uint32_t blen = NICELEM.rb_dir[head].len;
-	futex_lock(&nicInfo->nic_elem[core_id].rb_lock);
+
 	for (uint32_t i = head; i < head + blen; i++) {
 		NICELEM.rb_dir[i].in_use = false;
 		NICELEM.rb_dir[i].is_head = false;
 		NICELEM.rb_dir[i].len = 0;
 	}
-	futex_unlock(&nicInfo->nic_elem[core_id].rb_lock);
+
 	//dbg print
 	//info("free_recv_buf - finished freeing");
 	return 0;
@@ -534,12 +544,18 @@ int free_recv_buf_addr(uint64_t buf_addr, uint32_t core_id) {
 	*       calculate the index of recv_buf from the addr and calls free_recv_buf
 	*       (added layer of function for easier edit/debug)
 	*/
+
 	uint64_t buf_base = (uint64_t)(&(NICELEM.recv_buf[0]));
 	uint64_t offset = buf_addr - buf_base;
 	uint32_t head = (uint32_t)(offset / 64); //divide by size of buffer in bytes
-	//TODO may need debug prints to check offset and head calculation
 
-	return free_recv_buf(head, core_id);
+
+
+	futex_lock(&nicInfo->nic_elem[core_id].rb_lock);
+	//info("Free_recv_buf_addr: core_id= %d, head= %d", core_id, head);
+	int retval = free_recv_buf(head, core_id);
+	futex_unlock(&nicInfo->nic_elem[core_id].rb_lock);
+	return retval;
 }
 
 int resize_latencies_arr() {
@@ -605,7 +621,7 @@ int enq_dpq(uint64_t lbuf_addr, uint64_t end_time, uint64_t ptag) {
 	return 0;
 }
 
-int deq_dpq(int srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d/*MemObject* dest*/) {
+int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d/*MemObject* dest*/, uint64_t core_cycle) {
 	/*
 	* deq_dpq - run by nic_core in bbl(). gets the packet latency info from tc_map
 	*			uarch access to memobject and record
@@ -627,22 +643,24 @@ int deq_dpq(int srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d/*M
 
 		/// handle done packet - uarch mem access, lookup map to match ptag and log latency
 		///////////////// UARCH MEM ACCESS /////////////////////////
-		/*
+		
 		MemReq req;
 		Address lbuf_lineAddr = dp->lbuf_addr >> lineBits;
 		MESIState dummyState = MESIState::I;
 		assert((!cRec->getEventRecorder()->hasRecord()));
 
+
+		//TODO: using GETS causes crash... why? and is it okay to use GETX?
 		if (nicInfo->record_nic_access) {
-			req = { lbuf_lineAddr, GETS, 0xDA0000, &dummyState, end_cycle, NULL, dummyState, srcId, 0 };
+			req = { lbuf_lineAddr, GETX, 0xDA0000, &dummyState, core_cycle, NULL, dummyState, srcId, 0 };
 		}
 		else {
-			req = { lbuf_lineAddr, GETS, 0xDA0000, &dummyState, end_cycle, NULL, dummyState, srcId, MemReq::NORECORD };
+			req = { lbuf_lineAddr, GETX, 0xDA0000, &dummyState, core_cycle, NULL, dummyState, srcId, MemReq::NORECORD };
 		}
 
 		uint64_t reqSatisfiedCycle = l1d->getParent(lbuf_lineAddr)->access(req);
-		cRec->record(end_cycle, end_cycle, reqSatisfiedCycle);
-		*/
+		cRec->record(core_cycle, core_cycle, reqSatisfiedCycle);
+		
 
 		//////// get packet latency info from tag-starttime map //////
 		uint64_t ptag = dp->tag;
@@ -656,6 +674,9 @@ int deq_dpq(int srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d/*M
 
 		futex_unlock(&lg_p->ptc_lock);
 
+		//uint64_t access_latency = reqSatisfiedCycle - core_cycle;
+		//uint64_t p_latency = end_cycle + access_latency - start_cycle;	
+	
 		uint64_t p_latency = end_cycle - start_cycle;
 		insert_latency_stat(p_latency);
 
@@ -671,10 +692,6 @@ void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elemen
 	* process_wq_entry - handles the wq_entry by calling appropirate action based on OP
 	*/
 	if (cur_wq_entry.op == RMC_RECV) {
-		//TODO:rewrite free_recv_buf_addr for core_nic_api
-		//free_recv_buf_addr(cur_wq_entry.buf_addr, core_id);
-
-		//info("RMC_RECV from APP"); // for debug
 		free_recv_buf_addr(cur_wq_entry.buf_addr, core_id);
 		return;
 	}
@@ -682,10 +699,10 @@ void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elemen
 	if (cur_wq_entry.op == RMC_SEND)
 	{
 		//TODO - define this somewhere else? decide how to handle nw_roundtrip_delay
-		uint64_t nw_roundtrip_delay = 100;
+		uint64_t nw_roundtrip_delay = nicInfo->nw_roundtrip_delay;
 
-		// TODO - getcycles may not retrun precise cycle (could be in phase granularity). May want something more precise
-		uint64_t q_cycle = zinfo->cores[core_id]->getCycles();
+		// using new func getCycles_forSynch, which returns the private cur_cycle of the core
+		uint64_t q_cycle = ((OOOCore*) (zinfo->cores[core_id]))->getCycles_forSynch();
 		uint64_t rcp_q_cycle = q_cycle + nw_roundtrip_delay;
 		uint64_t lbuf_addr = cur_wq_entry.buf_addr;
 		uint64_t lbuf_data = *((uint64_t*)lbuf_addr);

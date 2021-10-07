@@ -453,6 +453,9 @@ class OOOCore : public Core {
         uint64_t getPhaseCycles() const;
         uint64_t getCycles() const {return cRec.getUnhaltedCycles(curCycle);}
 
+        //new getCycle for synching during bound
+        uint64_t getCycles_forSynch() { return curCycle; }
+
         void contextSwitch(int32_t gid);
 
         virtual void join();
@@ -496,6 +499,7 @@ class OOOCore : public Core {
         
         static void NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field);
         static int  nic_ingress_routine(THREADID tid);
+        static int  nic_egress_routine(THREADID tid);
 } ATTR_LINE_ALIGNED;  // Take up an int number of cache lines
 
 #endif  // OOO_CORE_H_

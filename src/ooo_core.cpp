@@ -274,23 +274,7 @@ inline void OOOCore::bbl(Address bblAddr, BblInfo* bblInfo) {
                         reqSatisfiedCycle = l1d->load(addr, dispatchCycle) + L1D_LAT;
                         cRec.record(curCycle, dispatchCycle, reqSatisfiedCycle);
                         
-                        /*
-                        //TODO: remove experiment code
-                        if (addr == (Address)(&(nicInfo->nic_elem[0].cq->q[0].recv_buf_addr))) {
-                            if (nicInfo->nic_proc_on) {
-                                std::cout << "DA to rbuf_addr var has been made by NIC before" << std::endl;
-                            }
-                            std::cout << "recv_buf[0] access  time for APP:" << (reqSatisfiedCycle - dispatchCycle) << std::endl;
-                            std::cout << "procMask: " << procMask << std::endl;
-                        }
-                        if (addr == (Address)(&(nicInfo->nic_elem[1].cq->q[0].recv_buf_addr))) {
-                            if (nicInfo->nic_proc_on) {
-                                std::cout << "DA to rbuf_addr var has been made by NIC before" << std::endl;
-                            }
-                            std::cout << "recv_buf access[1]  time for APP:" << (reqSatisfiedCycle - dispatchCycle) << std::endl;
-                            std::cout << "procMask: " << procMask << std::endl;
-                        }
-                        */
+
                     }
                     
 
@@ -530,10 +514,14 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 
     //TODO check which nic (ingress or egress) should handle this
+    //as of now we stick with one NIC core doing both ingress and egress work
     if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) {
         ///////////////CALL DEQ_DPQ//////////////////////
-        int srcId = getCid(tid);
-        deq_dpq(srcId, core, &(core->cRec), core->l1d/*MemObject* dest*/);
+        uint32_t srcId = getCid(tid);
+        deq_dpq(srcId, core, &(core->cRec), core->l1d/*MemObject* dest*/, core->curCycle);
+    }
+    if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done)) {
+        //nic_egress_routine(tid);
     }
     
     // Simple synchronization mechanism for enforcing producer consumer order for NIC_Ingress and other cores
@@ -544,10 +532,10 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
         else {
             // Sometime this check gets stuck at the end of the phase, adding safety break
             int safety_counter = 0;
-            while (core->curCycle > (((OOOCore*)(nicInfo->nicCore_ingress))->getCycles())) {
+            while (core->curCycle > (((OOOCore*)(nicInfo->nicCore_ingress))->getCycles_forSynch())) {
             //while (core->curCycle > ((((OOOCore*)(nicInfo->nicCore_ingress))->getCycles()) + 50) ) { 
                 // +50this could be a performance optmiziation, not sure how significant correctness hazard is
-                info("thisCore curCycle = %lu, nicCore curcycle = %lu", core->curCycle, ((OOOCore*)(nicInfo->nicCore_ingress))->getCycles());
+                //info("thisCore curCycle = %lu, nicCore curcycle = %lu", core->curCycle, ((OOOCore*)(nicInfo->nicCore_ingress))->getCycles_forSynch());
                 usleep(10); // short delay seems to work sufficient
                 safety_counter++;
                 if (safety_counter > 2) { // >2 seems to work in current env. May need to be adjusted when running on different machine
@@ -578,9 +566,10 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
                     
                 }
             }
-            else if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done)) {
-                //call egress routine
-            }
+            //else if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done)) {
+            //    //call egress routine
+            //    nic_egress_routine(tid);
+            //}
         }
         
         uint32_t cid = getCid(tid);
@@ -601,14 +590,17 @@ void OOOCore::BranchFunc(THREADID tid, ADDRINT pc, BOOL taken, ADDRINT takenNpc,
 }
 
 void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
-    //TODO: fill this out with handlenicMagic from zsim.cpp
 
     uint64_t core_id = getCid(tid);
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 
     switch (field) {
     case 0://WQ
-        //nicInfo->nic_elem[procIdx].wq_valid=true;
+
+        if (NICELEM.wq_valid == true) {
+            info("duplicate WQ register for core %lu", core_id);
+        }
+
         *static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(nicInfo->nic_elem[core_id].wq);
         NICELEM.wq->head = 0;
         NICELEM.wq->SR = 1;
@@ -620,8 +612,8 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
         NICELEM.wq_valid = true;
         break;
     case 1://CQ
-        //TODO: remove dbgprint
-        info("core %lu registered CQ", core_id);
+        
+        //info("core %lu registered CQ", core_id);
 
         NICELEM.cq->tail = 0;
         NICELEM.cq->SR = 1;
@@ -657,6 +649,8 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
             nicInfo->nic_init_done = true;
         }
         nicInfo->nicCore_ingress = (void*) cores[tid];
+
+        
         break;
 
     case 0xC: //indicate app is nic_proxy_process (EGRESS)
@@ -683,7 +677,8 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
         NICELEM.wq->head = 0;
         NICELEM.cq->tail = 0;
         //TODO - iterate for rb_dir len
-        for (int i = 0; i < 100; i++) {
+        //for (int i = 0; i < 100; i++) {
+        for (int i = 0; i < RECV_BUF_POOL_SIZE; i++) {
             NICELEM.rb_dir[i].in_use = false;
             NICELEM.rb_dir[i].is_head = false;
             NICELEM.rb_dir[i].len = 0;
@@ -705,7 +700,7 @@ void cycle_increment_routine(uint64_t& curCycle) {
 *       Process entries that are due (by creating CQ_entries)
 */
 
-    //TODO: getting core_id - this works for single threaded apps! ideally want to find a way to pass on tid to getCid func
+    //getting core_id - this works for single threaded apps! ideally want to find a way to pass on tid to getCid func
     uint64_t core_id = getCid(0); 
     
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
@@ -760,7 +755,7 @@ int OOOCore::nic_ingress_routine(THREADID tid) {
                 core_iterator = 0;
             }
             drop_count++;
-            if (drop_count > 100) { // TODO 100 is arbitrary, set a better number
+            if (drop_count > (nicInfo->expected_core_count)) { 
                 std::cout << "other cores deregistered NIC" << std::endl;
                 break;
             }
@@ -784,4 +779,40 @@ int OOOCore::nic_ingress_routine(THREADID tid) {
     }
 
     return 0;
+}
+
+int OOOCore::nic_egress_routine(THREADID tid) {
+    OOOCore* core = static_cast<OOOCore*>(cores[tid]);
+    glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+    uint32_t empty_wq_count = 0;
+    uint32_t core_iterator = 0;
+
+    while (empty_wq_count < (nicInfo->registered_core_count)) {
+        if (core->curCycle < ((OOOCore*)(zinfo->cores[core_iterator]))->getCycles_forSynch()) {
+            empty_wq_count++;
+        }
+        else if (nicInfo->nic_elem[core_iterator].wq_valid) {
+            while (check_wq(core_iterator, nicInfo)) {
+                wq_entry_t cur_wq_entry = deq_wq_entry(core_iterator, nicInfo);
+                process_wq_entry(cur_wq_entry, core_iterator, nicInfo);
+                //ISSUE - dequeuing from WQ can have race condition with core. can't use mutex since APP is enqueueing wq?
+                        //maybe not, since server and NIC don't WRITE to same structure
+            }
+            //else {
+             //   empty_wq_count++;
+            //}
+            empty_wq_count++;
+        }
+        else {
+            empty_wq_count++;
+        }
+
+        core_iterator++;
+        if (core_iterator >= zinfo->numCores) {
+            core_iterator = 0;
+        }
+    }
+
+    return 0;
+ 
 }

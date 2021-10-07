@@ -154,6 +154,7 @@ struct nic_element {
 
 	cq_wr_event* cq_wr_event_q;
 	rcp_event* rcp_eq;
+	lock_t rcp_lock;
 	lock_t ceq_lock;
 	lock_t rb_lock;
 	PAD();
@@ -201,6 +202,9 @@ struct glob_nic_elements {
 	//debug data structures, to be commented out
 	//uint64_t* latencies_list;
 	//uint64_t latencies_list_capa;
+
+	uint32_t ceq_delay;
+	uint32_t nw_roundtrip_delay;
 
 	PAD();
 	nic_element nic_elem[MAX_NUM_CORES];

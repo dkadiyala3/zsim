@@ -800,6 +800,13 @@ static void InitSystem(Config& config) {
     uint32_t hist_interval = config.get<uint32_t>("sim.hist_interval", 5000);
     nicInfo->hist_interval = hist_interval;
 
+    uint32_t ceq_delay = config.get<uint32_t>("sim.ceq_delay", 0);
+    nicInfo->ceq_delay= ceq_delay;
+
+    uint32_t nw_roundtrip_delay = config.get<uint32_t>("sim.nw_roundtrip_delay", 100);
+    nicInfo->nw_roundtrip_delay = nw_roundtrip_delay;
+
+
     load_generator* lgp;
     lgp=(load_generator*)gm_get_lg_ptr();
 
@@ -922,6 +929,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         nicInfo->nic_elem[i].cq = gm_calloc<rmc_cq_t>();
         futex_init(&nicInfo->nic_elem[i].rb_lock);
         futex_init(&nicInfo->nic_elem[i].ceq_lock);
+        futex_init(&nicInfo->nic_elem[i].rcp_lock);
     }
     nicInfo->latencies = gm_calloc<uint64_t>(LAT_ARR_SIZE);
     //nicInfo->latencies_list = gm_calloc<uint64_t>(LAT_ARR_SIZE);
