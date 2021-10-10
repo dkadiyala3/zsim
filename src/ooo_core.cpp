@@ -724,6 +724,41 @@ void cycle_increment_routine(uint64_t& curCycle) {
 
 }
 
+uint32_t assign_core(uint32_t in_core_iterator) {
+    glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+    uint64_t min_ceq_size = ~0;//RECV_BUF_POOL_SIZE; // assign some very large number
+    uint32_t ret_core_id = in_core_iterator;
+    uint32_t core_iterator = in_core_iterator;
+
+    uint32_t numCores = zinfo->numCores; //(nicInfo->expected_core_count + 2);
+    
+    for (uint32_t i = 0; i < numCores; i++) {
+        if (nicInfo->nic_elem[core_iterator].cq_valid == false) {
+
+        }
+        else {
+            if (nicInfo->nic_elem[core_iterator].ceq_size < min_ceq_size) {
+                ret_core_id = core_iterator;
+                min_ceq_size = nicInfo->nic_elem[core_iterator].ceq_size;
+                if (min_ceq_size == 0) {
+                    //info("ret_core_id: %d", ret_core_id);
+                    return ret_core_id;
+                }
+            }
+
+        }
+
+        core_iterator++;
+        if (core_iterator >= zinfo->numCores) {
+            core_iterator = 0;
+        }
+
+    }
+    //info("ret_core_id: %d, min_ceq_size: %lu", ret_core_id, min_ceq_size);
+    return ret_core_id;
+
+}
+
 int OOOCore::nic_ingress_routine(THREADID tid) {
 
     OOOCore* core = static_cast<OOOCore*>(cores[tid]);
@@ -734,6 +769,9 @@ int OOOCore::nic_ingress_routine(THREADID tid) {
 
     if (((load_generator*)lg_p)->next_cycle == 0) {
         ((load_generator*)lg_p)->next_cycle = core->curCycle;
+        nicInfo->sim_start_time = std::chrono::system_clock::now();
+        info("starting sim time count");
+
     }
     uint32_t core_iterator = 0;
 
@@ -747,7 +785,9 @@ int OOOCore::nic_ingress_routine(THREADID tid) {
             core_iterator = 0;
         }
 
+        //TODO:: load balancing for choosing core
         /* find next valid core that is still running */
+        /*
         int drop_count = 0;
         while (!(nicInfo->nic_elem[core_iterator].cq_valid)) {
             core_iterator++;
@@ -764,6 +804,9 @@ int OOOCore::nic_ingress_routine(THREADID tid) {
                 info("nic_ingress_routine (line803) - core_iterator out of bound: %d, cycle: %lu", core_iterator, core->curCycle);
             }
         }
+        */
+
+        core_iterator = assign_core(core_iterator);
 
         /* Inject packet (call core function) */
         uint32_t srcId = getCid(tid);

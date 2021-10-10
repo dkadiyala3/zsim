@@ -30,15 +30,17 @@ bool cq_wr_event_ready(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint64_t 
 
 cq_wr_event* deq_cq_wr_event(glob_nic_elements* nicInfo, uint64_t core_id)
 {
-/*
-* deq_cq_wr_event removes the head in CEQ and returns the entry to caller
-*/
+	/*
+	* deq_cq_wr_event removes the head in CEQ and returns the entry to caller
+	*/
 	futex_lock(&nicInfo->nic_elem[core_id].ceq_lock);
 	assert(CQ_WR_EV_Q != NULL);
 
 	cq_wr_event* ret = CQ_WR_EV_Q;
 
 	CQ_WR_EV_Q = CQ_WR_EV_Q->next;
+	assert(nicInfo->nic_elem[core_id].ceq_size > 0);
+	nicInfo->nic_elem[core_id].ceq_size--;
 	futex_unlock(&nicInfo->nic_elem[core_id].ceq_lock);
 
 	return ret;
@@ -279,6 +281,7 @@ void cq_event_enqueue(uint64_t q_cycle, cq_entry_t cqe, glob_nic_elements* nicIn
 		}
 		cq_wr_event_q_tail->next = cq_wr_e;
 	}
+	nicInfo->nic_elem[core_id].ceq_size++;
 	futex_unlock(&nicInfo->nic_elem[core_id].ceq_lock);
 }
 
@@ -362,10 +365,10 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 	assert((!cRec->getEventRecorder()->hasRecord()));
 
 	if (nicInfo->record_nic_access) {
-		req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, cur_cycle, NULL, dummyState, srcId, 0 };
+		req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, cur_cycle, NULL, dummyState, srcId, MemReq::PKTIN };
 	}
 	else {
-		req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, cur_cycle, NULL, dummyState, srcId, MemReq::NORECORD };
+		req = { rbuf_lineAddr, GETX, 0xDA0000, &dummyState, cur_cycle, NULL, dummyState, srcId, MemReq::NORECORD | MemReq::PKTIN };
 	}
 
 
@@ -652,10 +655,10 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 
 		//TODO: using GETS causes crash... why? and is it okay to use GETX?
 		if (nicInfo->record_nic_access) {
-			req = { lbuf_lineAddr, GETX, 0xDA0000, &dummyState, core_cycle, NULL, dummyState, srcId, 0 };
+			req = { lbuf_lineAddr, GETX, 0xDA0000, &dummyState, core_cycle, NULL, dummyState, srcId, MemReq::PKTOUT };
 		}
 		else {
-			req = { lbuf_lineAddr, GETX, 0xDA0000, &dummyState, core_cycle, NULL, dummyState, srcId, MemReq::NORECORD };
+			req = { lbuf_lineAddr, GETX, 0xDA0000, &dummyState, core_cycle, NULL, dummyState, srcId, MemReq::NORECORD | MemReq::PKTOUT};
 		}
 
 		uint64_t reqSatisfiedCycle = l1d->getParent(lbuf_lineAddr)->access(req);
