@@ -606,6 +606,7 @@ class Scheduler : public GlobAlloc, public Callee {
                     return getTid(kv.first);
                 }
             }
+            std::cout << "In getTidFromLinuxTid, no mapping found, returning -1" << std::endl;
             return -1;
         }
 

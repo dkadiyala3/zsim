@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string>
 
-#include "nic_defines.h"
+//#include "nic_defines.h"
 
 // may cause linking issues (ambiguous definition)
 #include "zsim.h"

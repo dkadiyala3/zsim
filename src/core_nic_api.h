@@ -1,4 +1,4 @@
-#include "nic_defines.h"
+//#include "nic_defines.h"
 #include "log.h"
 #include "ooo_core.h"
 #include "ooo_core_recorder.h"
@@ -48,8 +48,6 @@ int put_cq_entry(cq_entry_t ncq_entry, glob_nic_elements* nicInfo, uint64_t core
 	//separate out function that deals with the head/tail and SR
 	rmc_cq_t* cq = nicInfo->nic_elem[core_id].cq;
 	uint64_t cq_head = nicInfo->nic_elem[core_id].cq_head;
-	
-	
 	if (cq->SR == cq->q[cq_head].SR) {
 		info("FAILED cq->SR == cq->q[cq_head].SR check");
 		info("cq_head=%d",cq_head);
@@ -101,6 +99,7 @@ int core_ceq_routine(uint64_t cur_cycle, glob_nic_elements * nicInfo, uint64_t c
 	//TODO check if cq entry is available
 	rmc_cq_t* cq = nicInfo->nic_elem[core_id].cq;
 	uint64_t cq_head = nicInfo->nic_elem[core_id].cq_head;
+
 	if (cq->SR == cq->q[cq_head].SR) {
 		return -1;
 	}
@@ -206,6 +205,8 @@ cq_entry_t generate_cqe(uint32_t success, uint32_t tid, uint64_t recv_buf_addr)
 /*
 * generate_cqe - builds a cq entry based on inputs
 */
+
+	//std::cout << "Generating cq entry with success code " << std::hex<<success << " and recv buff addr = " << recv_buf_addr << std::endl;
 	cq_entry_t cqe;
 	cqe.recv_buf_addr = recv_buf_addr;
 	cqe.success = success;
@@ -304,6 +305,7 @@ int inject_incoming_packet(uint64_t cur_cycle, glob_nic_elements* nicInfo, void*
 	if (core_id > ((zinfo->numCores) - 1)) {
 		info("inject_incoming_packet - core_id out of bound: %d", core_id);
 	}
+	//std::cout << "recv buf addr = " << recv_buf_addr << std::endl;
 	//nicInfo->nic_elem[core_id].recv_buf[rb_head].line_seg[0] = message;
 
 	((load_generator*) lg_p)->RPCGen->generatePackedRPC((char*)(&(nicInfo->nic_elem[core_id].recv_buf[rb_head].line_seg[0])));
@@ -324,10 +326,10 @@ int inject_incoming_packet(uint64_t cur_cycle, glob_nic_elements* nicInfo, void*
 	uint64_t reqSatisfiedCycle = l1d->getParent(rbuf_lineAddr)->access(req);
 	cRec->record(cur_cycle, cur_cycle, reqSatisfiedCycle);
 	uint64_t ceq_cycle = (uint64_t)(((load_generator*)lg_p)->next_cycle);
-	create_CEQ_entry(recv_buf_addr, 0x7f, ceq_cycle, nicInfo, core_id);
+	create_CEQ_entry(recv_buf_addr, 0x7f, 10/*ceq_cycle*/, nicInfo, core_id);
 
 	//TODO may want to pass the reqSatisfiedcycle value back to the caller via updating an argument
-
+	//std::cout << "packet injection completed" << std::endl;
 	return 0;
 
 }
