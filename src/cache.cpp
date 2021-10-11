@@ -60,7 +60,7 @@ void Cache::initCacheStats(AggregateStat* cacheStat) {
 
 uint64_t Cache::access(MemReq& req) {
 
-    bool no_record = req.flags & (1 << 6) != 0;
+    bool no_record = req.flags & (MemReq::NORECORD) != 0;
 
     int req_level = req.flags >> 16;
     if (req.type == PUTS || req.type == PUTX) {
@@ -69,6 +69,7 @@ uint64_t Cache::access(MemReq& req) {
     bool correct_level = (req_level == level);
     int32_t lineId = -1;
     info("In cache access, req type is %s, my level is %d, input level is %d",AccessTypeName(req.type),level,req_level);
+
     uint64_t respCycle = req.cycle;
     bool skipAccess = cc->startAccess(req); //may need to skip access due to races (NOTE: may change req.type!)
     if (likely(!skipAccess)) {

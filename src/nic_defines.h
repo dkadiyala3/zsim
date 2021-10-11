@@ -9,6 +9,11 @@
 #include "locks.h"
 #include "RPCGenerator.hpp"
 #include "libzsim/zsim_nic_defines.hpp"
+#include <map>
+#include <memory>
+
+#include <chrono>
+
 
 #ifndef _NIC_DEFINES_H_
 #define _NIC_DEFINES_H_
@@ -70,7 +75,13 @@
 
 #define RECV_BUF_POOL_SIZE 2000
 //#define RECV_BUF_POOL_SIZE 32000
+<<<<<<< HEAD
 #if 0
+=======
+
+#define LAT_ARR_SIZE 60000
+
+>>>>>>> refs/remotes/origin/nic_dev
 typedef struct wq_entry {
 	//first double-word (8 bytes)
 	uint32_t op;        //up to 64 soNUMA ops
@@ -153,34 +164,86 @@ struct nic_element {
 	PAD();
 
 	cq_wr_event* cq_wr_event_q;
+	uint64_t ceq_size; //keep count for load balancing
 	rcp_event* rcp_eq;
+	lock_t rcp_lock;
 	lock_t ceq_lock;
 	lock_t rb_lock;
 	PAD();
 
 };
 
+typedef struct done_packet_info {
+	uint64_t end_cycle;
+	uint64_t lbuf_addr;
+	uint64_t  tag;
+	
+	done_packet_info* next;
+	done_packet_info* prev;
+} done_packet_info;
+
 
 struct glob_nic_elements {
-	uint64_t nic_pid;
+	uint64_t nic_ingress_pid;
+	uint64_t nic_egress_pid;
+	void* nicCore_ingress;
+	void* nicCore_egress;
 	//RPCGenerator* RPCGen;
-	
+	done_packet_info* done_packet_q_head;
+	done_packet_info* done_packet_q_tail;
+	lock_t dpq_lock;
+
+	uint64_t dpq_size;
+
 	uint64_t packet_injection_rate;
 	uint32_t expected_core_count;
 	uint32_t registered_core_count;
-	bool nic_proc_on;
+	bool nic_ingress_proc_on;
+	bool nic_egress_proc_on;
 	bool nic_init_done;
 	bool record_nic_access;
+
+	//need to find a way to wire this into existing zsim stats
+	uint64_t* latencies;
+	uint64_t latencies_size;
+	uint64_t latencies_capa;
+
+	//var for histogram processing
+	uint32_t hist_interval;
+	uint64_t max_latency;
+	//debug data structures, to be commented out
+	//uint64_t* latencies_list;
+	//uint64_t latencies_list_capa;
+
+	uint32_t ceq_delay;
+	uint32_t nw_roundtrip_delay;
+
+	std::chrono::system_clock::time_point sim_start_time;
+	std::chrono::system_clock::time_point sim_end_time;
+
 	PAD();
 	nic_element nic_elem[MAX_NUM_CORES];
-	
-	//cq_wr_event* cq_wr_event_q[MAX_NUM_CORES];
-	//adding additional elements to this struct causes segfault at gm_calloc for unknown reason
+	//adding additional elements to this struct below nic_elem causes segfault at gm_calloc for unknown reason
 };
+
+
+
+typedef struct p_time_card {
+	uint64_t issue_cycle;
+	uint64_t ptag;
+	p_time_card* next;
+} p_time_card;
+
+
 
 struct load_generator {
 	int next_cycle;
 	int message; //may replace this to appropriate type
+	uint64_t ptag;
+	p_time_card* ptc_head; // this linked list packet_time_card is not used, 
+	lock_t ptc_lock;	   // keeping code for DBG/Comparison purpose
+	//std::map<uint64_t, uint64_t> * tc_map;
+	std::shared_ptr<std::map<uint64_t, uint64_t>> tc_map;
 	RPCGenerator* RPCGen;
 };
 

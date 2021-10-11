@@ -827,10 +827,21 @@ static void InitSystem(Config& config) {
     bool record_nic_access = config.get<bool>("sim.record_nic_access", true);
     nicInfo->record_nic_access = record_nic_access;
 
-    uint32_t num_cores_serving_nw = config.get<uint32_t>("sim.num_cores_serving_nw", (zinfo->numCores - 1));
+    //uint32_t num_cores_serving_nw = config.get<uint32_t>("sim.num_cores_serving_nw", (zinfo->numCores - 1));
+    uint32_t num_cores_serving_nw = config.get<uint32_t>("sim.num_cores_serving_nw", (zinfo->numCores - 2));
     nicInfo->expected_core_count = num_cores_serving_nw;
     nicInfo->registered_core_count = 0;
     nicInfo->nic_init_done = false;
+
+    uint32_t hist_interval = config.get<uint32_t>("sim.hist_interval", 5000);
+    nicInfo->hist_interval = hist_interval;
+
+    uint32_t ceq_delay = config.get<uint32_t>("sim.ceq_delay", 0);
+    nicInfo->ceq_delay= ceq_delay;
+
+    uint32_t nw_roundtrip_delay = config.get<uint32_t>("sim.nw_roundtrip_delay", 100);
+    nicInfo->nw_roundtrip_delay = nw_roundtrip_delay;
+
 
     load_generator* lgp;
     lgp=(load_generator*)gm_get_lg_ptr();
@@ -933,19 +944,33 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     lgp = gm_calloc<load_generator>();
     //((load_generator*)lgp)->next_cycle = 100000;
     ((load_generator*)lgp)->next_cycle = 0;
+    ((load_generator*)lgp)->ptag= 0;
     ((load_generator*)lgp)->RPCGen = new RPCGenerator(100, 10);
+    ((load_generator*)lgp)->ptc_head = NULL;
+    //((load_generator*)lgp)->tc_map = new std::map<uint64_t, uint64_t>();
+    auto tmp_tcmap = std::shared_ptr<map<uint64_t, uint64_t>>(new ::map<uint64_t, uint64_t>());
+    ((load_generator*)lgp)->tc_map = tmp_tcmap;
+    futex_init(&(((load_generator*)lgp)->ptc_lock));
     gm_set_lg_ptr(lgp);
 
     //init nic_elements ptr
     //glob_nic_elements* nicInfo= gm_calloc<glob_nic_elements>();
     nicInfo = gm_calloc<glob_nic_elements>();
+    futex_init(&(nicInfo->dpq_lock));
+    nicInfo->done_packet_q_head = NULL;
+    nicInfo->done_packet_q_tail = NULL;
     //nicInfo->RPCGen = new RPCGenerator(100, 10);
     for (uint64_t i = 0; i < MAX_THREADS; i++) {
         nicInfo->nic_elem[i].wq = gm_calloc<rmc_wq_t>();
         nicInfo->nic_elem[i].cq = gm_calloc<rmc_cq_t>();
         futex_init(&nicInfo->nic_elem[i].rb_lock);
         futex_init(&nicInfo->nic_elem[i].ceq_lock);
+        futex_init(&nicInfo->nic_elem[i].rcp_lock);
     }
+    nicInfo->latencies = gm_calloc<uint64_t>(LAT_ARR_SIZE);
+    //nicInfo->latencies_list = gm_calloc<uint64_t>(LAT_ARR_SIZE);
+    nicInfo->latencies_capa = LAT_ARR_SIZE;
+    //nicInfo->latencies_list_capa = LAT_ARR_SIZE;
 
     Config config(configFile);
 

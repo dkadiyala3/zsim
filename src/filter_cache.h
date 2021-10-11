@@ -100,7 +100,7 @@ class FilterCache : public Cache {
         }
 
         inline uint64_t load(Address vAddr, uint64_t curCycle, int lvl = 8, uint32_t source = 1742) {
-            info("In filter cache load, core id = %d, my level is %d, input level is %d",source,level,lvl);
+            //info("In filter cache load, core id = %d, my level is %d, input level is %d",source,level,lvl);
             Address vLineAddr = vAddr >> lineBits;
             uint32_t idx = vLineAddr & setMask;
             uint64_t availCycle = filterArray[idx].availCycle; //read before, careful with ordering to avoid timing races
@@ -118,7 +118,7 @@ class FilterCache : public Cache {
         }
 
         inline uint64_t store(Address vAddr, uint64_t curCycle, int lvl = 8, uint32_t source = 1742) {
-                        info("In filter cache load, my level is %d, input level is %d",level,lvl);
+            //info("In filter cache load, my level is %d, input level is %d",level,lvl);
 
             Address vLineAddr = vAddr >> lineBits;
             uint32_t idx = vLineAddr & setMask;
@@ -178,7 +178,7 @@ class FilterCache : public Cache {
             Address pLineAddr = procMask | vLineAddr;
             MESIState dummyState = MESIState::I;
             futex_lock(&filterLock);
-            uint32_t nr_flags = reqFlags | 1<<6; //NORECORD
+            uint32_t nr_flags = reqFlags | 1; //NORECORD
             MemReq req = { pLineAddr, isLoad ? GETS : GETX, 0, &dummyState, curCycle, &filterLock, dummyState, srcId, nr_flags};
             uint64_t respCycle = access(req);
 

@@ -1,3 +1,7 @@
+/*
+ * RPCGenerator.cpp
+ */
+
 #include "RPCGenerator.hpp"
 #include <cstdlib>
 #include <cstdio>
@@ -18,6 +22,8 @@ int* get_random_permutation(unsigned int n, unsigned int clt_gid, uint64_t* seed
     for (i = 0; i < clt_gid * n; i++) {
         std::rand();
     }
+
+
 
 
     int* log = gm_calloc<int>(n);
@@ -64,7 +70,7 @@ RPCGenerator::generatePackedRPC(char* userBuffer) const {
     int key_i = std::rand() % num_keys;
 
     struct mica_op req;
-    //TODO: original code uses hash to get hval
+    
     uint128 hval = CityHash128((char*)&key_arr[key_i], 4);
 
     req.opcode = is_update ? HERD_OP_PUT : HERD_OP_GET;
