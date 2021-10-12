@@ -75,13 +75,10 @@
 
 #define RECV_BUF_POOL_SIZE 2000
 //#define RECV_BUF_POOL_SIZE 32000
-<<<<<<< HEAD
+
+#define LAT_ARR_SIZE 6000
+
 #if 0
-=======
-
-#define LAT_ARR_SIZE 60000
-
->>>>>>> refs/remotes/origin/nic_dev
 typedef struct wq_entry {
 	//first double-word (8 bytes)
 	uint32_t op;        //up to 64 soNUMA ops

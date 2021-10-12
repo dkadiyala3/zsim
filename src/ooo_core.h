@@ -385,8 +385,7 @@ class OOOCore : public Core {
             did i try to dynamically allocate these? yes
             did c++ like it? not at all
         */
-        FilterCache* l1i_caches[256];
-        FilterCache* l1d_caches[256];
+
         Cache* l2_caches[256];
         TimingCache* llc_cache[256];
         SimpleMemory* memory;
@@ -486,6 +485,9 @@ class OOOCore : public Core {
         inline EventRecorder* getEventRecorder() {return cRec.getEventRecorder();}
         void cSimStart();
         void cSimEnd();
+
+        FilterCache* l1i_caches[256];
+        FilterCache* l1d_caches[256];
 
     private:
         inline void load(Address addr);
