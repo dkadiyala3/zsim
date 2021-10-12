@@ -59,8 +59,8 @@
 
 //OOOCore::OOOCore(FilterCache* _l1i, FilterCache* _l1d, int _core_id, uint32_t _domain, g_string& _name) : Core(_name), l1i(_l1i), l1d(_l1d), cRec(_domain, _name) {
 OOOCore::OOOCore(FilterCache* _l1i, FilterCache* _l1d, uint32_t _domain, g_string& _name, uint32_t _coreIdx, 
-                FilterCache* _l1i_caches[], FilterCache* _l1d_caches[], Cache* _l2_caches[], TimingCache* _llc_cache[], MemObject* _memory, 
-                uint32_t _no_cores, uint32_t _no_llc_banks, uint32_t _no_priv_levels) 
+                FilterCache* _l1i_caches[], FilterCache* _l1d_caches[],/* Cache* _l2_caches[], TimingCache* _llc_cache[], MemObject* _memory, */
+                uint32_t _no_cores/*, uint32_t _no_llc_banks, uint32_t _no_priv_levels*/) 
 : Core(_name), l1i(_l1i), l1d(_l1d), core_id(_coreIdx), cRec(_domain, _name) {
  
     core_id = _coreIdx;

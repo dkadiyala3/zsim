@@ -463,8 +463,8 @@ class OOOCore : public Core {
 
     public:
         OOOCore(FilterCache* _l1i, FilterCache* _l1d, uint32_t _domain, g_string& _name, uint32_t _coreIdx, 
-                FilterCache* _l1i_caches[], FilterCache* _l1d_caches[], Cache* _l2_caches[], TimingCache* _llc_cache[], MemObject* _memory, 
-                uint32_t _no_cores, uint32_t _no_llc_banks, uint32_t _no_priv_levels);
+                FilterCache* _l1i_caches[], FilterCache* _l1d_caches[], /*Cache* _l2_caches[], TimingCache* _llc_cache[], MemObject* _memory, */
+                uint32_t _no_cores/*, uint32_t _no_llc_banks, uint32_t _no_priv_levels*/);
 
         void initStats(AggregateStat* parentStat);
 

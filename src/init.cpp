@@ -691,7 +691,7 @@ static void InitSystem(Config& config) {
                     for (uint32_t i=0; i<no_cores; i++ ) {
                         l1d_caches[i] = dynamic_cast<FilterCache*>(dgroup[i][0]);
                     }
-
+/*
                     Cache* l2_caches[no_cores];
                     uint32_t no_priv_levels = cMap.size() - 2;
 
@@ -708,7 +708,7 @@ static void InitSystem(Config& config) {
                     for (uint32_t i=0; i<no_llc_banks; i++ ) {
                         llc_cache[i] = dynamic_cast<TimingCache*>((*cMap[llc])[0][i]);
                     }
-
+*/
                     if (assignedCaches[icache] >= igroup.size()) {
                         panic("%s: icache group %s (%ld caches) is fully used, can't connect more cores to it", name.c_str(), icache.c_str(), igroup.size());
                     }
@@ -738,7 +738,7 @@ static void InitSystem(Config& config) {
                     } else {
                         assert(type == "OOO");
                         uint32_t domain = j * zinfo->numDomains / cores;
-                        OOOCore* ocore = new (&oooCores[j]) OOOCore(ic, dc, domain, name, coreIdx, l1i_caches, l1d_caches, l2_caches, llc_cache, mems[0], no_cores, no_llc_banks, no_priv_levels);
+                        OOOCore* ocore = new (&oooCores[j]) OOOCore(ic, dc, domain, name, coreIdx, l1i_caches, l1d_caches,/* l2_caches, llc_cache, mems[0],*/ no_cores/*, no_llc_banks, no_priv_levels*/);
                         zinfo->eventRecorders[coreIdx] = ocore->getEventRecorder();
                         zinfo->eventRecorders[coreIdx]->setSourceId(coreIdx);
                         core = ocore;
