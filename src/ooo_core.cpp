@@ -593,9 +593,11 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
 
                 /* check if cores finished their processes and exit if so */
                 if (nicInfo->registered_core_count == 0) {
-                    info("ooo_core.cpp - turn off nic proc");
-                    nicInfo->nic_ingress_proc_on = false;
-                    nicInfo->nic_egress_proc_on = false;
+                    if (nicInfo->nic_ingress_proc_on) {
+                        info("ooo_core.cpp - turn off nic proc");
+                        nicInfo->nic_ingress_proc_on = false;
+                        nicInfo->nic_egress_proc_on = false;
+                    }
                 }
                 else{
                     //Inject packets for this phase
@@ -651,7 +653,7 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
         break;
     case 1://CQ
         
-        //info("core %lu registered CQ", core_id);
+        info("core %lu registered CQ", core_id);
 
         NICELEM.cq->tail = 0;
         NICELEM.cq->SR = 1;
