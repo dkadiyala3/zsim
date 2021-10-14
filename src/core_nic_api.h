@@ -386,7 +386,7 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 	// to access the private caches of other cores, change the lid[] index
 	// this example performs a GETX on the LLC 
 
-	uint64_t reqSatisfiedCycle = core->l1d_caches[core_id]->store(recv_buf_addr, cur_cycle, 1, core_id);
+	uint64_t reqSatisfiedCycle = core->l1d_caches[srcId]->store(recv_buf_addr, cur_cycle, 1, srcId);
 
 	//TODO check what cycles need to be passed to recrod
 	cRec->record(cur_cycle, cur_cycle, reqSatisfiedCycle);

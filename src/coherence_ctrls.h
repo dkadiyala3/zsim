@@ -395,7 +395,7 @@ class MESICC : public CC {
             }
             }           
             else {
-                info("Passing to next cache");
+                //info("Passing to next cache");
                 respCycle = bcc->passToNext(req.lineAddr, req.type, req.childId, req.srcId, req.flags, startCycle);
             }
             return respCycle;
@@ -499,7 +499,7 @@ class MESITerminalCC : public CC {
             return respCycle;
             }
             else {
-                info("Passing to next cache");
+                //info("Passing to next cache");
                 return bcc->passToNext(req.lineAddr, req.type, req.childId, req.srcId, req.flags , startCycle);
             }
         }

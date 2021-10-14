@@ -68,13 +68,13 @@ uint64_t Cache::access(MemReq& req) {
     }
     bool correct_level = (req_level == level);
     int32_t lineId = -1;
-    info("In cache access, req type is %s, my level is %d, input level is %d",AccessTypeName(req.type),level,req_level);
+    //info("In cache access, req type is %s, my level is %d, input level is %d",AccessTypeName(req.type),level,req_level);
 
     uint64_t respCycle = req.cycle;
     bool skipAccess = cc->startAccess(req); //may need to skip access due to races (NOTE: may change req.type!)
     if (likely(!skipAccess)) {
         if (correct_level) {
-            info("Correct level, do work");
+            //info("Correct level, do work");
             int temp = req_level - 1;
             req.flags  = (req.flags & 0xff) | (temp << 16);
         bool updateReplacement = (req.type == GETS) || (req.type == GETX);
