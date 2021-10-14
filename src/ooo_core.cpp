@@ -564,9 +564,11 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
 
                 /* check if cores finished their processes and exit if so */
                 if (nicInfo->registered_core_count == 0) {
-                    info("ooo_core.cpp - turn off nic proc");
-                    nicInfo->nic_ingress_proc_on = false;
-                    nicInfo->nic_egress_proc_on = false;
+                    if (nicInfo->nic_ingress_proc_on) {
+                        info("ooo_core.cpp - turn off nic proc");
+                        nicInfo->nic_ingress_proc_on = false;
+                        nicInfo->nic_egress_proc_on = false;
+                    }
                 }
                 else{
                     //Inject packets for this phase
@@ -602,6 +604,7 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
     uint64_t core_id = getCid(tid);
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 
+	uint64_t num_cline=0;
     switch (field) {
     case 0://WQ
 
@@ -622,7 +625,7 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
         break;
     case 1://CQ
         
-        //info("core %lu registered CQ", core_id);
+        info("core %lu registered CQ", core_id);
 
         NICELEM.cq->tail = 0;
         NICELEM.cq->SR = 1;
@@ -644,6 +647,11 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
     case 2: // lbuf
         *static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[core_id].lbuf[0]));
         info("core %d registered LBUF at addrs %lld", core_id, nicInfo->nic_elem[core_id].lbuf);
+        break;
+    
+    case 3: //get buf_size for lbuf. Is called before case 2 (but this was coded later)
+        num_cline = (((UINT64)(val)) / (sizeof(z_cacheline))) + 1; //+1 in case remainder..
+        NICELEM.lbuf = gm_calloc<z_cacheline>(num_cline);
         break;
 
     case NOTIFY_WQ_WRITE://NOTIFY WQ WRITE from application
