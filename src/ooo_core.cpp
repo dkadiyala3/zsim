@@ -557,30 +557,32 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
     while (core->curCycle > core->phaseEndCycle) {
         core->phaseEndCycle += zinfo->phaseLength;
 
-        if (core->curCycle <= core->phaseEndCycle) {
-            /* Do the nic remote packet injection routine once a phase */
-            /* execute this code only for the NIC process && nic init is done */
-            if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) {
+        //RESIDUE of batch injection per phase. 
+        //  Keeping code until we get confidence with per-cycle injection
+        // if (core->curCycle <= core->phaseEndCycle) {
+        //     /* Do the nic remote packet injection routine once a phase */
+        //     /* execute this code only for the NIC process && nic init is done */
+        //     if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) {
 
-                /* check if cores finished their processes and exit if so */
-                if (nicInfo->registered_core_count == 0) {
-                    if (nicInfo->nic_ingress_proc_on) {
-                        info("ooo_core.cpp - turn off nic proc");
-                        nicInfo->nic_ingress_proc_on = false;
-                        nicInfo->nic_egress_proc_on = false;
-                    }
-                }
-                else{
-                    //Inject packets for this phase
-                    nic_ingress_routine(tid);
+        //         /* check if cores finished their processes and exit if so */
+        //         if (nicInfo->registered_core_count == 0) {
+        //             if (nicInfo->nic_ingress_proc_on) {
+        //                 info("ooo_core.cpp - turn off nic proc");
+        //                 nicInfo->nic_ingress_proc_on = false;
+        //                 nicInfo->nic_egress_proc_on = false;
+        //             }
+        //         }
+        //         else{
+        //             //Inject packets for this phase
+        //             nic_ingress_routine(tid);
                     
-                }
-            }
-            //else if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done)) {
-            //    //call egress routine
-            //    nic_egress_routine(tid);
-            //}
-        }
+        //         }
+        //     }
+        //     //else if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done)) {
+        //     //    //call egress routine
+        //     //    nic_egress_routine(tid);
+        //     //}
+        // }
         
         uint32_t cid = getCid(tid);
         // NOTE: TakeBarrier may take ownership of the core, and so it will be used by some other thread. If TakeBarrier context-switches us,
@@ -714,35 +716,8 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
 
 int aggr = 0;
 
-void cycle_increment_routine(uint64_t& curCycle, int core_id) {
-/*
-* cycle_increment_routine
-*       checks CEQ and RCP-EQ every cycle
-*       Process entries that are due (by creating CQ_entries)
-*/
-    
-    glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 
-    /* if statement is for preventing crash at the end of simulation */
-    if (core_id > ((zinfo->numCores) - 1)) {
-        return;  
-    }
-
-    if (!(nicInfo->nic_elem[core_id].cq_valid)) {
-        return;
-    }
-
-
-    core_ceq_routine(curCycle, nicInfo, core_id);
-
-    RCP_routine(curCycle, nicInfo, core_id);
-    
-    return;
-
-
-}
-
-uint32_t assign_core(uint32_t in_core_iterator) {
+uint32_t assign_core(uint32_t in_core_iterator=0) {
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
     uint64_t min_ceq_size = ~0;//RECV_BUF_POOL_SIZE; // assign some very large number
     uint32_t ret_core_id = in_core_iterator;
@@ -751,10 +726,7 @@ uint32_t assign_core(uint32_t in_core_iterator) {
     uint32_t numCores = zinfo->numCores; //(nicInfo->expected_core_count + 2);
     
     for (uint32_t i = 0; i < numCores; i++) {
-        if (nicInfo->nic_elem[core_iterator].cq_valid == false) {
-
-        }
-        else {
+        if (nicInfo->nic_elem[core_iterator].cq_valid == true) {
             if (nicInfo->nic_elem[core_iterator].ceq_size < min_ceq_size) {
                 ret_core_id = core_iterator;
                 min_ceq_size = nicInfo->nic_elem[core_iterator].ceq_size;
@@ -776,6 +748,7 @@ uint32_t assign_core(uint32_t in_core_iterator) {
     return ret_core_id;
 
 }
+
 
 int OOOCore::nic_ingress_routine(THREADID tid) {
 
@@ -803,27 +776,6 @@ int OOOCore::nic_ingress_routine(THREADID tid) {
             core_iterator = 0;
         }
 
-        //TODO:: load balancing for choosing core
-        /* find next valid core that is still running */
-        /*
-        int drop_count = 0;
-        while (!(nicInfo->nic_elem[core_iterator].cq_valid)) {
-            core_iterator++;
-            if (core_iterator >= zinfo->numCores) {
-                core_iterator = 0;
-            }
-            drop_count++;
-            if (drop_count > (nicInfo->expected_core_count)) { 
-                std::cout << "other cores deregistered NIC" << std::endl;
-                break;
-            }
-            //DBG code
-            if (core_iterator >= zinfo->numCores) {
-                info("nic_ingress_routine (line803) - core_iterator out of bound: %d, cycle: %lu", core_iterator, core->curCycle);
-            }
-        }
-        */
-
         core_iterator = assign_core(core_iterator);
 
         /* Inject packet (call core function) */
@@ -844,6 +796,82 @@ int OOOCore::nic_ingress_routine(THREADID tid) {
     return 0;
 }
 
+//int OOOCore::nic_ingress_routine_per_cycle(THREADID tid) {
+ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
+     //OOOCore* core = static_cast<OOOCore*>(cores[tid]);
+     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+     void* lg_p_vp = static_cast<void*>(gm_get_lg_ptr());
+     load_generator* lg_p = (load_generator*) lg_p_vp;
+     OOOCore* core = static_cast<OOOCore*>(nicInfo->nicCore_ingress);
+
+     if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) { //only run for nic_core
+         if (nicInfo->registered_core_count == 0) { // we're done, don't do anything
+             if (nicInfo->nic_ingress_proc_on) {
+                 info("ooo_core.cpp - turn off nic proc");
+                 nicInfo->nic_ingress_proc_on = false;
+                 nicInfo->nic_egress_proc_on = false;
+             }
+         }
+         else{
+             //Inject packets if next packet is due according to loadgen->next_cycle
+             if (lg_p->next_cycle == 0) {
+                 lg_p->next_cycle = core->curCycle;
+                 nicInfo->sim_start_time = std::chrono::system_clock::now();
+                 info("starting sim time count");
+             }
+
+             uint64_t injection_cycle = core->curCycle;
+             if(lg_p->next_cycle <= injection_cycle){
+                 uint32_t core_iterator = assign_core(core_iterator);
+                 //uint32_t srcId = getCid(tid);
+                 int inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), l1d_caches[core_iterator]);
+                 return inj_attempt;
+             }
+         }    
+     }
+
+     return 0;
+ }
+
+
+void cycle_increment_routine(uint64_t& curCycle, int core_id) {
+/*
+* cycle_increment_routine
+*       checks CEQ and RCP-EQ every cycle
+*       Process entries that are due (by creating CQ_entries)
+*/
+    
+    glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+
+    /* if statement is for preventing crash at the end of simulation */
+    if (core_id > ((zinfo->numCores) - 1)) {
+        return;  
+    }
+
+    
+    if(procIdx==nicInfo->nic_ingress_pid){
+        //std::cout<<"procIdx available in cycle_increment routine"<<std::endl;
+        ((OOOCore *)(nicInfo->nicCore_ingress))->nic_ingress_routine_per_cycle(core_id);
+    }
+
+    if (!(nicInfo->nic_elem[core_id].cq_valid)) {
+        return;
+    }
+    
+
+    //nic_ingress_routine_per_cycle(core_id);
+
+    core_ceq_routine(curCycle, nicInfo, core_id);
+
+    RCP_routine(curCycle, nicInfo, core_id);
+    
+    return;
+
+
+}
+
+
+//we didn't go with a separate egress nic core, so unused for
 int OOOCore::nic_egress_routine(THREADID tid) {
     OOOCore* core = static_cast<OOOCore*>(cores[tid]);
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
