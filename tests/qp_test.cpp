@@ -84,8 +84,11 @@ int main(int argc, char* argv[]) {
 	uint64_t sum = 0;
 	uint64_t put_req_count = 0;
 
-	//while(send_count<=10000)
-	while (send_count <= 4000)
+	bool* client_done;
+	register_buffer((void*)(&client_done), (void*)0xD);
+
+	while (!(*client_done))
+	//while (send_count <= 4000)
 	{
 		successStruct recv_completion;
 		do{
@@ -158,7 +161,8 @@ int main(int argc, char* argv[]) {
 
 	uint64_t put_req_ratio = put_req_count * 100 / send_count;
 
-	std::cout << "APP - SUM = " << std::dec << sum << std::endl;
+	std::cout << "APP: SUM = " << std::dec << sum << std::endl;
+	std::cout << "APP: serviced = " << std::dec << send_serviced << std::endl;
 	std::cout << "APP - PUT REQ Ratio: " << std::dec << put_req_ratio << "%" << std::endl;
 
 	register_buffer((void*) 0, (void*) 0xdead);
