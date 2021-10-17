@@ -113,11 +113,15 @@ int process_cq_wr_event(cq_wr_event* cq_wr, glob_nic_elements* nicInfo, uint64_t
 	}
 	*/
 
+	info("in process_cq_wr_event - calling put cq entry");
+
 	int put_cq_entry_success = put_cq_entry(ncq_entry, nicInfo, core_id);
 	if (put_cq_entry_success == -1)
 	{
 		return -1;
 	}
+
+	info("in process_cq_wr_event - put cq entry was successful");
 
 
 	gm_free(cq_wr);
@@ -353,6 +357,9 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 
 	futex_lock(&nicInfo->nic_elem[core_id].rb_lock);
 	uint32_t rb_head = allocate_recv_buf(1, nicInfo, core_id);
+	//dbgprint
+	//info("allocate_recv_buf - rb_head = %d", rb_head);
+
 	futex_unlock(&nicInfo->nic_elem[core_id].rb_lock);
 	if (rb_head > RECV_BUF_POOL_SIZE) {
 		info("core %d out of recv buffer, cycle %lu", core_id, cur_cycle);
@@ -383,7 +390,7 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 	create_CEQ_entry(recv_buf_addr, 0x7f, reqSatisfiedCycle, nicInfo, core_id);
 
 	//TODO may want to pass the reqSatisfiedcycle value back to the caller via updating an argument
-	std::cout << "packet injection completed at " << reqSatisfiedCycle << std::endl;
+	//std::cout << "packet injection completed at " << reqSatisfiedCycle << std::endl;
 	return 0;
 
 }
@@ -529,7 +536,7 @@ int free_recv_buf(uint32_t head, uint32_t core_id) {
 	assert(NICELEM.rb_dir[head].is_head);
 	assert(NICELEM.rb_dir[head].in_use);
 	//dbg print
-	//info("free_recv_buf - core_id = %d, head = %d", core_id, head);
+	info("free_recv_buf - core_id = %d, head = %d", core_id, head);
 
 	uint32_t blen = NICELEM.rb_dir[head].len;
 
@@ -540,7 +547,7 @@ int free_recv_buf(uint32_t head, uint32_t core_id) {
 	}
 
 	//dbg print
-	//info("free_recv_buf - finished freeing");
+	info("free_recv_buf - finished freeing");
 	return 0;
 }
 

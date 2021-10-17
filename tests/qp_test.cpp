@@ -4,29 +4,63 @@
 #include <stdint.h>
 #include <unistd.h>
 #include <pthread.h>
-#include "zsim_nic_defines.hpp"
+#include "../src/libzsim/zsim_nic_defines.hpp"
+//#include "zsim_nic_defines.hpp"
+
+///////////MICA HERD defines////////////
+/* Fixed-size 16 byte keys */
+
+#define MICA_OP_GET 111
+#define MICA_OP_PUT 112
+#define HERD_MICA_OFFSET 10
+#define HERD_OP_PUT (MICA_OP_PUT + HERD_MICA_OFFSET)
+#define HERD_OP_GET (MICA_OP_GET + HERD_MICA_OFFSET)
+#define HERD_VALUE_SIZE 32
+#define MICA_MAX_VALUE \
+  (64 - (sizeof(struct mica_key) + sizeof(uint8_t) + sizeof(uint8_t)))
+
+struct mica_key {
+	unsigned long long __unused : 64;
+	unsigned int bkt : 32;
+	unsigned int server : 16;
+	unsigned int tag : 16;
+};
+
+struct mica_op {
+	struct mica_key key; /* This must be the 1st field and 16B aligned */
+	uint8_t opcode;
+	uint8_t val_len;
+	uint8_t value[MICA_MAX_VALUE];
+};
+
 
 using namespace std;
 
-int main() {
+int main(int argc, char* argv[]) {
 
-	//pid_t pid = getpid();
+	int core_id = 2;
 
-	//cpu_set_t cpuset;
-	//CPU_ZERO(&cpuset);
-	//std::cout<<"calling getaffinity"<<std::endl;
-	////int getaffinity_result = pthread_getaffinity_np(pid, sizeof(cpuset), &cpuset);
-	//int getaffinity_result = sched_getaffinity(pid, sizeof(cpuset), &cpuset);
+	if(argc>1){
+		core_id=atoi(argv[1]);
+	}
+	else{
+		std::cout<<"qp_test: no core_id specified"<<std::endl;
+	}
 
-	//if(getaffinity_result!=0) {
-	//	std::cout<<"getaffinity_result failed: "<<getaffinity_result<<std::endl;
-	//}
-	//
-	//for(int i=0; i<64;i++){
-	//	if(CPU_ISSET(i, &cpuset)){
-	//		std::cout<<"cpu "<<i<<" is set"<<std::endl;
-	//	}
-	//}
+	pid_t pid = getpid();
+
+	cpu_set_t cpuset;
+	CPU_ZERO(&cpuset);
+	
+	CPU_SET(core_id, &cpuset);
+
+	int setresult = sched_setaffinity(pid, sizeof(cpuset), &cpuset);
+
+	if(setresult!=0){
+		std::cout<<"qp_test - sched_setaffinity failed"<<std::endl;
+	}
+
+	std::cout << "qp_test - core_id = " << core_id << std::endl;
 
 	rmc_wq_t * wq;
 	rmc_cq_t * cq;
@@ -35,6 +69,7 @@ int main() {
 	uint32_t * lbuf_ptr;
 	//register lbuf_base
 
+	register_buffer((void*)1024, (void*) 3);
 	register_buffer((void*) (&lbuf_base), (void*) 2);
 	register_buffer((void*) (&wq), (void*) 0);
 	register_buffer((void*) (&cq), (void*) 1);
@@ -54,6 +89,7 @@ int main() {
 	{
 		successStruct recv_completion;
 		do{
+			//std::cout << "calling rmc check" << std::endl;
 			recv_completion = rmc_check_cq(wq,cq);
 			//debug print
 			//NOTE - adding this dbg print causes hang at the end of test.. why?
@@ -85,28 +121,39 @@ int main() {
 			std::cout << "INCORRECT HERD OPCODE" << std::endl;
 		}
 		//san check code
-		/*
-		else {
-			if (mp->opcode == HERD_OP_PUT) std::cout << "HERD_OP_PUT" << std::endl;
-			if (mp->opcode == HERD_OP_GET) std::cout << "HERD_OP_GET" << std::endl;
-		}
-		*/
+		
+		//else {
+		//	if (mp->opcode == HERD_OP_PUT) std::cout << "HERD_OP_PUT, send serviced:"<<send_serviced << std::endl;
+		//	if (mp->opcode == HERD_OP_GET) std::cout << "HERD_OP_GE, Tsend serviced:"<<send_serviced << std::endl;
+		//}
+		
 		uint32_t target_node = recv_completion.tid;
 
 		//calcualte lbuf_ptr address
 
+		//std::cout<<"TOY APP: dbgprint 134"<<std::endl;
+
 		int send_ret;
 		//FIXME: figure out what to do with msg_entry_size
 		uint64_t msg_entry_size=1;
-		lbuf_ptr=lbuf_base+send_count;
-		//std::cout<<"APP: lbuf_Ptr="<<lbuf_ptr<<std::endl;
+		//std::cout<<"TOY APP: dbgprint 139"<<std::endl;
+
+		lbuf_ptr=lbuf_base+(send_count % 16);
+		//std::cout<<"TOY APP: lbuf_Ptr="<<lbuf_ptr<<std::endl;
 		*lbuf_ptr=0xabcd00+send_count;
+		//dbgprint
+		//std::cout << "before rmc_hw_send in toy app" << std::endl;
+		
 		do{
 			send_ret=rmc_hw_send(wq, ctx_id, lbuf_ptr, msg_entry_size, target_node);
 		} while (send_ret);
+
+		//std::cout << "after rmc_hw_send in toy app, before rmc_hw_recv" << std::endl;
+
 		send_count++;
 		//std::cout<<"APP: send_count="<<send_count<<std::endl;
 		rmc_hw_recv(wq, ctx_id, (void*) recv_completion.recv_buf_addr, msg_entry_size);
+		//std::cout << "after rmc_hw_recv" << std::endl;
 	}
 
 	uint64_t put_req_ratio = put_req_count * 100 / send_count;

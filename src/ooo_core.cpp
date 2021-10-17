@@ -471,12 +471,15 @@ void OOOCore::leave() {
 }
 
 void OOOCore::cSimStart() {
+    //dbgprint
+    //info("CSimStart called");
     uint64_t targetCycle = cRec.cSimStart(curCycle);
     assert(targetCycle >= curCycle);
     if (targetCycle > curCycle) advance(targetCycle);
 }
 
 void OOOCore::cSimEnd() {
+    //info("CSimEnd called");
     uint64_t targetCycle = cRec.cSimEnd(curCycle);
     assert(targetCycle >= curCycle);
     if (targetCycle > curCycle) advance(targetCycle);
@@ -521,6 +524,9 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
     
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 
+    //dbgprint
+    //info("dumb print to show that bblfun gets called");
+
     //TODO check which nic (ingress or egress) should handle this
     //as of now we stick with one NIC core doing both ingress and egress work
     if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) {
@@ -555,6 +561,7 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
 
 
     while (core->curCycle > core->phaseEndCycle) {
+        //info("while loop for phase sync in bbl");
         core->phaseEndCycle += zinfo->phaseLength;
 
         //RESIDUE of batch injection per phase. 
@@ -593,7 +600,11 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
         // It may happen that we had an intervening context-switch and we are now back to the same core.
         // This is fine, since the loop looks at core values directly and there are no locals involved,
         // so we should just advance as needed and move on.
-        if (newCid != cid) break;  /*context-switch, we do not own this context anymore*/
+        //if (newCid != cid) break;  /*context-switch, we do not own this context anymore*/
+        if (newCid != cid){
+            info("newCid!=cid");
+            break;
+        } 
     }
 }
 
@@ -626,8 +637,6 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
         info("core %d registered WQ at addrs %lld", core_id, nicInfo->nic_elem[core_id].wq);
         break;
     case 1://CQ
-        
-        info("core %lu registered CQ", core_id);
 
         NICELEM.cq->tail = 0;
         NICELEM.cq->SR = 1;
@@ -725,6 +734,12 @@ uint32_t assign_core(uint32_t in_core_iterator=0) {
 
     uint32_t numCores = zinfo->numCores; //(nicInfo->expected_core_count + 2);
     
+    //increment it once at beginning for round-robin fairness
+    core_iterator++;
+    if (core_iterator >= numCores) {
+        core_iterator = 0;
+    }
+
     for (uint32_t i = 0; i < numCores; i++) {
         if (nicInfo->nic_elem[core_iterator].cq_valid == true) {
             if (nicInfo->nic_elem[core_iterator].ceq_size < min_ceq_size) {
@@ -739,7 +754,7 @@ uint32_t assign_core(uint32_t in_core_iterator=0) {
         }
 
         core_iterator++;
-        if (core_iterator >= zinfo->numCores) {
+        if (core_iterator >= numCores) {
             core_iterator = 0;
         }
 
@@ -776,8 +791,8 @@ int OOOCore::nic_ingress_routine(THREADID tid) {
             core_iterator = 0;
         }
 
-        core_iterator = assign_core(core_iterator);
-
+        core_iterator = assign_core(((load_generator*)lg_p)->last_core);
+        ((load_generator*)lg_p)->last_core = core_iterator;
         /* Inject packet (call core function) */
         uint32_t srcId = getCid(tid);
         uint64_t injection_cycle = core->curCycle;
@@ -822,7 +837,10 @@ int OOOCore::nic_ingress_routine(THREADID tid) {
 
              uint64_t injection_cycle = core->curCycle;
              if(lg_p->next_cycle <= injection_cycle){
-                 uint32_t core_iterator = assign_core(core_iterator);
+                 //uint32_t core_iterator = assign_core(core_iterator);
+                 uint32_t core_iterator = assign_core(((load_generator*)lg_p)->last_core);
+                 info("core_iterator returned %d", core_iterator);
+                 ((load_generator*)lg_p)->last_core = core_iterator;
                  //uint32_t srcId = getCid(tid);
                  int inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), l1d_caches[core_iterator]);
                  return inj_attempt;
