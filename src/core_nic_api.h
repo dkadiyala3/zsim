@@ -148,9 +148,10 @@ int core_ceq_routine(uint64_t cur_cycle, glob_nic_elements * nicInfo, uint64_t c
 	if (cq_wr_event_ready(cur_cycle, nicInfo, core_id))
 	{
 		//std::cout << std::dec << "wr_event ready @ cycle      :" << cur_cycle << std::endl;
-
+		
 		cq_wr_event* cqwrev = deq_cq_wr_event(nicInfo, core_id);
-
+		//dbgprint
+		info("CEQ_size:%d", nicInfo->nic_elem[core_id].ceq_size);
 
 		if (process_cq_wr_event(cqwrev, nicInfo, core_id) != 0)
 		{
@@ -614,6 +615,9 @@ int insert_latency_stat(uint64_t p_latency) {
 	if (nicInfo->latencies_size == lg_p->target_packet_count) {
 		lg_p->all_packets_sent = true;
 	}
+
+	//dbgprint
+	info("latencies gathered: %d", nicInfo->latencies_size);
 
 	return 0;
 }

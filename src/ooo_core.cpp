@@ -664,11 +664,12 @@ void OOOCore::NicMagicFunc(THREADID tid, ADDRINT val, ADDRINT field) {
     
     case 3: //get buf_size for lbuf. Is called before case 2 (but this was coded later)
         num_cline = (((UINT64)(val)) / (sizeof(z_cacheline))) + 1; //+1 in case remainder..
+        num_cline = num_cline * 4;
         NICELEM.lbuf = gm_calloc<z_cacheline>(num_cline);
         break;
 
     case NOTIFY_WQ_WRITE://NOTIFY WQ WRITE from application
-        //info("notify_wq_write")
+        info("notify_wq_write")
         nic_rgp_action(core_id, nicInfo);
         break;
     case 0xB: //indicate app is nic_proxy_process (INGRESS)
@@ -846,7 +847,7 @@ int OOOCore::nic_ingress_routine(THREADID tid) {
              if(lg_p->next_cycle <= injection_cycle){
                  //uint32_t core_iterator = assign_core(core_iterator);
                  uint32_t core_iterator = assign_core(((load_generator*)lg_p)->last_core);
-                 info("core_iterator returned %d", core_iterator);
+                 //info("core_iterator returned %d", core_iterator);
                  ((load_generator*)lg_p)->last_core = core_iterator;
                  //uint32_t srcId = getCid(tid);
                  int inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), l1d_caches[core_iterator]);
