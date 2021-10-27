@@ -164,6 +164,7 @@ class FilterCache : public Cache {
             if (vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) {
             //    //std::cout << "app accessing nic element " << std::hex << vLineAddr << std::endl;
                 procMask_f = 0;
+                flags = flags | MemReq::NETRELATED;
             }
             Address pLineAddr = procMask_f | vLineAddr;
             MESIState dummyState = MESIState::I;
