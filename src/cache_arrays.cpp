@@ -53,7 +53,7 @@ uint32_t SetAssocArray::preinsert(const Address lineAddr, const MemReq* req, Add
     uint32_t first = set*assoc;
 
     uint32_t candidate = rp->rankCands(req, SetAssocCands(first, first+assoc));
-
+    //info("eviction candidate is %lld, with index %ld", array[candidate], candidate);
     *wbLineAddr = array[candidate];
     return candidate;
 }

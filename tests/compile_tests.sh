@@ -1,7 +1,5 @@
 #!/bin/sh
 
-
-
 echo "compile_tests.sh: rebuild tests"
 rm qp_test
 g++ -g qp_test.cpp ../src/libzsim/zsim_nic_defines.cpp -std=c++11  -o qp_test -pthread

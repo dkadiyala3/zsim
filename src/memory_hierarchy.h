@@ -125,6 +125,7 @@ struct InvReq {
 
 class AggregateStat;
 class Network;
+class BaseCache;
 
 /* Base class for all memory objects (caches and memories) */
 class MemObject : public GlobAlloc {

@@ -30,12 +30,7 @@ int main() {
 
 	CPU_SET(core_id, &cpuset);
 
-	int setresult = sched_setaffinity(pid, sizeof(cpuset), &cpuset);
-
-	if(setresult!=0){
-		std::cout<<"nic_egress_proxy_app - sched_setaffinity failed"<<std::endl;
-	}
-
+	int setresult = sched_setaffinity(pid, sizeof(cpu_set_t), &cpuset);
 
 
 	//int setresult = pthread_setaffinity_np(pid, sizeof(cpuset), &cpuset);

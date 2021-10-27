@@ -101,7 +101,7 @@ class FilterCache : public Cache {
 
         // source: the id of the core issuing the request, used to signify which recorder is used
 
-        inline uint64_t load(Address vAddr, uint64_t curCycle, int lvl = 8, uint32_t source = 1742, uint32_t flags = 0) {
+        inline uint64_t load(Address vAddr, uint64_t curCycle, uint16_t lvl = 8, uint32_t source = 1742, uint32_t flags = 0) {
             Address vLineAddr = vAddr >> lineBits;
             uint32_t idx = vLineAddr & setMask;
             uint64_t availCycle = filterArray[idx].availCycle; //read before, careful with ordering to avoid timing races
@@ -114,13 +114,27 @@ class FilterCache : public Cache {
                 } 
             }
 
+            if (lvl == 42) {       // ideal ingress coming from app core, if the data is nic-related return 0 latency
+                Address gm_base_addr = 0x00ABBA000000; // defined in galloc.cpp
+                Address gm_seg_size = 1<<30; //TODO: just use default? or wire it from init
+                Address nicLineAddr_bot = gm_base_addr >> lineBits;
+                Address nicLineAddr_top = (gm_base_addr + gm_seg_size) >> lineBits;
+                if (vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) {
+                    return 0;
+                }
+                else {
+                    lvl = level;
+                }
+            }
+
             if (source == 1742)
                 return replace(vLineAddr, idx, true, curCycle, srcId, 0, flags, (lvl == 8) ? level : lvl);
-            else 
+            else {
                 return replace(vLineAddr, idx, true, curCycle, source, MAX_CACHE_CHILDREN+1, flags, (lvl == 8) ? level : lvl); 
+            }
         }
 
-        inline uint64_t store(Address vAddr, uint64_t curCycle, int lvl = 8, uint32_t source = 1742, uint32_t flags = 0) {
+        inline uint64_t store(Address vAddr, uint64_t curCycle, uint16_t lvl = 8, uint32_t source = 1742, uint32_t flags = 0) {
             Address vLineAddr = vAddr >> lineBits;
             uint32_t idx = vLineAddr & setMask;
             uint64_t availCycle = filterArray[idx].availCycle; //read before, careful with ordering to avoid timing races
@@ -135,8 +149,9 @@ class FilterCache : public Cache {
             
             if (source == 1742)
                 return replace(vLineAddr, idx, false, curCycle, srcId, 0, flags, (lvl == 8) ? level : lvl);
-            else 
+            else {
                 return replace(vLineAddr, idx, false, curCycle, source, MAX_CACHE_CHILDREN+1, flags, (lvl == 8) ? level : lvl);
+            }
         }
 
         uint64_t replace(Address vLineAddr, uint32_t idx, bool isLoad, uint64_t curCycle, uint32_t source, uint32_t childId, uint32_t flags, int lvl) {
@@ -147,7 +162,7 @@ class FilterCache : public Cache {
             Address nicLineAddr_bot = gm_base_addr >> lineBits;
             Address nicLineAddr_top = (gm_base_addr + gm_seg_size) >> lineBits;
             if (vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) {
-                //std::cout << "app accessing nic element " << std::hex << vLineAddr << std::endl;
+            //    //std::cout << "app accessing nic element " << std::hex << vLineAddr << std::endl;
                 procMask_f = 0;
             }
             Address pLineAddr = procMask_f | vLineAddr;
@@ -159,16 +174,16 @@ class FilterCache : public Cache {
 
             //Due to the way we do the locking, at this point the old address might be invalidated, but we have the new address guaranteed until we release the lock
 
-            if (lvl == 8) {
-            //Careful with this order
-            Address oldAddr = filterArray[idx].rdAddr;
-            filterArray[idx].wrAddr = isLoad? -1L : vLineAddr;
-            filterArray[idx].rdAddr = vLineAddr;
+            if (lvl == level) {
+                //Careful with this order
+                Address oldAddr = filterArray[idx].rdAddr;
+                filterArray[idx].wrAddr = isLoad? -1L : vLineAddr;
+                filterArray[idx].rdAddr = vLineAddr;
 
-            //For LSU simulation purposes, loads bypass stores even to the same line if there is no conflict,
-            //(e.g., st to x, ld from x+8) and we implement store-load forwarding at the core.
-            //So if this is a load, it always sets availCycle; if it is a store hit, it doesn't
-            if (oldAddr != vLineAddr) filterArray[idx].availCycle = respCycle;
+                //For LSU simulation purposes, loads bypass stores even to the same line if there is no conflict,
+                //(e.g., st to x, ld from x+8) and we implement store-load forwarding at the core.
+                //So if this is a load, it always sets availCycle; if it is a store hit, it doesn't
+                if (oldAddr != vLineAddr) filterArray[idx].availCycle = respCycle;
             }
             futex_unlock(&filterLock);
             return respCycle;
