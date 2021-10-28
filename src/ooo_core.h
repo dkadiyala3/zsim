@@ -378,17 +378,8 @@ typedef vector<vector<BaseCache*>> CacheGroup;
 class OOOCore : public Core {
     private:
         FilterCache* l1i;
-        FilterCache* l1d;
 
         int core_id;
-        /*
-            did i try to dynamically allocate these? yes
-            did c++ like it? not at all
-        */
-
-        Cache* l2_caches[256];
-        TimingCache* llc_cache[256];
-        SimpleMemory* memory;
 
         uint64_t phaseEndCycle; //next stopping point
 
@@ -462,6 +453,8 @@ class OOOCore : public Core {
 
     public:
         OOOCore(FilterCache* _l1i, FilterCache* _l1d, uint32_t _domain, g_string& _name, uint32_t _coreIdx, string ingr, string egr);
+
+        FilterCache* l1d;
 
         void initStats(AggregateStat* parentStat);
 

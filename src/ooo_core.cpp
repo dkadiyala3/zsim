@@ -890,7 +890,7 @@ int OOOCore::nic_ingress_routine(THREADID tid) {
                  //uint32_t srcId = getCid(tid);
                  int inj_attempt;
                  if (core->ingr_type < 2)
-                    inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), l1d_caches[srcId], core->ingr_type);
+                    inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), core->l1d, core->ingr_type);
                 else
                     inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), l1d_caches[core_iterator], core->ingr_type);
 

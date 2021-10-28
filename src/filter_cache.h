@@ -120,7 +120,7 @@ class FilterCache : public Cache {
                 Address nicLineAddr_bot = gm_base_addr >> lineBits;
                 Address nicLineAddr_top = (gm_base_addr + gm_seg_size) >> lineBits;
                 if (vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) {
-                    return 0;
+                    return curCycle;
                 }
                 else {
                     lvl = level;
