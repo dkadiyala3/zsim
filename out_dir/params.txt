@@ -1,0 +1,4 @@
+num_server =16
+phaseLength =10000
+packet_injection_rate =40
+packet_count =20000
