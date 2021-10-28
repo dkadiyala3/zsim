@@ -9,8 +9,8 @@ import argparse
 #this script assumes process 2 will have herd and its params in the base cfg file
 
 # this is your base zsim directory
-#home = '/nethome/acho44/zsim/zSim'
-home = '/nethome/acho44/zsim/1027_zSim'
+home = '/nethome/acho44/zsim/zSim'
+#home = '/nethome/acho44/zsim/1027_zSim'
 herd_path = '/nethome/acho44/zsim/herd-sonuma-zsim/build/herd'
 
 # parse cmd args
