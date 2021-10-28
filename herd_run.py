@@ -9,7 +9,8 @@ import argparse
 #this script assumes process 2 will have herd and its params in the base cfg file
 
 # this is your base zsim directory
-home = '/nethome/acho44/zsim/zSim'
+#home = '/nethome/acho44/zsim/zSim'
+home = '/nethome/acho44/zsim/1027_zSim'
 herd_path = '/nethome/acho44/zsim/herd-sonuma-zsim/build/herd'
 
 # parse cmd args
@@ -18,11 +19,12 @@ parser.add_argument('--out_dir', type=str, default='out_dir')
 parser.add_argument('--exec_file', type=str, default='build/opt/zsim')
 parser.add_argument('--base_cfg', type=str, default='herd_base.cfg')
 
-parser.add_argument('--num_server', type=str, default='2')
+parser.add_argument('--num_server', type=str, default='16')
 parser.add_argument('--phaseLength', type=str, default='10000')
-parser.add_argument('--packet_injection_rate', type=str, default='10')
-parser.add_argument('--packet_count', type=str, default='10000')
+parser.add_argument('--packet_injection_rate', type=str, default='40')
+parser.add_argument('--packet_count', type=str, default='20000')
 parser.add_argument('--update_fraction', type=str, default='100')
+parser.add_argument('--pp_policy', type=str, default='2')
 args = parser.parse_args()
 
 
@@ -56,7 +58,7 @@ phaseLength = args.phaseLength
 packet_injection_rate = args.packet_injection_rate
 packet_count = args.packet_count
 update_fraction = args.update_fraction
-
+pp_policy = args.pp_policy
 
 # configurable param input:
 ##num_server = sys.argv[4]
@@ -103,9 +105,13 @@ while line:
 	elif 'packet_count' in line:
 		tmp = line.split('=')[0]
 		f2.write(tmp+'= '+packet_count+';\n')
-	elif 'packet_count' in line:
+	elif 'update_fraction' in line:
 		tmp = line.split('=')[0]
-		f2.write(tmp+'= '+packet_count+';\n')
+		f2.write(tmp+'= '+update_fraction+';\n')
+	elif 'pp_policy' in line:
+		tmp = line.split('=')[0]
+		f2.write(tmp+'= '+pp_policy+';\n')
+
         elif '--qps-to-create' in line:
 		tmp = line.split(' ')[0]
 		f2.write(tmp+' '+num_server+' \\\n')
@@ -123,7 +129,7 @@ f2.close()
 # launch the run, redirectung stdin and stderr to log files 
 #os.system('./'+zsim_exec+' conf.cfg 1> res.txt 2>app.txt')
 #os.system('./'+zsim_exec+' conf.cfg 2> err.txt')
-#os.system('./zsim conf.cfg 2> err.txt')
-os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
+os.system('./zsim conf.cfg 2> err.txt')
+#os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 
 os.system('cd ..')

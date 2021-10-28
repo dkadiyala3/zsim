@@ -159,6 +159,10 @@ struct nic_element {
 	//z_cacheline lbuf[RECV_BUF_POOL_SIZE];
 	z_cacheline *lbuf;
 	recv_buf_dir_t rb_dir[RECV_BUF_POOL_SIZE];
+	uint32_t rb_iterator;
+	uint64_t cq_check_spin_count;
+	uint64_t cq_check_inner_loop_count;
+	uint64_t cq_check_outer_loop_count;
 	PAD();
 
 	cq_wr_event* cq_wr_event_q;
@@ -168,6 +172,16 @@ struct nic_element {
 	lock_t ceq_lock;
 	lock_t rb_lock;
 	PAD();
+
+	//uint64_t* service_times;
+	uint32_t service_times[65000]; //as of now, I can't run more than 60k packets :(
+	uint64_t st_size;
+	//uint64_t st_capa;
+	uint32_t cur_service_start_time;
+	bool service_in_progress;
+	PAD();
+
+
 
 };
 
@@ -215,6 +229,8 @@ struct glob_nic_elements {
 
 	uint32_t ceq_delay;
 	uint32_t nw_roundtrip_delay;
+
+	uint32_t pp_policy;
 
 	std::chrono::system_clock::time_point sim_start_time;
 	std::chrono::system_clock::time_point sim_end_time;
