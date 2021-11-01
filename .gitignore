@@ -17,6 +17,8 @@ tests/wqcq_test2
 tests/buffer_test_2
 tests/qp_test
 tests/qp_test_thread_ver
+tests/nic_proxy_app
+tests/nic_egress_proxy_app
 tests/*test
 map_latency.txt
 latency_hist.txt
