@@ -9,9 +9,9 @@ import argparse
 #this script assumes process 2 will have herd and its params in the base cfg file
 
 # this is your base zsim directory
-home = '/nethome/acho44/zsim/zSim'
+home = '/nethome/mvemmou3/zSim'
 #home = '/nethome/acho44/zsim/1027_zSim'
-herd_path = '/nethome/acho44/zsim/herd-sonuma-zsim/build/herd'
+herd_path = '/nethome/mvemmou3/herd-sonuma-zsim/build/herd'
 
 # parse cmd args
 parser = argparse.ArgumentParser()
@@ -25,6 +25,8 @@ parser.add_argument('--packet_injection_rate', type=str, default='40')
 parser.add_argument('--packet_count', type=str, default='20000')
 parser.add_argument('--update_fraction', type=str, default='100')
 parser.add_argument('--pp_policy', type=str, default='2')
+parser.add_argument('--ingress', type=str, default='ideal')
+parser.add_argument('--egress', type=str, default='ideal')
 args = parser.parse_args()
 
 
@@ -59,13 +61,8 @@ packet_injection_rate = args.packet_injection_rate
 packet_count = args.packet_count
 update_fraction = args.update_fraction
 pp_policy = args.pp_policy
-
-# configurable param input:
-##num_server = sys.argv[4]
-##phaseLength = sys.argv[5]
-##packet_injection_rate = sys.argv[6]
-##packet_count = sys.argv[7]
-##update_fraction = sys.argv[8]
+ingr = args.ingress
+egr = args.egress
 
 
 # create params.txt in outdir to record input params to this run/dir
@@ -75,17 +72,6 @@ fpar.write('phaseLength ='+phaseLength+'\n')
 fpar.write('packet_injection_rate ='+packet_injection_rate+'\n')
 fpar.write('packet_count ='+packet_count+'\n')
 fpar.close()
-
-# this script assumes process 2 will have herd and its params in the base cfg file,
-#  so comment out this part
-# 5th input: the process command to run and all its inputs
-#cmd = sys.argv[5]
-#cmd_args = len(sys.argv) - 6
-#tmp = 0
-#while cmd_args>0:
-#	cmd = cmd+" "+sys.argv[6+tmp]
-#	tmp+=1
-#	cmd_args-=1
 
 
 # create the new config file
@@ -111,11 +97,16 @@ while line:
 	elif 'pp_policy' in line:
 		tmp = line.split('=')[0]
 		f2.write(tmp+'= '+pp_policy+';\n')
-
-        elif '--qps-to-create' in line:
+	elif 'ingress' in line:
+		tmp = line.split('=')[0]
+		f2.write(tmp+'= "'+ingr+'";\n')
+	elif 'egress =' in line:
+		tmp = line.split('=')[0]
+		f2.write(tmp+'= "'+egr+'";\n')
+	elif '--qps-to-create' in line:
 		tmp = line.split(' ')[0]
 		f2.write(tmp+' '+num_server+' \\\n')
-        elif '--num-threads' in line:
+	elif '--num-threads' in line:
 		tmp = line.split(' ')[0]
 		f2.write(tmp+' '+num_server+' \\\n')
 
@@ -127,9 +118,9 @@ f1.close()
 f2.close()
 
 # launch the run, redirectung stdin and stderr to log files 
-#os.system('./'+zsim_exec+' conf.cfg 1> res.txt 2>app.txt')
+os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 #os.system('./'+zsim_exec+' conf.cfg 2> err.txt')
-os.system('./zsim conf.cfg 2> err.txt')
+#os.system('./zsim conf.cfg')
 #os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 
 os.system('cd ..')

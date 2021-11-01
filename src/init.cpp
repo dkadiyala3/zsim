@@ -74,7 +74,6 @@
 #include "virt/port_virtualizer.h"
 #include "weave_md1_mem.h" //validation, could be taken out...
 #include "zsim.h"
-
 extern void EndOfPhaseActions(); //in zsim.cpp
 
 /* zsim should be initialized in a deterministic and logical order, to avoid re-reading config vars
@@ -954,7 +953,10 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     ((load_generator*)lgp)->ptc_head = NULL;
     //((load_generator*)lgp)->tc_map = new std::map<uint64_t, uint64_t>();
     auto tmp_tcmap = std::shared_ptr<map<uint64_t, uint64_t>>(new ::map<uint64_t, uint64_t>());
+    auto tmp_tcmap1 = std::shared_ptr<map<uint64_t, uint64_t>>(new ::map<uint64_t, uint64_t>());
+    //auto tmp_tcmap = std::shared_ptr<map<uint64_t, std::pair<uint64_t,uint64_t>>>(new ::map<uint64_t, std::pair<uint64_t,uint64_t>>);
     ((load_generator*)lgp)->tc_map = tmp_tcmap;
+    ((load_generator*)lgp)->tc_map_core = tmp_tcmap1;
     futex_init(&(((load_generator*)lgp)->ptc_lock));
     gm_set_lg_ptr(lgp);
 
@@ -965,7 +967,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     nicInfo->done_packet_q_head = NULL;
     nicInfo->done_packet_q_tail = NULL;
     //nicInfo->RPCGen = new RPCGenerator(100, 10);
-    for (uint64_t i = 0; i < MAX_THREADS; i++) {
+    for (uint64_t i = 0; i < MAX_NUM_CORES; i++) {
         nicInfo->nic_elem[i].wq = gm_calloc<rmc_wq_t>();
         nicInfo->nic_elem[i].cq = gm_calloc<rmc_cq_t>();
         futex_init(&nicInfo->nic_elem[i].rb_lock);
