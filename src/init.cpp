@@ -827,7 +827,8 @@ static void InitSystem(Config& config) {
     nicInfo->record_nic_access = record_nic_access;
 
     //uint32_t num_cores_serving_nw = config.get<uint32_t>("sim.num_cores_serving_nw", (zinfo->numCores - 1));
-    uint32_t num_cores_serving_nw = config.get<uint32_t>("sim.num_cores_serving_nw", (zinfo->numCores - 2));
+    uint32_t num_cores_serving_nw = config.get<uint32_t>("sim.num_cores_serving_nw", (zinfo->numCores - 3));
+	info("num server cores: %d\n", num_cores_serving_nw);
     nicInfo->expected_core_count = num_cores_serving_nw;
     nicInfo->registered_core_count = 0;
     nicInfo->nic_init_done = false;
@@ -854,6 +855,7 @@ static void InitSystem(Config& config) {
     uint32_t target_pacekt_count = config.get<uint32_t>("sim.packet_count", 10000);
     lgp->target_packet_count = (uint64_t) target_pacekt_count;
     lgp->last_core = 0;
+	lgp->sum_interval=0;
     
 
     info("Initialized system");

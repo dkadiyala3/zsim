@@ -9,9 +9,9 @@ import argparse
 #this script assumes process 2 will have herd and its params in the base cfg file
 
 # this is your base zsim directory
-home = '/nethome/mvemmou3/zSim'
+home = '/nethome/acho44/zsim/zSim'
 #home = '/nethome/acho44/zsim/1027_zSim'
-herd_path = '/nethome/mvemmou3/herd-sonuma-zsim/build/herd'
+herd_path = '/nethome/acho44/zsim/herd-sonuma-zsim/build/herd'
 
 # parse cmd args
 parser = argparse.ArgumentParser()
@@ -118,9 +118,9 @@ f1.close()
 f2.close()
 
 # launch the run, redirectung stdin and stderr to log files 
-os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
+#os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 #os.system('./'+zsim_exec+' conf.cfg 2> err.txt')
-#os.system('./zsim conf.cfg')
+os.system('./zsim conf.cfg')
 #os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 
 os.system('cd ..')

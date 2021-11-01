@@ -677,6 +677,12 @@ int aggr=0;
     }
 
     info("%d",aggr);
+
+	
+	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
+	uint64_t average_interval = (lg_p->sum_interval) / (nicInfo->latencies_size);
+	std::cout<<"average interval: "<<average_interval<<std::endl;
+
 //	for (uint64_t iii = 0; iii < nicInfo->latencies_size; iii++) {
 //        map_latency_file << nicInfo->latencies[iii] << std::endl;
 

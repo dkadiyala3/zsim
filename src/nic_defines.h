@@ -256,6 +256,9 @@ typedef struct p_time_card {
 struct load_generator {
 	int next_cycle;
 	int interval;
+	//dbg
+	uint64_t sum_interval;
+
 	int message; //may replace this to appropriate type
 	bool all_packets_sent;
 	uint64_t target_packet_count;

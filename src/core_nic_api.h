@@ -49,7 +49,7 @@ cq_wr_event* deq_cq_wr_event(glob_nic_elements* nicInfo, uint64_t core_id)
 //int add_time_card(p_time_card* ptc, load_generator* lg_p) {
 int tc_map_insert(uint64_t in_ptag, uint64_t issue_cycle, uint64_t core_id) {
 
-	uint64_t ptag = in_ptag;
+	uint16_t ptag = (uint16_t) in_ptag;
 	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
 	futex_lock(&lg_p->ptc_lock);
 	//info("ptc insert to map");
@@ -178,10 +178,25 @@ int update_loadgen(void* lg_p) {
 * update_loadgen- updates cycle and tag for load gen
 *					packet creation is done in RPCGEN::generatePackedRPC
 */
-		
+	
+	//bool poisson_rate = true;
+	bool poisson_rate = false;
+
 	// calculate based on injection rate. interval = phaseLen / injection rate
 	uint64_t interval = ((load_generator*)lg_p)->interval;
+
+	if(poisson_rate){
+		uint32_t lambda = interval;
+		double U = drand48();
+		interval = (uint64_t) floor(-log(U) * lambda) + 1;
+	}
 	
+	//dbg
+	//info("lg_p interval: %lu", interval);
+	((load_generator*)lg_p)->sum_interval = ((load_generator*)lg_p)->sum_interval + interval;
+
+
+
 	((load_generator*)lg_p)->next_cycle = ((load_generator*)lg_p)->next_cycle + interval; 
 
 	((load_generator*)lg_p)->ptag = ((load_generator*)lg_p)->ptag + 1;
@@ -755,7 +770,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 		uint64_t p_latency = end_cycle - start_cycle;
 		insert_latency_stat(p_latency);
 
-		//std::cout << "Packet Tag: " << ptag << ", start_cycle: " << start_cycle << ", end_cycle: " << end_cycle << ", p_latency: " << p_latency << std::endl;
+		std::cout << "Packet Tag: " << ptag << ", start_cycle: " << start_cycle << ", end_cycle: " << end_cycle << ", p_latency: " << p_latency << std::endl;
 
 
 	}
