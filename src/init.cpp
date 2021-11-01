@@ -855,6 +855,7 @@ static void InitSystem(Config& config) {
     uint32_t target_pacekt_count = config.get<uint32_t>("sim.packet_count", 10000);
     lgp->target_packet_count = (uint64_t) target_pacekt_count;
     lgp->last_core = 0;
+	lgp->sum_interval=0;
     
 
     info("Initialized system");

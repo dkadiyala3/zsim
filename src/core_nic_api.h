@@ -172,10 +172,25 @@ int update_loadgen(void* lg_p) {
 * update_loadgen- updates cycle and tag for load gen
 *					packet creation is done in RPCGEN::generatePackedRPC
 */
-		
+	
+	//bool poisson_rate = true;
+	bool poisson_rate = false;
+
 	// calculate based on injection rate. interval = phaseLen / injection rate
 	uint64_t interval = ((load_generator*)lg_p)->interval;
+
+	if(poisson_rate){
+		uint32_t lambda = interval;
+		double U = drand48();
+		interval = (uint64_t) floor(-log(U) * lambda) + 1;
+	}
 	
+	//dbg
+	info("lg_p interval: %lu", interval);
+	((load_generator*)lg_p)->sum_interval = ((load_generator*)lg_p)->sum_interval + interval;
+
+
+
 	((load_generator*)lg_p)->next_cycle = ((load_generator*)lg_p)->next_cycle + interval; 
 
 	((load_generator*)lg_p)->ptag = ((load_generator*)lg_p)->ptag + 1;
