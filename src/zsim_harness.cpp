@@ -663,11 +663,15 @@ int aggr=0;
             int temp1=0;
             for (int j=0; j<nicInfo->nic_elem[i].ts_nic_idx; j++) {
                 if(j%2==0){
+                    if (j >= 2) {//add phases
+                        f<< nicInfo->nic_elem[i].phase_queue[(j - 2) / 2] << " ";
+                    }
                     f << "\nrequest " << temp1 << ": ";
                     temp1++;
                 }
                 f << nicInfo->nic_elem[i].ts_nic_queue[j] << " ";
             }
+            f << nicInfo->nic_elem[i].phase_queue[((nicInfo->nic_elem[i].ts_nic_idx) - 2) / 2] << " ";
             f.close();
 
             //assert(temp == temp1);
@@ -677,6 +681,12 @@ int aggr=0;
     }
 
     info("%d",aggr);
+
+	
+	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
+	uint64_t average_interval = (lg_p->sum_interval) / (nicInfo->latencies_size);
+	std::cout<<"average interval: "<<average_interval<<std::endl;
+
 //	for (uint64_t iii = 0; iii < nicInfo->latencies_size; iii++) {
 //        map_latency_file << nicInfo->latencies[iii] << std::endl;
 
