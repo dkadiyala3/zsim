@@ -61,6 +61,7 @@ int tc_map_insert(uint64_t in_ptag, uint64_t issue_cycle, uint64_t core_id) {
 	//assert(pair.second>1);
 	lg_p->tc_map->insert(std::make_pair(ptag, issue_cycle));
 	lg_p->tc_map_core->insert(std::pair<uint64_t,uint64_t>(ptag, core_id));
+	lg_p->tc_map_phase->insert(std::make_pair(ptag, zinfo->numPhases));
 	assert((*(lg_p->tc_map_core))[ptag] > 1);
 	//info("ptc insert to map successful, map size : %d", lg_p->tc_map->size());
 	futex_unlock(&lg_p->ptc_lock);
@@ -173,12 +174,13 @@ int core_ceq_routine(uint64_t cur_cycle, glob_nic_elements * nicInfo, uint64_t c
 
 //functions for interfacing load_generator
 
-int update_loadgen(void* lg_p) {
+int update_loadgen(void* in_lg_p, uint64_t cur_cycle) {
 /*
 * update_loadgen- updates cycle and tag for load gen
 *					packet creation is done in RPCGEN::generatePackedRPC
 */
-	
+
+	load_generator * lg_p = ((load_generator*)in_lg_p);
 	//bool poisson_rate = true;
 	bool poisson_rate = false;
 
@@ -193,7 +195,17 @@ int update_loadgen(void* lg_p) {
 	
 	//dbg
 	//info("lg_p interval: %lu", interval);
-	((load_generator*)lg_p)->sum_interval = ((load_generator*)lg_p)->sum_interval + interval;
+	
+	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+	if(nicInfo->send_in_loop){
+		//info("send_in_loop");
+		if(!(lg_p->prev_cycle==0)){
+			lg_p->sum_interval = lg_p->sum_interval + (cur_cycle-(lg_p->prev_cycle));
+		}
+	}
+	else{
+		((load_generator*)lg_p)->sum_interval = ((load_generator*)lg_p)->sum_interval + interval;
+	}
 
 
 
@@ -208,10 +220,12 @@ int update_loadgen(void* lg_p) {
 		((load_generator*)lg_p)->all_packets_sent = true;
 	}
 	*/
+
+	((load_generator*)lg_p)->prev_cycle = cur_cycle;
 	return 0;
 }
 
-uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t core_id) { 
+uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t core_id, bool wrap_around=false) { 
 /*
 * allocate_recv_buf - finds free recv buffer from buffer pool and returns head index
 *				returns the index of allocated recv buffer, not the address!
@@ -228,7 +242,12 @@ uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t c
 			{
 				if (i >= RECV_BUF_POOL_SIZE) {
 					NICELEM.rb_iterator = 0; //reset iteartor
-					return RECV_BUF_POOL_SIZE + 1;
+					if (!wrap_around) {
+						return allocate_recv_buf(blen, nicInfo, core_id, true);
+					}
+					else {
+						return RECV_BUF_POOL_SIZE + 1;
+					}
 				}
 				if (NICELEM.rb_dir[i].in_use == true)
 				{
@@ -275,6 +294,10 @@ uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t c
 	}
 
 	NICELEM.rb_iterator = 0; //reset iteartor
+	if (!wrap_around) {
+		return allocate_recv_buf(blen, nicInfo, core_id, true);
+	}
+
 	return RECV_BUF_POOL_SIZE + 1; // indicate that we didn't find a fit
 
 }
@@ -401,7 +424,7 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 
 	futex_unlock(&nicInfo->nic_elem[core_id].rb_lock);
 	if (rb_head > RECV_BUF_POOL_SIZE) {
-		//info("core %d out of recv buffer, cycle %lu", core_id, cur_cycle);
+		info("core %d out of recv buffer, cycle %lu", core_id, cur_cycle);
 		//info("((zinfo->numCores) - 1)=%d", ((zinfo->numCores) - 1));
 		return -1;
 	}
@@ -409,8 +432,7 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 	uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[core_id].recv_buf[rb_head]));
 	// write message to recv buffer via load generator/RPCGen
 	int size = ((load_generator*) lg_p)->RPCGen->generatePackedRPC((char*)(&(nicInfo->nic_elem[core_id].recv_buf[rb_head].line_seg[0])));
-	update_loadgen(lg_p);
-
+	update_loadgen(lg_p, cur_cycle);
 
 	//acho: I need to think through timing and clock cycle assignment/adjustment 
 
@@ -587,9 +609,10 @@ int free_recv_buf(uint32_t head, uint32_t core_id) {
 	assert(NICELEM.rb_dir[head].is_head);
 	assert(NICELEM.rb_dir[head].in_use);
 	//dbg print
-	//info("free_recv_buf - core_id = %d, head = %d", core_id, head);
 
 	uint32_t blen = NICELEM.rb_dir[head].len;
+
+	//info("free_recv_buf - core_id = %d, head = %d, block_len = %d", core_id, head, blen);
 
 	for (uint32_t i = head; i < head + blen; i++) {
 		NICELEM.rb_dir[i].in_use = false;
@@ -674,6 +697,7 @@ int enq_dpq(uint64_t lbuf_addr, uint64_t end_time, uint64_t ptag, uint64_t lengt
 	dpq_entry->end_cycle = end_time;
 	dpq_entry->lbuf_addr = lbuf_addr;
 	dpq_entry->len = length;
+	dpq_entry->ending_phase = zinfo->numPhases;
 	dpq_entry->tag = ptag;
 	dpq_entry->next = NULL;
 	dpq_entry->prev = NULL;
@@ -748,19 +772,26 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 		
 		//////// get packet latency info from tag-starttime map //////
 		uint64_t ptag = dp->tag;
+		uint32_t ending_phase = dp->ending_phase;
 		
 		futex_lock(&lg_p->ptc_lock);
 		//info("reading ptc from map and removing");
 		uint64_t start_cycle = (*(lg_p->tc_map))[ptag];
 		//assert((*(lg_p->tc_map_core))[ptag] > 1);
 		uint64_t core_id = (*(lg_p->tc_map_core))[ptag];
+		uint32_t start_phase = (*(lg_p->tc_map_phase))[ptag];
+
 		lg_p->tc_map->erase(ptag);
 		lg_p->tc_map_core->erase(ptag);
+		lg_p->tc_map_phase->erase(ptag);
 		//assert(core_id > 1);
 		nicInfo->dpq_size--;
 
 		futex_unlock(&lg_p->ptc_lock);
 
+		uint32_t span_phase = ending_phase - start_phase + 1;
+
+		nicInfo->nic_elem[core_id].phase_queue[(nicInfo->nic_elem[core_id].ts_nic_idx)/2] = span_phase;
 		nicInfo->nic_elem[core_id].ts_nic_queue[nicInfo->nic_elem[core_id].ts_nic_idx++] = start_cycle;
 		nicInfo->nic_elem[core_id].ts_nic_queue[nicInfo->nic_elem[core_id].ts_nic_idx++] = end_cycle;
 
@@ -770,7 +801,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 		uint64_t p_latency = end_cycle - start_cycle;
 		insert_latency_stat(p_latency);
 
-		std::cout << "Packet Tag: " << ptag << ", start_cycle: " << start_cycle << ", end_cycle: " << end_cycle << ", p_latency: " << p_latency << std::endl;
+		std::cout << "Packet Tag: " << ptag << ", core "<<core_id << ", start_cycle: " << start_cycle << ", end_cycle: " << end_cycle << ", p_latency: " << p_latency << std::endl;
 
 
 	}
@@ -790,6 +821,13 @@ void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elemen
 
 	if (cur_wq_entry.op == RMC_SEND)
 	{
+		if(nicInfo->send_in_loop){
+			assert(nicInfo->nic_elem[core_id].packet_pending==true);
+			futex_lock(&nicInfo->nic_elem[core_id].packet_pending_lock);
+			nicInfo->nic_elem[core_id].packet_pending=false;
+			futex_unlock(&nicInfo->nic_elem[core_id].packet_pending_lock);
+		}
+
 		//TODO - define this somewhere else? decide how to handle nw_roundtrip_delay
 		uint64_t nw_roundtrip_delay = nicInfo->nw_roundtrip_delay;
 

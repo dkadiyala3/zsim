@@ -969,23 +969,44 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                 nicInfo->sim_start_time = std::chrono::system_clock::now();
                 info("starting sim time count");
             }
+			if(nicInfo->send_in_loop){
+                //info("if send_in_loop: ooo_core.cpp line 973");
+            	uint64_t injection_cycle = core->curCycle;
+				for(int ii=3; ii<(nicInfo->registered_core_count+3); ii++){
+					if(!(nicInfo->nic_elem[ii].packet_pending)){
+                        futex_lock(&nicInfo->nic_elem[ii].packet_pending_lock);
+						nicInfo->nic_elem[ii].packet_pending = true;
+                        futex_unlock(&nicInfo->nic_elem[ii].packet_pending_lock);
+					int inj_attempt;
+                    if (core->ingr_type < 2) {
+                        inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, ii, srcId, core, &(core->cRec), core->l1d, core->ingr_type);
+                    }
+                    else {
+                        inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, ii, srcId, core, &(core->cRec), l1d_caches[ii], core->ingr_type);
+                    }
+					
+					}
+				}
+			}
+			else{
 
-            uint64_t injection_cycle = core->curCycle;
-            uint32_t idle_core = find_idle_core(((load_generator*)lg_p)->last_core);
-            if(lg_p->next_cycle <= injection_cycle && idle_core > 1){
-                //uint32_t core_iterator = assign_core(core_iterator);
-                uint32_t core_iterator = assign_core(((load_generator*)lg_p)->last_core);
-                //info("core_iterator returned %d", core_iterator);
-                ((load_generator*)lg_p)->last_core = core_iterator;
-                //uint32_t srcId = getCid(tid);
-                int inj_attempt;
-                if (core->ingr_type < 2)
-                    inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), core->l1d, core->ingr_type);
-                else
-                    inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), l1d_caches[core_iterator], core->ingr_type);
+            	uint64_t injection_cycle = core->curCycle;
+            	uint32_t idle_core = find_idle_core(((load_generator*)lg_p)->last_core);
+            	if(lg_p->next_cycle <= injection_cycle && idle_core > 1){
+            	    //uint32_t core_iterator = assign_core(core_iterator);
+            	    uint32_t core_iterator = assign_core(((load_generator*)lg_p)->last_core);
+            	    //info("core_iterator returned %d", core_iterator);
+            	    ((load_generator*)lg_p)->last_core = core_iterator;
+            	    //uint32_t srcId = getCid(tid);
+            	    int inj_attempt;
+            	    if (core->ingr_type < 2)
+            	        inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), core->l1d, core->ingr_type);
+            	    else
+            	        inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), l1d_caches[core_iterator], core->ingr_type);
 
-                return inj_attempt;
-            }
+            	    return inj_attempt;
+            	}
+			}
         }    
     }
 
