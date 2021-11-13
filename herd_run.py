@@ -19,10 +19,12 @@ parser.add_argument('--out_dir', type=str, default='out_dir')
 parser.add_argument('--exec_file', type=str, default='build/opt/zsim')
 parser.add_argument('--base_cfg', type=str, default='herd_base.cfg')
 
+parser.add_argument('--send_in_loop', type=str, default='false')
 parser.add_argument('--num_server', type=str, default='16')
+parser.add_argument('--num_keys', type=str, default='1024')
 parser.add_argument('--phaseLength', type=str, default='10000')
 parser.add_argument('--packet_injection_rate', type=str, default='40')
-parser.add_argument('--packet_count', type=str, default='20000')
+parser.add_argument('--packet_count', type=str, default='1000000')
 parser.add_argument('--update_fraction', type=str, default='100')
 parser.add_argument('--pp_policy', type=str, default='2')
 parser.add_argument('--ingress', type=str, default='ideal')
@@ -63,7 +65,8 @@ update_fraction = args.update_fraction
 pp_policy = args.pp_policy
 ingr = args.ingress
 egr = args.egress
-
+send_in_loop = args.send_in_loop
+num_keys=args.num_keys
 
 # create params.txt in outdir to record input params to this run/dir
 fpar = open('params.txt', 'w')
@@ -109,8 +112,15 @@ while line:
 	elif '--num-threads' in line:
 		tmp = line.split(' ')[0]
 		f2.write(tmp+' '+num_server+' \\\n')
-
-
+        elif 'send_in_loop' in line:
+                tmp=line.split('=')[0]
+                f2.write(tmp+'= '+send_in_loop+';\n')
+        elif 'num_keys' in line:
+                tmp=line.split('=')[0]
+                f2.write(tmp+'= '+num_keys+';\n')
+        elif '--num-keys' in line:
+                tmp=line.split(' ')[0]
+                f2.write(tmp+' '+num_keys+' \\\n')
 	else:
 		f2.write(line)
 	line = f1.readline()
@@ -120,7 +130,7 @@ f2.close()
 # launch the run, redirectung stdin and stderr to log files 
 #os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 #os.system('./'+zsim_exec+' conf.cfg 2> err.txt')
-os.system('./zsim conf.cfg')
-#os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
-
+#os.system('./zsim conf.cfg')
+os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
+os.system('../process_timestamps.py')
 os.system('cd ..')

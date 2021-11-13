@@ -81,7 +81,7 @@ int put_cq_entry(cq_entry_t ncq_entry, glob_nic_elements* nicInfo, uint64_t core
 	//separate out function that deals with the head/tail and SR
 	rmc_cq_t* cq = nicInfo->nic_elem[core_id].cq;
 	uint64_t cq_head = nicInfo->nic_elem[core_id].cq_head;
-	if (cq->SR == cq->q[cq_head].SR) {
+	if ((cq->tail == cq_head) && (cq->SR != nicInfo->nic_elem[core_id].ncq_SR)) {
 		info("FAILED cq->SR == cq->q[cq_head].SR check");
 		info("cq_head=%lu",cq_head);
 		return -1;
@@ -148,8 +148,8 @@ int core_ceq_routine(uint64_t cur_cycle, glob_nic_elements * nicInfo, uint64_t c
 	rmc_cq_t* cq = nicInfo->nic_elem[core_id].cq;
 	uint64_t cq_head = nicInfo->nic_elem[core_id].cq_head;
 
-	if (cq->SR == cq->q[cq_head].SR) {
-		//info("cq for core %lu is full", core_id);
+	if( (cq->tail==cq_head) && (cq->SR!=nicInfo->nic_elem[core_id].ncq_SR) ){
+		//info("cq for core %lu is full, curcycle: %lu", core_id, cur_cycle);
 		return -1;
 	}
 
@@ -213,9 +213,9 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle) {
 
 	((load_generator*)lg_p)->ptag = ((load_generator*)lg_p)->ptag + 1;
 
-	/*
 	((load_generator*)lg_p)->sent_packets = ((load_generator*)lg_p)->sent_packets + 1;
-	
+
+	/*
 	if (((load_generator*)lg_p)->sent_packets == ((load_generator*)lg_p)->target_packet_count) {
 		((load_generator*)lg_p)->all_packets_sent = true;
 	}

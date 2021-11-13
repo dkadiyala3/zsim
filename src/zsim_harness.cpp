@@ -475,6 +475,7 @@ int main(int argc, char *argv[]) {
     std::chrono::duration<double> elapsed_seconds = (nicInfo->sim_end_time) - (nicInfo->sim_start_time);
     std::cout << "sim elapsed time: " << elapsed_seconds.count() << "s" << std::endl;
 
+	/*
     /// latency stat output
     info("writing to map_latency_file");
     std::ofstream map_latency_file("map_latency.txt");
@@ -551,7 +552,7 @@ int main(int argc, char *argv[]) {
     latency_hist_file.close();
 
 
-/*
+
 	info("start writing to service time file");
     std::ofstream service_time_file("service_times.txt");
     std::ofstream st_stat_file("service_times_stats.txt");
@@ -683,16 +684,21 @@ int aggr=0;
     info("%d",aggr);
 
 	
+    std::ofstream latency_hist_file("latency_hist.txt");
+
 	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
 	uint64_t average_interval = (lg_p->sum_interval) / (nicInfo->latencies_size);
 	std::cout<<"average interval: "<<average_interval<<std::endl;
+
+	latency_hist_file <<"average interval: "<<average_interval<<std::endl;
+	latency_hist_file.close();
 
 //	for (uint64_t iii = 0; iii < nicInfo->latencies_size; iii++) {
 //        map_latency_file << nicInfo->latencies[iii] << std::endl;
 
 
-    gm_free(hist_counters);
-    gm_free(sorted_latencies);
+    //gm_free(hist_counters);
+    //gm_free(sorted_latencies);
     uint32_t exitCode = 0;
     if (termStatus == OK) {
         info("All children done, exiting");

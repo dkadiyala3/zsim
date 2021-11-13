@@ -357,7 +357,13 @@ inline void OOOCore::bbl(Address bblAddr, BblInfo* bblInfo) {
                     dispatchCycle = MAX(lastStoreAddrCommitCycle+1, dispatchCycle);
 
                     Address addr = storeAddrs[storeIdx++];
-                    uint64_t reqSatisfiedCycle = l1d->store(addr, dispatchCycle) + L1D_LAT;
+                    uint64_t reqSatisfiedCycle;
+                    if (ingr_type == 42){ //ideal ingress, app core should always hit in l1 for nic-relate data
+                            reqSatisfiedCycle = l1d->store(addr, dispatchCycle, ingr_type) + L1D_LAT;
+                    }
+                    else{
+                        reqSatisfiedCycle = l1d->store(addr, dispatchCycle) + L1D_LAT;
+                    }
                     cRec.record(curCycle, dispatchCycle, reqSatisfiedCycle);
 
                     // Fill the forwarding table
@@ -603,9 +609,9 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
             //while (core->curCycle > ((((OOOCore*)(nicInfo->nicCore_ingress))->getCycles()) + 50) ) { 
                 // +50this could be a performance optmiziation, not sure how significant correctness hazard is
                 //info("thisCore curCycle = %lu, nicCore curcycle = %lu", core->curCycle, ((OOOCore*)(nicInfo->nicCore_ingress))->getCycles_forSynch());
-                usleep(10); // short delay seems to work sufficient
+                usleep(1); // short delay seems to work sufficient
                 safety_counter++;
-                if (safety_counter > 2) { // >2 seems to work in current env. May need to be adjusted when running on different machine
+                if (safety_counter > 10) { // >2 seems to work in current env. May need to be adjusted when running on different machine
                     break;
                 }
             }
@@ -771,6 +777,11 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
     case 0xD: //send all client_done boolean to the server app to monitor for termination condition
         *static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(lg_p->all_packets_sent));
 		info("after handling monitor_client_done");
+		lg_p->server_ready_count++;
+		if(lg_p->server_ready_count==nicInfo->expected_core_count){
+			lg_p->inject_start_phase = (zinfo->numPhases + 2);
+			lg_p->ready_to_inject=0x1234;
+		}
         break;
 
 	case 0xE:
@@ -834,7 +845,7 @@ int aggr = 0;
 
 uint32_t assign_core(uint32_t in_core_iterator=0) {
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
-    uint64_t min_ceq_size = ~0;//RECV_BUF_POOL_SIZE; // assign some very large number
+    uint64_t min_q_size = ~0;//RECV_BUF_POOL_SIZE; // assign some very large number
     uint32_t ret_core_id = in_core_iterator;
     uint32_t core_iterator = in_core_iterator;
 
@@ -848,10 +859,16 @@ uint32_t assign_core(uint32_t in_core_iterator=0) {
 
     for (uint32_t i = 0; i < numCores; i++) {
         if (nicInfo->nic_elem[core_iterator].cq_valid == true) {
-            if (nicInfo->nic_elem[core_iterator].ceq_size < min_ceq_size) {
+            uint32_t cq_head = nicInfo->nic_elem[core_iterator].cq_head;
+            uint32_t cq_tail = nicInfo->nic_elem[core_iterator].cq->tail;
+            if (cq_head < cq_tail) {
+                cq_head += MAX_NUM_WQ;
+            }
+            uint32_t cq_size = cq_head - cq_tail;
+            if ((nicInfo->nic_elem[core_iterator].ceq_size + cq_size) < min_q_size) {
                 ret_core_id = core_iterator;
-                min_ceq_size = nicInfo->nic_elem[core_iterator].ceq_size;
-                if (min_ceq_size == 0) {
+                min_q_size = nicInfo->nic_elem[core_iterator].ceq_size + cq_size;
+                if (min_q_size == 0) {
                     //info("ret_core_id: %d", ret_core_id);
                     return ret_core_id;
                 }
@@ -865,7 +882,7 @@ uint32_t assign_core(uint32_t in_core_iterator=0) {
         }
 
     }
-    //info("ret_core_id: %d, min_ceq_size: %lu", ret_core_id, min_ceq_size);
+//    info("ret_core_id: %d, min_cq_size: %lu, min_ceq_size:%lu", ret_core_id, min_q_size-nicInfo->nic_elem[ret_core_id].ceq_size, nicInfo->nic_elem[ret_core_id].ceq_size);
     return ret_core_id;
 
 }
@@ -969,6 +986,9 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                 nicInfo->sim_start_time = std::chrono::system_clock::now();
                 info("starting sim time count");
             }
+			if(lg_p->sent_packets==0){
+                lg_p->next_cycle = core->curCycle;
+			}
 			if(nicInfo->send_in_loop){
                 //info("if send_in_loop: ooo_core.cpp line 973");
             	uint64_t injection_cycle = core->curCycle;
@@ -992,7 +1012,17 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
 
             	uint64_t injection_cycle = core->curCycle;
             	uint32_t idle_core = find_idle_core(((load_generator*)lg_p)->last_core);
-            	if(lg_p->next_cycle <= injection_cycle && idle_core > 1){
+				//dbg
+				if(idle_core < 2){
+					info("idle_core < 2, not injecting");
+				}
+
+            	if(lg_p->next_cycle <= injection_cycle && idle_core > 1 &&
+						(lg_p->ready_to_inject==0xabcd)){
+					uint64_t server3_curcycle = ((OOOCore*)(zinfo->cores[3]))->getCycles_forSynch();
+					if((core->curCycle < server3_curcycle)  && ((server3_curcycle - (core->curCycle))> 100) ){
+						info("nicIngress @ injection: clock skew is large: serverClock - nicClock = %lu", (server3_curcycle - (core->curCycle)));
+					}
             	    //uint32_t core_iterator = assign_core(core_iterator);
             	    uint32_t core_iterator = assign_core(((load_generator*)lg_p)->last_core);
             	    //info("core_iterator returned %d", core_iterator);
@@ -1006,6 +1036,11 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
 
             	    return inj_attempt;
             	}
+				else if(lg_p->ready_to_inject==0x1234){
+					if(lg_p->inject_start_phase <= zinfo->numPhases){
+						lg_p->ready_to_inject=0xabcd;
+					}
+				}
 			}
         }    
     }
