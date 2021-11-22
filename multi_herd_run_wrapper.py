@@ -21,14 +21,15 @@ parser.add_argument('--base_cfg', type=str, default='herd_base.cfg')
 
 parser.add_argument('--send_in_loop', type=str, default='false')
 parser.add_argument('--num_server', type=str, default='16')
-parser.add_argument('--num_keys', type=str, default='1024')
-parser.add_argument('--phaseLength', type=str, default='10000')
-parser.add_argument('--packet_injection_rate', type=str, default='100')
+parser.add_argument('--num_keys', type=str, default='8192')
+parser.add_argument('--phaseLength', type=str, default='1000')
+parser.add_argument('--packet_injection_rate', type=str, default='10')
 parser.add_argument('--packet_count', type=str, default='1000000')
 parser.add_argument('--update_fraction', type=str, default='100')
 parser.add_argument('--pp_policy', type=str, default='0')
 parser.add_argument('--ingress', type=str, default='ideal')
 parser.add_argument('--egress', type=str, default='ideal')
+parser.add_argument('--mem_controllers', type=str, default='6')
 args = parser.parse_args()
 
 batch_dir = args.batch_dir
@@ -47,6 +48,7 @@ ingress = args.ingress
 egress = args.egress
 send_in_loop = args.send_in_loop
 num_keys=args.num_keys
+mem_controllers=args.mem_controllers
 
 if os.path.isdir(batch_dir):
     print "batch_dir "+batch_dir+" already exists!\n"
@@ -56,14 +58,15 @@ os.system('rm -rf '+batch_dir)
 os.system('mkdir '+batch_dir)
 os.chdir(batch_dir)
 os.system('cp ../process_timestamps.py .')
+os.system('cp ../process_skew.py .')
 
 #injection_rates = ["290","295","300","305","310","315","320","325"]
 
 
 #for ir in injection_rates:
-for ir in range(100,381,5):
+for ir in range(5,32,1):
     out_dir_name = out_dir_prefix+str(ir)
-    os.system('../herd_run.py --out_dir '+out_dir_name+' --exec_file '+zsim_exec+' --base_cfg '+base_cfg+' --num_server '+num_server+' --phaseLength '+phaseLength+' --packet_injection_rate '+str(ir)+' --packet_count '+packet_count+' --update_fraction '+update_fraction+' --pp_policy '+pp_policy+ ' --send_in_loop '+send_in_loop+' --ingress '+ingress+' --egress '+egress+' --num_keys '+num_keys)
+    os.system('../herd_run.py --out_dir '+out_dir_name+' --exec_file '+zsim_exec+' --base_cfg '+base_cfg+' --num_server '+num_server+' --phaseLength '+phaseLength+' --packet_injection_rate '+str(ir)+' --packet_count '+packet_count+' --update_fraction '+update_fraction+' --pp_policy '+pp_policy+ ' --send_in_loop '+send_in_loop+' --ingress '+ingress+' --egress '+egress+' --num_keys '+num_keys+' --mem_controllers '+mem_controllers)
 
 
 os.chdir(home)
