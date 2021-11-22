@@ -189,7 +189,7 @@ class MESIBottomCC : public GlobAlloc {
 class MESITopCC : public GlobAlloc {
     private:
         struct Entry {
-            uint32_t numSharers;
+            int32_t numSharers;
             std::bitset<MAX_CACHE_CHILDREN> sharers;
             bool exclusive;
 
@@ -274,10 +274,14 @@ static inline bool CheckForMESIRace(AccessType& type, MESIState* state, MESIStat
             }
         } else if (type == GETX) { //...or it is a GETX
             //In this case, the line MUST have been in S and have been INValidated
-            assert(initialState == S);
+            if(initialState != S) {
+               info("initial state %ld *state %ld",initialState,*state);
+            }
+            assert(initialState == S);// || initialState == E || initialState == M);
             assert(*state == I);
             //Do nothing. This is still a valid GETX, only it is not an upgrade miss anymore
         } else { //no GETSs can race with INVs, if we are doing a GETS it's because the line was invalid to begin with!
+        info("initial state %ld *state %ld",initialState,*state);
             panic("Invalid true race happened (?)");
         }
     }
@@ -442,9 +446,14 @@ class MESITerminalCC : public CC {
         uint32_t numLines;
         g_string name;
 
+        lock_t terminalccLock;
+
     public:
         //Initialization
-        MESITerminalCC(uint32_t _numLines, const g_string& _name) : bcc(nullptr), numLines(_numLines), name(_name) {}
+        MESITerminalCC(uint32_t _numLines, const g_string& _name) : bcc(nullptr), numLines(_numLines), name(_name) {
+            futex_init(&terminalccLock);
+
+        }
 
         void setParents(uint32_t childId, const g_vector<MemObject*>& parents, Network* network) {
             bcc = new MESIBottomCC(numLines, childId, false /*inclusive*/);
@@ -475,6 +484,7 @@ class MESITerminalCC : public CC {
                 futex_unlock(req.childLock);
             }
 
+            futex_lock(&terminalccLock);
             bcc->lock();
 
             /* The situation is now stable, true race-wise. No one can touch the child state, because we hold
@@ -516,6 +526,7 @@ class MESITerminalCC : public CC {
                 futex_lock(req.childLock);
             }
             bcc->unlock();
+            futex_unlock(&terminalccLock);
         }
 
         //Inv methods

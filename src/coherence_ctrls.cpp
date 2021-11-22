@@ -142,7 +142,7 @@ uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessTyp
                 }
                 else {  // go to memory 
                     uint32_t parentId = getParentId(lineAddr);
-                    MemReq req = {lineAddr, GETX, selfId, state, cycle, &ccLock, *state, srcId, flags};  // we have reached the correct level for ingress, the following requests downwards should have the pktin flag set
+                    MemReq req = {lineAddr, GETX, selfId, state, cycle, &ccLock, *state, srcId, flags & ~MemReq::PKTOUT};  // we have reached the correct level for ingress, the following requests downwards should have the pktin flag set
                     uint32_t nextLevelLat = parents[parentId]->access(req) - cycle;
                     uint32_t netLat = parentRTTs[parentId];
                     profGETNextLevelLat.inc(nextLevelLat);
@@ -158,8 +158,9 @@ uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessTyp
                     else profGETXMissSM.inc();
 
                     if ((flags & MemReq::PKTIN) && (flags >> 16 == 0)) {    // this is an ingress packed that is directed to the LLC and it missed, so we don't go to memory
-                        info("ddio ingress missed in llc, don't go to mem");
+                        info("ddio ingress missed in llc, don't go to mem, state %s",MESIStateName(*state));
                         *state = M;
+                        respCycle++;
                     } else {
                         uint32_t parentId = getParentId(lineAddr);
                         MemReq req = {lineAddr, GETX, selfId, state, cycle, &ccLock, *state, srcId, flags & ~MemReq::PKTIN};  // we have reached the correct level for ingress, the following requests downwards should have the pktin flag set
@@ -328,6 +329,7 @@ uint64_t MESITopCC::processAccess(Address lineAddr, int32_t lineId, AccessType t
             assert(e->sharers[childId]);
             e->sharers[childId] = false;
             e->numSharers--;
+             assert(e->numSharers>=0);
             *childState = I;
             break;
         case GETS:
@@ -361,9 +363,11 @@ uint64_t MESITopCC::processAccess(Address lineAddr, int32_t lineId, AccessType t
         case GETX:
             assert((flags & MemReq::PKTOUT) || haveExclusive); //the current cache better have exclusive access to this line
             // if we write directly to the l2/llc, we want all children to be invalidated
-            if (!((flags & MemReq::PKTIN) && childId > MAX_CACHE_CHILDREN)) {
+            if (!(flags & MemReq::PKTIN || flags & MemReq::PKTOUT) /*&& childId > MAX_CACHE_CHILDREN*/) {
                 // If child is in sharers list (this is an upgrade miss), take it out
                 if (e->sharers[childId]) {
+                    //assert(e->isExclusive());
+                    //assert(e->numSharers>0);
                     assert_msg(!e->isExclusive(), "Spurious GETX, childId=%d numSharers=%d isExcl=%d excl=%d", childId, e->numSharers, e->isExclusive(), e->exclusive);
                     e->sharers[childId] = false;
                     e->numSharers--;
@@ -390,12 +394,12 @@ uint64_t MESITopCC::processAccess(Address lineAddr, int32_t lineId, AccessType t
                 // Invalidate all other copies
             respCycle = sendInvalidates(lineAddr, lineId, INV, inducedWriteback, cycle, srcId);
             
-            if (flags & MemReq::PKTOUT)
+            if (flags & MemReq::PKTOUT || flags & MemReq::PKTIN)
                 e->exclusive = false;       // this is an egress access that invalidates the LLC too
             else
                 e->exclusive = true;
 
-            if (!((flags & MemReq::PKTIN) && childId > MAX_CACHE_CHILDREN)) {
+            if (!(flags & MemReq::PKTIN || flags & MemReq::PKTOUT) /*&& childId > MAX_CACHE_CHILDREN*/) {
                 // Set current sharer, mark exclusive
                 e->sharers[childId] = true;
                 e->numSharers++;
