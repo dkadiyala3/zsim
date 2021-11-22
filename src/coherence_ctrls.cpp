@@ -142,7 +142,7 @@ uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessTyp
                 }
                 else {  // go to memory 
                     uint32_t parentId = getParentId(lineAddr);
-                    MemReq req = {lineAddr, GETX, selfId, state, cycle, &ccLock, *state, srcId, flags & ~MemReq::PKTOUT};  // we have reached the correct level for ingress, the following requests downwards should have the pktin flag set
+                    MemReq req = {lineAddr, GETX, selfId, state, cycle, &ccLock, *state, srcId, flags};  // we have reached the correct level for ingress, the following requests downwards should have the pktin flag set
                     uint32_t nextLevelLat = parents[parentId]->access(req) - cycle;
                     uint32_t netLat = parentRTTs[parentId];
                     profGETNextLevelLat.inc(nextLevelLat);
