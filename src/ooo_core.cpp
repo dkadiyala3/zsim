@@ -563,8 +563,8 @@ void OOOCore::cSimStart() {
     //if(core_id == 0 && start_cnt_phases)
     //    info("CSimStart called");
     //assert(cycle_adj_idx<100000);
-    //if(start_cnt_phases)
-    //    cycle_adj_queue[cycle_adj_idx++] = curCycle;
+    if(start_cnt_phases)
+        cycle_adj_queue[cycle_adj_idx++] = curCycle;
     uint64_t targetCycle = cRec.cSimStart(curCycle);
     assert(targetCycle >= curCycle);
     if (targetCycle > curCycle) advance(targetCycle);
@@ -578,8 +578,8 @@ void OOOCore::cSimEnd() {
     assert(targetCycle >= curCycle);
     if (targetCycle > curCycle) advance(targetCycle);
     //assert(cycle_adj_idx<100000);
-    //if(start_cnt_phases)
-    //    cycle_adj_queue[cycle_adj_idx++] = curCycle;
+    if(start_cnt_phases)
+        cycle_adj_queue[cycle_adj_idx++] = curCycle;
     if(core_id == 0 && nicInfo->nic_init_done && nicInfo->ready_for_inj==nicInfo->registered_core_count) {
         nicInfo->ready_for_inj = 0xabcd;
     }

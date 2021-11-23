@@ -9,9 +9,9 @@ import argparse
 #this script assumes process 2 will have herd and its params in the base cfg file
 
 # this is your base zsim directory
-home = '/nethome/mvemmou3/zSim'
+home = '/nethome/acho44/zsim/zSim'
 #home = '/nethome/acho44/zsim/1027_zSim'
-herd_path = '/nethome/mvemmou3/herd-sonuma-zsim/build/herd'
+herd_path = '/nethome/acho44/zsim/herd-sonuma-zsim/build/herd'
 
 # parse cmd args
 parser = argparse.ArgumentParser()
@@ -21,14 +21,15 @@ parser.add_argument('--base_cfg', type=str, default='herd_base.cfg')
 
 parser.add_argument('--send_in_loop', type=str, default='false')
 parser.add_argument('--num_server', type=str, default='16')
-parser.add_argument('--num_keys', type=str, default='1024')
-parser.add_argument('--phaseLength', type=str, default='10000')
-parser.add_argument('--packet_injection_rate', type=str, default='40')
+parser.add_argument('--num_keys', type=str, default='8192')
+parser.add_argument('--phaseLength', type=str, default='1000')
+parser.add_argument('--packet_injection_rate', type=str, default='10')
 parser.add_argument('--packet_count', type=str, default='1000000')
 parser.add_argument('--update_fraction', type=str, default='100')
 parser.add_argument('--pp_policy', type=str, default='2')
 parser.add_argument('--ingress', type=str, default='ideal')
 parser.add_argument('--egress', type=str, default='ideal')
+parser.add_argument('--mem_controllers', type=str, default='6')
 args = parser.parse_args()
 
 
@@ -67,6 +68,7 @@ ingr = args.ingress
 egr = args.egress
 send_in_loop = args.send_in_loop
 num_keys=args.num_keys
+mem_controllers=args.mem_controllers
 
 # create params.txt in outdir to record input params to this run/dir
 fpar = open('params.txt', 'w')
@@ -106,6 +108,9 @@ while line:
 	elif 'egress =' in line:
 		tmp = line.split('=')[0]
 		f2.write(tmp+'= "'+egr+'";\n')
+        elif 'controllers =' in line:
+		tmp = line.split('=')[0]
+		f2.write(tmp+'= '+mem_controllers+';\n')
 	elif '--qps-to-create' in line:
 		tmp = line.split(' ')[0]
 		f2.write(tmp+' '+num_server+' \\\n')
@@ -130,7 +135,8 @@ f2.close()
 # launch the run, redirectung stdin and stderr to log files 
 #os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 #os.system('./'+zsim_exec+' conf.cfg 2> err.txt')
-#os.system('./zsim conf.cfg')
-os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
+os.system('./zsim conf.cfg')
+#os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 os.system('../process_timestamps.py')
+os.system('../process_skew.py')
 os.system('cd ..')
