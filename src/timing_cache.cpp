@@ -138,7 +138,7 @@ uint64_t TimingCache::access(MemReq& req) {
             req.flags  = (req.flags & 0xffff) | (temp << 16);
             
             bool updateReplacement = (req.type == GETS) || (req.type == GETX);
-            lineId = array->lookup(req.lineAddr, &req, updateReplacement);
+            lineId = array->lookup(req.lineAddr, &req, updateReplacement);                                   
             respCycle += accLat;
 
             bool alloc = 0;
