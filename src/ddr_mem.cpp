@@ -285,7 +285,9 @@ void DDRMemory::EstimateBandwidth() {
     std::string nm = getName();
     std::string token = nm.substr(nm.find(delimiter)+1,nm.length());
     
-    mem_bwdth[midx++] = curBandwidth;
+	if(midx<200000){
+		mem_bwdth[midx++] = curBandwidth;
+	}
 
     lastAccesses = totalAccesses;
 

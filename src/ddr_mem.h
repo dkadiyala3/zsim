@@ -298,7 +298,7 @@ class DDRMemory : public MemObject {
         //g_vector<BaseCache*> children_caches;
         //g_vector<uint32_t> childrenRTTs;
 
-        float mem_bwdth[20000];
+        float mem_bwdth[200000];
         int midx = 0;
 
     private:

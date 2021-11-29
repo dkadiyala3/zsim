@@ -183,8 +183,8 @@ struct nic_element {
 	PAD();
 
 	// per-core
-	uint32_t ts_queue[100000];	//timestamps coming from app calling timestamp() + core request pickup
-	uint32_t ts_nic_queue[100000];	// timestamps recorded in nic functions (injection, answer pickup)
+	uint32_t ts_queue[1000000];	//timestamps coming from app calling timestamp() + core request pickup
+	uint32_t ts_nic_queue[1000000];	// timestamps recorded in nic functions (injection, answer pickup)
 	uint32_t bbl_queue[100000];	// amount of bbls between injection and completion of a request
 	uint32_t phase_nic_queue[100000];	// bound phase recording per request: injection, answer pickup
 	uint32_t phase_queue[100000];	// bound phase recording per request: core pickup
