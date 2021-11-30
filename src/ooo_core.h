@@ -158,16 +158,14 @@ class WindowStructure {
             assert(occupancy <= WSZ);
         }
 
-        inline void advancePos(uint64_t& curCycle, int core_id) {
+        inline void advancePos(uint64_t& curCycle, int core_id, bool inj = true) {
             occupancy -= curWin[curPos].count;
             curWin[curPos].set(0, 0);
             curPos++;
             curCycle++;
             /*NIC logic triggers*/
-            cycle_increment_routine(curCycle, core_id);
-
-            
-
+            if(inj)
+                cycle_increment_routine(curCycle, core_id);
 
             if (curPos == H) {  // rebase
                 // info("[%ld] Rebasing, curCycle=%ld", curCycle/H, curCycle);
@@ -194,7 +192,7 @@ class WindowStructure {
 
             // Drain IW
             while (occupancy && curCycle < targetCycle) {
-                advancePos(curCycle, core_id);
+                advancePos(curCycle, core_id, false);
             }
 
             if (occupancy) {
@@ -487,6 +485,10 @@ class OOOCore : public Core {
         void cSimStart();
         void cSimEnd();
         static int  nic_ingress_routine_per_cycle(uint32_t srcId);
+
+    	uint32_t cycle_adj_queue[100000];	// curCycle at start of cSimStart() and at end of cSimEnd()
+        uint32_t cycle_adj_idx=0;
+        uint32_t start_cnt_phases = 0;
 
         uint16_t ingr_type, egr_type, egr_inval;
 
