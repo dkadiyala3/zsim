@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <stdint.h>
 #include "city.h"
+#include <random>
 
 #define MICA_OP_GET 111
 #define MICA_OP_PUT 112
@@ -14,17 +15,25 @@
   (512 - (sizeof(struct mica_key) + sizeof(uint16_t) + sizeof(uint16_t)))
 
 
+#define UNIFORM_DIST 0
+#define ZIPF_DIST 1
+
 class RPCGenerator {
     private:
         uint64_t srand_seed;
         size_t num_keys, update_fraction;
         int* key_arr;
+        long double zipf_s=1.2; 
+        long double* zcf; //cumulative frequency table for zipf
+        uint32_t load_dist_type=0;
+
 
     public:
         RPCGenerator(size_t num_keys, size_t update_fraction);
         virtual int generatePackedRPC(char* userBuffer) const ;
         virtual uint32_t getRPCPayloadSize() const ;
         void set_num_keys(size_t i_num_keys);// { num_keys = i_num_keys; }
+        void set_load_dist(uint32_t dist_type) { load_dist_type = dist_type;}
         void set_update_fraction(size_t i_update_fraction) { update_fraction = i_update_fraction; }
 
         //debug functions

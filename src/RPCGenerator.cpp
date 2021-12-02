@@ -10,13 +10,13 @@
 #include <cstring>
 #include <galloc.h>
 
+#include <math.h>
+
 
 
 int* get_random_permutation(unsigned int n, unsigned int clt_gid, uint64_t* seed) {
     unsigned int i, j, temp;
     assert(n > 0);
-
-    std::cout << "get_random_permutation: n = " << n << std::endl;
 
     /* Each client uses a different range in the cycle space of fastrand */
     for (i = 0; i < clt_gid * n; i++) {
@@ -47,6 +47,37 @@ int* get_random_permutation(unsigned int n, unsigned int clt_gid, uint64_t* seed
     return log;
 }
 
+long double* get_zipf_table(unsigned int n, long double zipf_s){
+
+    
+    long double* log = gm_calloc<long double>(n);
+    long double hn=0;
+    long double zs=zipf_s;
+
+    for(int i=0; i<n;i++){
+        long double j = i+1;
+        long double tmp = pow(j,zs);
+
+        hn+= (1 / ( pow(j, zs) ));
+    }
+
+    
+    for(int i=0;i<n;i++){
+        long double j=i+1;
+        long double tmp = (1 / (pow(j,zs)));
+        log[i]= tmp / hn;
+    }
+    //now make frequency cumulative
+    for(int i=1;i<n;i++){
+        log[i]= log[i-1] + log[i];
+        //leave print for debug / zipf_s calibration
+        //std::cout<<"zipf_log["<<i<<"] = "<<log[i]<<std::endl;
+    }
+
+    return log;
+
+}
+
 RPCGenerator::RPCGenerator(size_t aNumKeys, size_t anUpdateFrac) :
     srand_seed(0xdeadbeef),
     num_keys(aNumKeys),
@@ -62,13 +93,47 @@ void
 RPCGenerator::set_num_keys(size_t i_num_keys) {
     num_keys = i_num_keys;
     key_arr = get_random_permutation(num_keys, 1 /*clt id*/, &srand_seed);
+    zcf = get_zipf_table(num_keys,zipf_s);
 }
+
 
 int
 RPCGenerator::generatePackedRPC(char* userBuffer) const {
     bool is_update = true; //(std::rand() % 100) < (int)update_fraction ? true : false;
     //bool is_update = (std::rand() % 100) < (int)update_fraction ? true : false;
-    int key_i = std::rand() % num_keys;
+    int key_i;
+    
+    if(load_dist_type==ZIPF_DIST){
+        key_i=num_keys-1;
+
+        /* Tried instantiating random double generator once at init,
+         *  but doesn't work well with const function
+         */
+        long double lower_bound=0;                                                  
+        long double upper_bound=1;                                                  
+        std::uniform_real_distribution<long double> unif(lower_bound, upper_bound);
+        std::random_device rd;                                                  
+        std::mt19937 gen(rd());                                                 
+        long double rand_double = unif(gen);
+
+
+        for(int i=0; i<num_keys;i++){
+            if (zcf[i] >= rand_double){
+                key_i=i;
+                break;
+            }
+        }
+        //std::cout<<"generatePackedRPC rand: " <<rand_double<<std::endl;
+        //std::cout<<"key_i= "<<key_i<<std::endl;
+
+    }
+    else if(load_dist_type==UNIFORM_DIST){
+        key_i= std::rand() % num_keys;
+    }
+    else{ //default uniform
+        key_i= std::rand() % num_keys;
+    }
+    
 
     struct mica_op req;
     
