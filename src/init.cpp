@@ -847,6 +847,9 @@ static void InitSystem(Config& config) {
     bool send_in_loop = config.get<bool>("sim.send_in_loop", false);
 	nicInfo->send_in_loop = send_in_loop;
 
+    uint32_t load_balance = config.get<uint32_t>("sim.load_balance",0);
+    nicInfo->load_balance = load_balance;
+
     load_generator* lgp;
     lgp=(load_generator*)gm_get_lg_ptr();
 
@@ -863,6 +866,8 @@ static void InitSystem(Config& config) {
     lgp->target_packet_count = (uint64_t) target_pacekt_count;
     lgp->last_core = 0;
 	lgp->sum_interval=0;
+    uint32_t arrival_dist = config.get<uint32_t>("sim.arrival_dist", 0);
+    lgp->arrival_dist = arrival_dist;
     
 
     info("Initialized system");

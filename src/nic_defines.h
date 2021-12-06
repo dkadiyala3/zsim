@@ -244,6 +244,8 @@ struct glob_nic_elements {
 	uint32_t pp_policy;
 
 	bool send_in_loop;
+	bool out_of_rbuf=false;
+	uint32_t load_balance=0;
 
 	std::chrono::system_clock::time_point sim_start_time;
 	std::chrono::system_clock::time_point sim_end_time;
@@ -274,6 +276,7 @@ struct load_generator {
 	int next_cycle;
 	int interval;
 	int prev_cycle;
+	uint32_t arrival_dist=0;
 	//dbg
 	uint64_t sum_interval;
 
