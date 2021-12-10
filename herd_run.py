@@ -9,9 +9,9 @@ import argparse
 #this script assumes process 2 will have herd and its params in the base cfg file
 
 # this is your base zsim directory
-home = '/nethome/acho44/zsim/zSim'
+home = '/nethome/mvemmou3/zSim'
 #home = '/nethome/acho44/zsim/1027_zSim'
-herd_path = '/nethome/acho44/zsim/herd-sonuma-zsim/build/herd'
+herd_path = '/negthome/mvemmou3/herd-sonuma-zsim/build/herd'
 
 # parse cmd args
 parser = argparse.ArgumentParser()
@@ -30,6 +30,7 @@ parser.add_argument('--pp_policy', type=str, default='2')
 parser.add_argument('--ingress', type=str, default='ideal')
 parser.add_argument('--egress', type=str, default='ideal')
 parser.add_argument('--mem_controllers', type=str, default='6')
+parser.add_argument('--ddio_ways',type=int, default=0)
 args = parser.parse_args()
 
 
@@ -69,6 +70,7 @@ egr = args.egress
 send_in_loop = args.send_in_loop
 num_keys=args.num_keys
 mem_controllers=args.mem_controllers
+ddio_ways = args.ddio_ways
 
 # create params.txt in outdir to record input params to this run/dir
 fpar = open('params.txt', 'w')
@@ -90,7 +92,7 @@ while line:
 	elif 'phaseLength' in line:
 		tmp = line.split('=')[0]
 		f2.write(tmp+'= '+phaseLength+';\n')
-        elif 'packet_injection_rate' in line:
+	elif 'packet_injection_rate' in line:
 		tmp = line.split('=')[0]
 		f2.write(tmp+'= '+packet_injection_rate+';\n')
 	elif 'packet_count' in line:
@@ -108,7 +110,7 @@ while line:
 	elif 'egress =' in line:
 		tmp = line.split('=')[0]
 		f2.write(tmp+'= "'+egr+'";\n')
-        elif 'controllers =' in line:
+	elif 'controllers =' in line:
 		tmp = line.split('=')[0]
 		f2.write(tmp+'= '+mem_controllers+';\n')
 	elif '--qps-to-create' in line:
@@ -117,15 +119,26 @@ while line:
 	elif '--num-threads' in line:
 		tmp = line.split(' ')[0]
 		f2.write(tmp+' '+num_server+' \\\n')
-        elif 'send_in_loop' in line:
-                tmp=line.split('=')[0]
-                f2.write(tmp+'= '+send_in_loop+';\n')
-        elif 'num_keys' in line:
-                tmp=line.split('=')[0]
-                f2.write(tmp+'= '+num_keys+';\n')
-        elif '--num-keys' in line:
-                tmp=line.split(' ')[0]
-                f2.write(tmp+' '+num_keys+' \\\n')
+	elif 'send_in_loop' in line:
+		tmp=line.split('=')[0]
+		f2.write(tmp+'= '+send_in_loop+';\n')
+	elif 'num_keys' in line:
+		tmp=line.split('=')[0]
+		f2.write(tmp+'= '+num_keys+';\n')
+	elif '--num-keys' in line:
+		tmp=line.split(' ')[0]
+		f2.write(tmp+' '+num_keys+' \\\n')
+	elif 'repl' in line:
+		if ddio_ways > 0:
+			f2.write(line)
+		for i in range(4):
+			line = f1.readline()
+			if ddio_ways > 0:
+				if 'ddio_ways' in line:
+					tmp = line.split('=')[0]
+					f2.write(tmp+'= '+ddio_ways+';\n')
+				else:
+					f2.write(line)
 	else:
 		f2.write(line)
 	line = f1.readline()
@@ -133,10 +146,9 @@ f1.close()
 f2.close()
 
 # launch the run, redirectung stdin and stderr to log files 
-#os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
+os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 #os.system('./'+zsim_exec+' conf.cfg 2> err.txt')
-os.system('./zsim conf.cfg')
+#os.system('./zsim conf.cfg')
 #os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
-os.system('../process_timestamps.py')
-os.system('../process_skew.py')
-os.system('cd ..')
+os.system('../process_timestamps_al.py')
+#os.system('cd ..')
