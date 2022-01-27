@@ -1171,6 +1171,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         }
         lgp->lgs[tmp].RPCGen = new RPCGenerator(100, 10); // this call may change depending on loadgen TYPE
 
+        lgp->lgs[tmp].RPCGen->set_lg_type(lg_type);
         lgp->lgs[tmp].RPCGen->set_load_dist(dist_type);
         lgp->lgs[tmp].RPCGen->set_num_keys(lg_num_keys);
         lgp->lgs[tmp].RPCGen->set_update_fraction(update_fraction);
