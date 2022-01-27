@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include <mutex> 
+
 //Avoid optimizing compilers moving code around this barrier
 #define COMPILER_BARRIER() { __asm__ __volatile__("" ::: "memory");}
 
@@ -41,6 +43,18 @@ static inline void zsim_roi_end() {
 
 static inline void zsim_heartbeat() {
     zsim_magic_op(ZSIM_MAGIC_OP_HEARTBEAT);
+}
+
+int temp = 0;
+std::mutex lock;
+
+static inline void zsim_dump(int type) {
+    std::lock(lock);
+    if (type == temp) {
+        zsim_magic_op(1031);
+        temp++;
+    }
+    lock.unlock();
 }
 
 static inline void zsim_work_begin() { zsim_magic_op(ZSIM_MAGIC_OP_WORK_BEGIN); }

@@ -74,7 +74,7 @@
 */
 
 
-#define RECV_BUF_POOL_SIZE 524288 		// 1MB of buffer space per core
+#define RECV_BUF_POOL_SIZE 524288//1048576 		// 1MB of buffer space per core
 //#define RECV_BUF_POOL_SIZE 32000
 
 #define LAT_ARR_SIZE 6000
@@ -207,6 +207,7 @@ typedef struct done_packet_info {
 
 
 struct glob_nic_elements {
+	lock_t nic_lock;
 	uint64_t nic_ingress_pid;
 	uint64_t nic_egress_pid;
 	void* nicCore_ingress;
@@ -224,6 +225,9 @@ struct glob_nic_elements {
 	bool nic_egress_proc_on;
 	bool nic_init_done;
 	bool record_nic_access;
+
+	uint32_t expected_non_net_core_count;
+	uint32_t registered_non_net_core_count;
 
 	//need to find a way to wire this into existing zsim stats
 	uint64_t* latencies;
