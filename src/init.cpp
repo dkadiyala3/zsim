@@ -118,7 +118,7 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
     // Power of two sets check; also compute setBits, will be useful later
     uint32_t numSets = numLines/ways;
     uint32_t setBits = 31 - __builtin_clz(numSets);
-    if ((1u << setBits) != numSets) panic("%s: Number of sets must be a power of two (you specified %d sets)", name.c_str(), numSets);
+    //if ((1u << setBits) != numSets) panic("%s: Number of sets must be a power of two (you specified %d sets)", name.c_str(), numSets);
 
     //Hash function
     HashFamily* hf = nullptr;
@@ -266,7 +266,7 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
 
     // Inclusion?
     bool nonInclusiveHack = config.get<bool>(prefix + "nonInclusiveHack", false);
-    if (nonInclusiveHack) assert(type == "Simple" && !isTerminal);
+    //if (nonInclusiveHack) assert(type == "Simple" && !isTerminal);
 
     // Finally, build the cache
     Cache* cache;
@@ -833,6 +833,9 @@ static void InitSystem(Config& config) {
     nicInfo->registered_core_count = 0;
     nicInfo->nic_init_done = false;
 
+    nicInfo->expected_non_net_core_count = config.get<uint32_t>("sim.num_non_net_cores", (zinfo->numCores - 3 - num_cores_serving_nw));
+    nicInfo->registered_non_net_core_count = 0;
+
     uint32_t hist_interval = config.get<uint32_t>("sim.hist_interval", 5000);
     nicInfo->hist_interval = hist_interval;
 
@@ -974,6 +977,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     futex_init(&(nicInfo->dpq_lock));
     nicInfo->done_packet_q_head = NULL;
     nicInfo->done_packet_q_tail = NULL;
+    futex_init(&(nicInfo->nic_lock));
     //nicInfo->RPCGen = new RPCGenerator(100, 10);
     for (uint64_t i = 0; i < MAX_NUM_CORES; i++) {
         nicInfo->nic_elem[i].wq = gm_calloc<rmc_wq_t>();

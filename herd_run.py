@@ -11,7 +11,7 @@ import argparse
 # this is your base zsim directory
 home = '/nethome/mvemmou3/zSim'
 #home = '/nethome/acho44/zsim/1027_zSim'
-herd_path = '/negthome/mvemmou3/herd-sonuma-zsim/build/herd'
+herd_path = '/nethome/mvemmou3/herd-sonuma-zsim/build/herd'
 
 # parse cmd args
 parser = argparse.ArgumentParser()
@@ -31,6 +31,10 @@ parser.add_argument('--ingress', type=str, default='ideal')
 parser.add_argument('--egress', type=str, default='ideal')
 parser.add_argument('--mem_controllers', type=str, default='6')
 parser.add_argument('--ddio_ways',type=int, default=0)
+parser.add_argument('--load_dist',type=str, default=0)
+parser.add_argument('--load_balance',type=str, default=0)
+parser.add_argument('--arrival_dist',type=str, default=0)
+
 args = parser.parse_args()
 
 
@@ -71,6 +75,9 @@ send_in_loop = args.send_in_loop
 num_keys=args.num_keys
 mem_controllers=args.mem_controllers
 ddio_ways = args.ddio_ways
+load_dist = args.load_dist
+arrival_dist = args.arrival_dist
+load_balance = args.load_balance
 
 # create params.txt in outdir to record input params to this run/dir
 fpar = open('params.txt', 'w')
@@ -122,23 +129,36 @@ while line:
 	elif 'send_in_loop' in line:
 		tmp=line.split('=')[0]
 		f2.write(tmp+'= '+send_in_loop+';\n')
+	elif 'load_balance' in line:
+		tmp=line.split('=')[0]
+		f2.write(tmp+'= '+load_balance+';\n')
+	elif 'load_dist' in line:
+		tmp=line.split('=')[0]
+		f2.write(tmp+'= '+load_dist+';\n')
+	elif 'arrival_dist' in line:
+		tmp=line.split('=')[0]
+		f2.write(tmp+'= '+arrival_dist+';\n')
 	elif 'num_keys' in line:
 		tmp=line.split('=')[0]
 		f2.write(tmp+'= '+num_keys+';\n')
 	elif '--num-keys' in line:
 		tmp=line.split(' ')[0]
 		f2.write(tmp+' '+num_keys+' \\\n')
-	elif 'repl' in line:
+	elif 'DDIOPart' in line:
 		if ddio_ways > 0:
 			f2.write(line)
-		for i in range(4):
+		else:
+			tmp=line.split('=')[0]
+			f2.write(tmp+'= "LRUNoSh";\n')
+		for i in range(2):
 			line = f1.readline()
 			if ddio_ways > 0:
 				if 'ddio_ways' in line:
 					tmp = line.split('=')[0]
-					f2.write(tmp+'= '+ddio_ways+';\n')
+					f2.write(tmp+'= '+str(ddio_ways)+';\n')
 				else:
 					f2.write(line)
+	
 	else:
 		f2.write(line)
 	line = f1.readline()
@@ -150,5 +170,5 @@ os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 #os.system('./'+zsim_exec+' conf.cfg 2> err.txt')
 #os.system('./zsim conf.cfg')
 #os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
-os.system('../process_timestamps_al.py')
+#os.system('../process_timestamps_al.py')
 #os.system('cd ..')

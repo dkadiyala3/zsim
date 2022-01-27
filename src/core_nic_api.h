@@ -200,7 +200,16 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0) {
 			interval = lg_p->lgs[lg_i].interval;
 			break;
 		case 1:	//poissson arrival rate
-			interval = (uint64_t) floor(-log(U) * lambda) + 1;
+		{	
+			errno = 0;
+			double temp = log(U);
+			while(errno == ERANGE) {
+				U = drand48();
+				errno = 0;
+				temp = log(U);
+			}
+			interval = (uint64_t) floor((-1) * temp * lambda) + 1;
+		}
 			break;
 		default:
 			interval = lg_p->lgs[lg_i].interval;
@@ -426,13 +435,6 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 	if (core_id > ((zinfo->numCores) - 1)) {
 		info("inject_incoming_packet - core_id out of bound: %d", core_id);
 	}
-
-	// if(procIdx==nicInfo->nic_ingress_pid){
-	// 	std::cout<<"I CAN SEE PROCIDX!"<<std::endl;
-	// }
-	// else{
-	// 	std::cout<<"I CAN SEE PROCIDX! but doesn't match nic_ingess_pid"<<std::endl;
-	// }
 
 	//if (nicInfo->latencies_size == lg_p->target_packet_count) {
 	//	lg_p->all_packets_sent = true;
