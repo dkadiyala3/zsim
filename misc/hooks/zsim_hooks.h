@@ -4,7 +4,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include <mutex> 
+#include <pthread.h>
+//#include <mutex> 
 
 //Avoid optimizing compilers moving code around this barrier
 #define COMPILER_BARRIER() { __asm__ __volatile__("" ::: "memory");}
@@ -46,15 +47,19 @@ static inline void zsim_heartbeat() {
 }
 
 int temp = 0;
-std::mutex lock;
+//std::mutex lock;
+pthread_mutex_t lock;
+
 
 static inline void zsim_dump(int type) {
-    std::lock(lock);
+    //std::lock(lock);
+	pthread_mutex_lock(&lock);
     if (type == temp) {
         zsim_magic_op(1031);
         temp++;
     }
-    lock.unlock();
+    //lock.unlock();
+	pthread_mutex_unlock(&lock);
 }
 
 static inline void zsim_work_begin() { zsim_magic_op(ZSIM_MAGIC_OP_WORK_BEGIN); }
