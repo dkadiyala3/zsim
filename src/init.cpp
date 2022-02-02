@@ -1168,7 +1168,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         lgp->lgs[tmp].lg_type = lg_type;
         lgp->lgs[tmp].next_cycle = 0;
         lgp->lgs[tmp].interval = (zinfo->phaseLength) / (IR);
-        lgp->lgs[tmp].last_core = start_core;
+        lgp->lgs[tmp].last_core = 0;//start_core; - bugfix: last_core points to index of core_ids, not the actual core's id
         lgp->lgs[tmp].num_cores = assoc_cores;
         for (uint32_t i = 0; i < assoc_cores; i++) {
             lgp->lgs[tmp].core_ids[i] = start_core++;
