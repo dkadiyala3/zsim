@@ -850,6 +850,8 @@ static void InitSystem(Config& config) {
 
     uint32_t load_balance = config.get<uint32_t>("sim.load_balance",0);
     nicInfo->load_balance = load_balance;
+	uint32_t forced_packet_size = config.get<uint32_t>("sim.forced_packet_size",0);
+	nicInfo->forced_packet_size = forced_packet_size;
 
     //load_generator* lgp;
     //lgp=(load_generator*)gm_get_lg_ptr();
@@ -1001,7 +1003,13 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
     Config config(configFile);
 
-
+    uint32_t recv_buf_pool_size = config.get<uint32_t>("sim.recv_buf_pool_size", 524288);
+    nicInfo->recv_buf_pool_size = recv_buf_pool_size;
+    //nicInfo->latencies = gm_calloc<uint64_t>(LAT_ARR_SIZE);
+    for (uint64_t i = 0; i < MAX_NUM_CORES; i++) {
+        nicInfo->nic_elem[i].recv_buf = gm_calloc<z_cacheline>(recv_buf_pool_size);
+        nicInfo->nic_elem[i].rb_dir = gm_calloc<recv_buf_dir_t>(recv_buf_pool_size);
+    }
 
 
 
@@ -1149,6 +1157,9 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     lgp->sum_interval = 0;
     lgp->prev_cycle = 0;
 
+    uint32_t burst_len = config.get<uint32_t>("sim.burst_len", 0);
+
+
     // Build the load generators
     vector<const char*> loadGenNames;
     config.subgroups("sim.load_gen", loadGenNames);
@@ -1168,6 +1179,8 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         lgp->lgs[tmp].lg_type = lg_type;
         lgp->lgs[tmp].next_cycle = 0;
         lgp->lgs[tmp].interval = (zinfo->phaseLength) / (IR);
+		lgp->lgs[tmp].burst_count=0;
+		lgp->lgs[tmp].burst_len=burst_len;
         lgp->lgs[tmp].last_core = 0;//start_core; - bugfix: last_core points to index of core_ids, not the actual core's id
         lgp->lgs[tmp].num_cores = assoc_cores;
         for (uint32_t i = 0; i < assoc_cores; i++) {
