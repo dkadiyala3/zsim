@@ -9,9 +9,10 @@ import argparse
 #this script assumes process 2 will have herd and its params in the base cfg file
 
 # this is your base zsim directory
-home = '/nethome/mvemmou3/zSim'
-#home = '/nethome/acho44/zsim/1027_zSim'
-herd_path = '/nethome/mvemmou3/herd-sonuma-zsim/build/herd'
+#home = '/nethome/mvemmou3/zSim'
+home = '/nethome/acho44/zsim/zSim'
+herd_path = '/nethome/acho44/zsim/herd-sonuma-zsim/build/herd'
+#herd_path = '/negthome/mvemmou3/herd-sonuma-zsim/build/herd'
 
 # parse cmd args
 parser = argparse.ArgumentParser()
@@ -31,9 +32,9 @@ parser.add_argument('--ingress', type=str, default='ideal')
 parser.add_argument('--egress', type=str, default='ideal')
 parser.add_argument('--mem_controllers', type=str, default='6')
 parser.add_argument('--ddio_ways',type=int, default=0)
-parser.add_argument('--load_dist',type=str, default=0)
-parser.add_argument('--load_balance',type=str, default=0)
-parser.add_argument('--arrival_dist',type=str, default=0)
+parser.add_argument('--load_dist',type=str, default='0')
+parser.add_argument('--load_balance',type=str, default='0')
+parser.add_argument('--arrival_dist',type=str, default='0')
 
 args = parser.parse_args()
 
@@ -166,9 +167,9 @@ f1.close()
 f2.close()
 
 # launch the run, redirectung stdin and stderr to log files 
-os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
+#os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 #os.system('./'+zsim_exec+' conf.cfg 2> err.txt')
-#os.system('./zsim conf.cfg')
+os.system('./zsim conf.cfg')
 #os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 #os.system('../process_timestamps_al.py')
 #os.system('cd ..')

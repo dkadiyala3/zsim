@@ -16,7 +16,7 @@ f_99s   = open('99s.csv','w')
 
 
 #for dd in os.listdir('.'):
-for jj in range(5,31,1):
+for jj in range(5,35,1):
     dd = '0'+str(jj)
     if exists(dd):
         os.chdir(dd)
