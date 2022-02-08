@@ -183,7 +183,18 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
         } else if (partMapper == "ProcessGroup") {
             pm = new ProcessGroupPartMapper();
         } else if (partMapper == "DDIO") {
-            pm = new DDIOPartMapper();
+            unordered_map<int, vector<string>> partMap;
+            uint32_t num_partitions = config.get<uint32_t>(prefix + "repl.num_partitions", 0);
+            for (int i=0; i<zinfo->numProcs; i++) {
+                string ways = config.get<const char*>(prefix + "repl.mapping.process" + to_string(i), "");
+                if(ways == "") {
+                    partMap[i] = {"all"};
+                }
+                else {
+                    partMap[i] = ParseList<string>(ways,",");
+                }
+            }
+            pm = new DDIOPartMapper(zinfo->numProcs,num_partitions,partMap);
         } 
         else {
             panic("Invalid repl.partMapper %s on %s", partMapper.c_str(), name.c_str());
