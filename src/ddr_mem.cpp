@@ -757,7 +757,8 @@ void DDRMemory::initTech(const char* techName) {
 
     // Please keep this orderly; go from faster to slower technologies
     if(tech == "DDR4-2400"){
-        tCK = 0.833; // ns; all other in mem cycles
+        //tCK = 0.833; // ns; all other in mem cycles
+        tCK = 1.5; // complain about mem freq > sys freq. WA for now
         tBL = 8;
         tCL = 17; 
         tRCD = 17;
