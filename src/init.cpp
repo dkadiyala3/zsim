@@ -834,6 +834,14 @@ static void InitSystem(Config& config) {
     for (pair<string, CacheGroup*> kv : cMap) delete kv.second;
     cMap.clear();
 
+	string mem_type = config.get<const char*>("sys.mem.type", "Simple");
+	if(mem_type=="Simple"){
+		nicInfo->memtype=0;
+	}
+	else{
+		nicInfo->memtype=1;
+	}
+
     bool record_nic_access = config.get<bool>("sim.record_nic_access", true);
     nicInfo->record_nic_access = record_nic_access;
 
