@@ -338,6 +338,9 @@ DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency,
     uint32_t queueDepth = config.get<uint32_t>(prefix + "queueDepth", 16);
     uint32_t controllerLatency = config.get<uint32_t>(prefix + "controllerLatency", 10);  // in system cycles
 
+    bool no_latency = config.get<bool>(prefix + "no_latency", false);
+    bool no_bw = config.get<bool>(prefix + "no_bw", false);
+
     auto mem = new DDRMemory(zinfo->lineSize, pageSize, ranksPerChannel, banksPerRank, frequency, tech,
             addrMapping, controllerLatency, queueDepth, maxRowHits, deferWrites, closedPage, domain, name);
     return mem;
@@ -536,6 +539,9 @@ static void InitSystem(Config& config) {
 
     g_vector<MemObject*> mems;
     mems.resize(memControllers);
+
+    //zinfo->mem_bwdth = gm_calloc<float*>(memControllers);
+    (zinfo->mem_bwdth).resize(memControllers);
 
     for (uint32_t i = 0; i < memControllers; i++) {
         stringstream ss;

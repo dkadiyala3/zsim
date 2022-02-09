@@ -155,11 +155,11 @@ class SchedEvent : public TimingEvent, public GlobAlloc {
 
 DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerChannel, uint32_t _banksPerRank,
         uint32_t _sysFreqMHz, const char* tech, const char* addrMapping, uint32_t _controllerSysLatency,
-        uint32_t _queueDepth, uint32_t _rowHitLimit, bool _deferredWrites, bool _closedPage,
+        uint32_t _queueDepth, uint32_t _rowHitLimit, bool _deferredWrites, bool _closedPage, bool _no_latency, bool _no_bw,
         uint32_t _domain, g_string& _name)
     : lineSize(_lineSize), ranksPerChannel(_ranksPerChannel), banksPerRank(_banksPerRank),
       controllerSysLatency(_controllerSysLatency), queueDepth(_queueDepth), rowHitLimit(_rowHitLimit),
-      deferredWrites(_deferredWrites), closedPage(_closedPage), domain(_domain), name(_name)
+      deferredWrites(_deferredWrites), closedPage(_closedPage), no_latency(_no_latency), no_bw(_no_bw), domain(_domain), name(_name)
 {
     sysFreqKHz = 1000 * _sysFreqMHz;
     initTech(tech);  // sets all tXX and memFreqKHz
@@ -277,17 +277,17 @@ void DDRMemory::setChildrenMem(g_vector<BaseCache*>& children, Network* network)
 */
 void DDRMemory::EstimateBandwidth() {
     // Access Count
-    uint64_t realTime = sysToMicroSec((zinfo->numPhases)*(zinfo->phaseLength));
-    uint64_t lastTime = sysToMicroSec(lastPhase*(zinfo->phaseLength));
+    //uint64_t realTime = sysToMicroSec((zinfo->numPhases)*(zinfo->phaseLength));
+    //uint64_t lastTime = sysToMicroSec(lastPhase*(zinfo->phaseLength));
     uint64_t totalAccesses = profReads.get() + profWrites.get();
     float curBandwidth = ((totalAccesses - lastAccesses)*lineSize*sysFreqKHz*0.000001) / ((zinfo->numPhases-lastPhase)*(zinfo->phaseLength)); //((realTime-lastTime)*0.001);
-    std::string delimiter = "-";
-    std::string nm = getName();
-    std::string token = nm.substr(nm.find(delimiter)+1,nm.length());
+    //std::string delimiter = "-";
+    //std::string nm = getName();
+    //std::string token = nm.substr(nm.find(delimiter)+1,nm.length());
     
 	if(midx<200000-1){
 		mem_bwdth[midx++] = curBandwidth;
-        mem_bwdth[midx] = 100;
+        mem_bwdth[midx] = 1000000000;
 	}
 
     lastAccesses = totalAccesses;
@@ -350,9 +350,9 @@ uint64_t DDRMemory::access(MemReq& req) {
         bool isWrite = (req.type == PUTX || req.flags & MemReq::PKTIN);
         uint64_t respCycle = req.cycle + (isWrite? minWrLatency : minRdLatency);
         if (no_record) {
-            return respCycle;
+            return no_latency? req.cycle : respCycle;
         }
-        if (zinfo->eventRecorders[req.srcId]) {
+        if (!no_bw && zinfo->eventRecorders[req.srcId]) {
             DDRMemoryAccEvent* memEv = new (zinfo->eventRecorders[req.srcId]) DDRMemoryAccEvent(this,
                     isWrite, req.lineAddr, domain, preDelay, isWrite? postDelayWr : postDelayRd);
             memEv->setMinStartCycle(req.cycle);
@@ -360,7 +360,7 @@ uint64_t DDRMemory::access(MemReq& req) {
             zinfo->eventRecorders[req.srcId]->pushRecord(tr);
         }
         //info("Access to %lx at %ld, %ld latency", req.lineAddr, req.cycle, minLatency);
-        return respCycle;
+        return no_latency? req.cycle : respCycle;
     }
 }
 

@@ -316,13 +316,12 @@ void generate_raw_timestamp_files(){
     GlobSimInfo* zinfo  = static_cast<GlobSimInfo*>(gm_get_glob_ptr());
 	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 
-    for(int i=0; i<6; i++) {
+    for(int i=0; i<zinfo->mem_bwdth.size(); i++) {
         std::ofstream f("memory_controller_"+std::to_string(i)+"_bandwidth.txt");
         int j=0;
-        while (zinfo->mem_bwdth[i][j]!=100){
+        while (zinfo->mem_bwdth[i][j]!=1000000000){
             f << zinfo->mem_bwdth[i][j] << std::endl;
             j++;
-            
         }
         info("%d",j);
         f.close();

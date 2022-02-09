@@ -258,6 +258,8 @@ class DDRMemory : public MemObject {
         //uint64_t cycles by this; as it is, KHzs are 20 bits, so we can simulate ~40+ bits (a few trillion system cycles, around an hour))
         uint64_t sysFreqKHz, memFreqKHz;
 
+        bool no_latency, no_bw;
+
         // sys<->mem cycle xlat functions. We get and must return system cycles, but all internal logic is in memory cycles
         // will do the right thing so long as you multiply first
         inline uint64_t sysToMemCycle(uint64_t sysCycle) { return sysCycle*memFreqKHz/sysFreqKHz+1; }
@@ -273,7 +275,7 @@ class DDRMemory : public MemObject {
     public:
         DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerChannel, uint32_t _banksPerRank,
             uint32_t _sysFreqMHz, const char* tech, const char* addrMapping, uint32_t _controllerSysLatency,
-            uint32_t _queueDepth, uint32_t _rowHitLimit, bool _deferredWrites, bool _closedPage,
+            uint32_t _queueDepth, uint32_t _rowHitLimit, bool _deferredWrites, bool _closedPage, bool _no_latency, bool _no_bw,
             uint32_t _domain, g_string& _name);
 
         void initStats(AggregateStat* parentStat);
