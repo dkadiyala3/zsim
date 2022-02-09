@@ -840,6 +840,14 @@ static void InitSystem(Config& config) {
     for (pair<string, CacheGroup*> kv : cMap) delete kv.second;
     cMap.clear();
 
+	string mem_type = config.get<const char*>("sys.mem.type", "Simple");
+	if(mem_type=="Simple"){
+		nicInfo->memtype=0;
+	}
+	else{
+		nicInfo->memtype=1;
+	}
+
     bool record_nic_access = config.get<bool>("sim.record_nic_access", true);
     nicInfo->record_nic_access = record_nic_access;
 
@@ -869,6 +877,9 @@ static void InitSystem(Config& config) {
     nicInfo->load_balance = load_balance;
 	uint32_t forced_packet_size = config.get<uint32_t>("sim.forced_packet_size",0);
 	nicInfo->forced_packet_size = forced_packet_size;
+
+    //uint32_t memControllers = config.get<uint32_t>("sys.mem.controllers", 1);
+	nicInfo->num_controllers=memControllers;
 
     //load_generator* lgp;
     //lgp=(load_generator*)gm_get_lg_ptr();

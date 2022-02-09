@@ -245,12 +245,14 @@ struct glob_nic_elements {
 	uint32_t ceq_delay;
 	uint32_t nw_roundtrip_delay;
 
+	uint32_t memtype=1;
 	uint32_t pp_policy;
 
 	bool send_in_loop;
 	bool out_of_rbuf=false;
 	uint32_t load_balance=0;
 	uint32_t forced_packet_size=0;
+	uint32_t num_controllers=6;
 
 	std::chrono::system_clock::time_point sim_start_time;
 	std::chrono::system_clock::time_point sim_end_time;
