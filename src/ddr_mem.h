@@ -247,7 +247,7 @@ class DDRMemory : public MemObject {
 
         // R/W stats
         PAD();
-        Counter profReads, profWrites;
+        Counter profReads, profWrites, profAccs;
         Counter profTotalRdLat, profTotalWrLat;
         Counter profReadHits, profWriteHits;  // row buffer hits
         VectorCounter latencyHist;
