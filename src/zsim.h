@@ -190,7 +190,8 @@ struct GlobSimInfo {
     bool traceDriven;
     TraceDriver* traceDriver;
 
-    g_vector<float*> mem_bwdth;
+    //g_vector<float*> mem_bwdth;
+    float** mem_bwdth;
 
 };
 
