@@ -254,6 +254,7 @@ struct glob_nic_elements {
 	uint32_t load_balance=0;
 	uint32_t forced_packet_size=0;
 	uint32_t num_controllers=6;
+	uint64_t gm_size=0;
 
 	uint32_t IR_per_phase[100000]; //for plotting IR vs SR
 	uint32_t SR_per_phase[100000]; //Service rate

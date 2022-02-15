@@ -883,6 +883,12 @@ static void InitSystem(Config& config) {
     //uint32_t memControllers = config.get<uint32_t>("sys.mem.controllers", 1);
 	nicInfo->num_controllers=memControllers;
 
+    uint32_t gmSize = config.get<uint32_t>("sim.gmMBytes", (1<<14) /*default 1024MB*/);
+    //int shmid = gm_init(((size_t)gmSize) << 20 /*MB to Bytes*/);
+	nicInfo->gm_size = (uint64_t)gmSize << 20;
+	info("init: gmSize: %d gm_size: %d",gmSize, nicInfo->gm_size);
+
+
     //load_generator* lgp;
     //lgp=(load_generator*)gm_get_lg_ptr();
 
