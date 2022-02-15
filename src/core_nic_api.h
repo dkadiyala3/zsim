@@ -58,18 +58,17 @@ int tc_map_insert(uint64_t in_ptag, uint64_t issue_cycle, uint64_t core_id) {
 	uint16_t ptag = (uint16_t) in_ptag;
 	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
 	futex_lock(&lg_p->ptc_lock);
-	//info("ptc insert to map");
-	//(lg_p->tc_map)[ptag] = issue_time;
-	assert((lg_p->tc_map->count(ptag)) == 0);
-	//lg_p->tc_map->insert(std::make_pair(ptag, issue_cycle));
-	//lg_p->tc_map_core->insert(std::pair<uint64_t,uint64_t>(ptag, core_id));
-	//lg_p->tc_map_phase->insert(std::make_pair(ptag, zinfo->numPhases));
+	
+	if((lg_p->tc_map[ptag].core_id) != 0){
+		panic("already have %lld", ptag);
+	}
+
 	timestamp ts;
 	ts.core_id = core_id;
 	ts.phase = zinfo->numPhases;
 	ts.nic_enq_cycle = issue_cycle;
 	//ts.bbl = bbl;
-	lg_p->tc_map->insert(std::make_pair(ptag,ts));
+	lg_p->tc_map[(uint16_t)ptag] = ts;
 	futex_unlock(&lg_p->ptc_lock);
 
 	return 0;
@@ -155,7 +154,7 @@ int core_ceq_routine(uint64_t cur_cycle, glob_nic_elements * nicInfo, uint64_t c
 	uint64_t cq_head = nicInfo->nic_elem[core_id].cq_head;
 
 	if( (cq->tail==cq_head) && (cq->SR!=nicInfo->nic_elem[core_id].ncq_SR) ){
-		//info("cq for core %lu is full, curcycle: %lu", core_id, cur_cycle);
+		info("cq for core %lu is full, curcycle: %lu", core_id, cur_cycle);
 		return -1;
 	}
 
@@ -818,8 +817,6 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			} else if (level == 1 && inval == 1) { 	// non-ddio config of modern intel cpus: they snoop the cache for a packet, but also invalidate, so use a GETX and inval the LLC
 				uint64_t addr = dp->lbuf_addr;
 				uint64_t lsize = dp->len;
-				//lsize is in bytes, convert to number of cachelines
-				lsize = lsize / 64;
 				while(lsize){
 					reqSatisfiedCycle = l1d->store(addr, core_cycle, level, srcId, MemReq::PKTOUT);				//TODO check what cycles need to be passed to recrod
 					cRec->record(core_cycle, core_cycle, reqSatisfiedCycle);
@@ -829,8 +826,6 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			} else {// ddio: we snoop the cache for the data, but don't invalidate (GETS) + all other cases
 				uint64_t addr = dp->lbuf_addr;
 				uint64_t lsize = dp->len;
-				//lsize is in bytes, convert to number of cachelines
-				lsize = lsize / 64;
 				while(lsize){
 					reqSatisfiedCycle = l1d->load(addr, core_cycle, level, srcId, MemReq::PKTOUT) + (level == 3 ? 1 : 0) * L1D_LAT;		//TODO check what cycles need to be passed to recrod
 					cRec->record(core_cycle, core_cycle, reqSatisfiedCycle);
@@ -844,14 +839,17 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			uint32_t ending_phase = dp->ending_phase;
 			
 			futex_lock(&lg_p->ptc_lock);
-			//info("reading ptc from map and removing");
-			uint64_t start_cycle = (*(lg_p->tc_map))[ptag].nic_enq_cycle;
-			//assert((*(lg_p->tc_map_core))[ptag] > 1);
-			uint64_t core_id = (*(lg_p->tc_map))[ptag].core_id;
-			uint32_t start_phase = (*(lg_p->tc_map))[ptag].phase;
+
+			//assert(lg_p->tc_map->count(ptag) > 0);
+
+			timestamp tmstmp = lg_p->tc_map[ptag];
+			uint64_t start_cycle = tmstmp.nic_enq_cycle;
+			
+			uint64_t core_id = tmstmp.core_id;
+			uint32_t start_phase = tmstmp.phase;
 			//uint32_t start_bbl = (*(lg_p->tc_map))[ptag].bbl;
 
-			lg_p->tc_map->erase(ptag);
+			lg_p->tc_map[ptag].core_id=0;
 			//lg_p->tc_map_core->erase(ptag);
 			//lg_p->tc_map_phase->erase(ptag);
 

@@ -155,11 +155,11 @@ class SchedEvent : public TimingEvent, public GlobAlloc {
 
 DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerChannel, uint32_t _banksPerRank,
         uint32_t _sysFreqMHz, const char* tech, const char* addrMapping, uint32_t _controllerSysLatency,
-        uint32_t _queueDepth, uint32_t _rowHitLimit, bool _deferredWrites, bool _closedPage,
+        uint32_t _queueDepth, uint32_t _rowHitLimit, bool _deferredWrites, bool _closedPage, bool _no_latency, bool _no_bw,
         uint32_t _domain, g_string& _name)
     : lineSize(_lineSize), ranksPerChannel(_ranksPerChannel), banksPerRank(_banksPerRank),
       controllerSysLatency(_controllerSysLatency), queueDepth(_queueDepth), rowHitLimit(_rowHitLimit),
-      deferredWrites(_deferredWrites), closedPage(_closedPage), domain(_domain), name(_name)
+      deferredWrites(_deferredWrites), closedPage(_closedPage), no_latency(_no_latency), no_bw(_no_bw), domain(_domain), name(_name)
 {
     sysFreqKHz = 1000 * _sysFreqMHz;
     initTech(tech);  // sets all tXX and memFreqKHz
@@ -169,10 +169,10 @@ DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerCh
             "With these frequencies, events (which run on system cycles) can't hit us every memory cycle.");
     }
 
-    minRdLatency = controllerSysLatency + memToSysCycle(tCL+tBL-1);
-    minWrLatency = controllerSysLatency;
-    preDelay = controllerSysLatency;
-    postDelayRd = minRdLatency - preDelay;
+    minRdLatency = no_latency? 0 : controllerSysLatency + memToSysCycle(tCL+tBL-1);
+    minWrLatency = no_latency? 0 : controllerSysLatency;
+    preDelay = no_latency? 0 : controllerSysLatency;
+    postDelayRd = no_latency? 0 : minRdLatency - preDelay;
     postDelayWr = 0;
 
     rdQueue.init(queueDepth);
@@ -242,6 +242,7 @@ void DDRMemory::initStats(AggregateStat* parentStat) {
     profTotalWrLat.init("wrlat", "Total latency experienced by write requests"); memStats->append(&profTotalWrLat);
     profReadHits.init("rdhits", "Read row hits"); memStats->append(&profReadHits);
     profWriteHits.init("wrhits", "Write row hits"); memStats->append(&profWriteHits);
+    profAccs.init("accs","Getx+Gets reaching mem in bound"); memStats->append(&profAccs);
     latencyHist.init("mlh", "latency histogram for memory requests", NUMBINS); memStats->append(&latencyHist);
 
     /*
@@ -278,17 +279,17 @@ void DDRMemory::setChildrenMem(g_vector<BaseCache*>& children, Network* network)
 */
 void DDRMemory::EstimateBandwidth() {
     // Access Count
-    uint64_t realTime = sysToMicroSec((zinfo->numPhases)*(zinfo->phaseLength));
-    uint64_t lastTime = sysToMicroSec(lastPhase*(zinfo->phaseLength));
+    //uint64_t realTime = sysToMicroSec((zinfo->numPhases)*(zinfo->phaseLength));
+    //uint64_t lastTime = sysToMicroSec(lastPhase*(zinfo->phaseLength));
     uint64_t totalAccesses = profReads.get() + profWrites.get();
     float curBandwidth = ((totalAccesses - lastAccesses)*lineSize*sysFreqKHz*0.000001) / ((zinfo->numPhases-lastPhase)*(zinfo->phaseLength)); //((realTime-lastTime)*0.001);
-    std::string delimiter = "-";
-    std::string nm = getName();
-    std::string token = nm.substr(nm.find(delimiter)+1,nm.length());
+    //std::string delimiter = "-";
+    //std::string nm = getName();
+    //std::string token = nm.substr(nm.find(delimiter)+1,nm.length());
     
 	if(midx<200000-1){
 		mem_bwdth[midx++] = curBandwidth;
-        mem_bwdth[midx] = 100;
+        mem_bwdth[midx] = 1000000.0;
 	}
 
     lastAccesses = totalAccesses;
@@ -318,7 +319,8 @@ uint64_t DDRMemory::access(MemReq& req) {
             *req.state = I;
             break;
         case GETS:
-            *req.state = req.is(MemReq::NOEXCL)? S : E;
+            if(!(req.flags & MemReq::PKTOUT))
+                *req.state = req.is(MemReq::NOEXCL)? S : E;
             break;
         case GETX:
             if(req.flags & MemReq::PKTIN || req.flags & MemReq::PKTOUT) {
@@ -351,17 +353,20 @@ uint64_t DDRMemory::access(MemReq& req) {
         bool isWrite = (req.type == PUTX || req.flags & MemReq::PKTIN);
         uint64_t respCycle = req.cycle + (isWrite? minWrLatency : minRdLatency);
         if (no_record) {
-            return respCycle;
+            return no_latency? req.cycle : respCycle;
         }
-        if (zinfo->eventRecorders[req.srcId]) {
+        if (!no_bw && zinfo->eventRecorders[req.srcId]) {
             DDRMemoryAccEvent* memEv = new (zinfo->eventRecorders[req.srcId]) DDRMemoryAccEvent(this,
                     isWrite, req.lineAddr, domain, preDelay, isWrite? postDelayWr : postDelayRd);
             memEv->setMinStartCycle(req.cycle);
             TimingRecord tr = {req.lineAddr, req.cycle, respCycle, req.type, memEv, memEv};
             zinfo->eventRecorders[req.srcId]->pushRecord(tr);
         }
+        if(!isWrite) {
+            profAccs.inc();
+        }
         //info("Access to %lx at %ld, %ld latency", req.lineAddr, req.cycle, minLatency);
-        return respCycle;
+        return no_latency? req.cycle+1 : respCycle;
     }
 }
 

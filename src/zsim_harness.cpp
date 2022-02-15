@@ -316,26 +316,25 @@ void generate_raw_timestamp_files(){
     GlobSimInfo* zinfo  = static_cast<GlobSimInfo*>(gm_get_glob_ptr());
 	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 
-	if(nicInfo->memtype!=0){ // this hangs when using simple mem
-    	for(int i=0; i<(nicInfo->num_controllers); i++) {
-    	    std::ofstream f("memory_controller_"+std::to_string(i)+"_bandwidth.txt");
-    	    int j=0;
-    	    while (zinfo->mem_bwdth[i][j]!=100){
-    	        f << zinfo->mem_bwdth[i][j] << std::endl;
-    	        j++;
-    	        
-    	    }
-    	    info("%d",j);
-    	    f.close();
-    	}
-	}
+
+    for(int i=0; i<6; i++) {
+        std::ofstream f("memory_controller_"+std::to_string(i)+"_bandwidth.txt");
+        int j=0;
+        float* temp = zinfo->mem_bwdth[i];
+        while (temp[j] != 1000000.0){
+            f << temp[j] << std::endl;
+            j++;
+        }
+        info("%d",j);
+        f.close();
+    }
 
     
     for(int i=0; i<MAX_NUM_CORES; i++) {
         if(nicInfo->nic_elem[i].ts_nic_idx) {
-            assert(nicInfo->nic_elem[i].ts_idx*2 == nicInfo->nic_elem[i].ts_nic_idx*5);
-            assert(nicInfo->nic_elem[i].phase_nic_idx == nicInfo->nic_elem[i].ts_nic_idx);
-            assert(nicInfo->nic_elem[i].ts_idx/5 == nicInfo->nic_elem[i].phase_idx);
+            //assert(nicInfo->nic_elem[i].ts_idx*2 == nicInfo->nic_elem[i].ts_nic_idx*5);
+            //assert(nicInfo->nic_elem[i].phase_nic_idx == nicInfo->nic_elem[i].ts_nic_idx);
+            //assert(nicInfo->nic_elem[i].ts_idx/5 == nicInfo->nic_elem[i].phase_idx);
             std::ofstream f("timestamps_core_"+std::to_string(i)+".txt");
             int temp=0;
 
@@ -362,7 +361,7 @@ void generate_raw_timestamp_files(){
                 }
                 f << nicInfo->nic_elem[i].ts_nic_queue[j] << " ";
                 if (j % 2 == 1) {
-                    int jtmp = (j - 1) / 2;
+                    int jtmp = (j - 1);// / 2;
                     //uint32_t start_phase = (nicInfo->nic_elem[i].phase_nic_queue[jtmp]));
                     //uint32_t done_phase = (nicInfo->nic_elem[i].phase_nic_queue[jtmp+1]));
                     uint32_t phases = ((nicInfo->nic_elem[i].phase_nic_queue[jtmp + 1]) - (nicInfo->nic_elem[i].phase_nic_queue[jtmp])) + 1;
@@ -382,7 +381,7 @@ void generate_raw_timestamp_files(){
                 temp++;
             }
             f.close();
-            assert(nicInfo->nic_elem[i].phase_nic_idx==nicInfo->nic_elem[i].phase_idx*2);
+            //assert(nicInfo->nic_elem[i].phase_nic_idx==nicInfo->nic_elem[i].phase_idx*2);
 
         }
     }
@@ -579,11 +578,25 @@ int main(int argc, char *argv[]) {
         if (!nicInfo->nic_egress_proc_on) {
             int temp=0;
             for (int i = 0; i < MAX_CHILDREN; i++) {
-                if (childInfo[i].status == PS_RUNNING)
+                if (childInfo[i].status == PS_RUNNING) {
                     temp++;
+                    std::cout << i << " " << childInfo[i].pid << std::endl;
+                }
             }
-            if (temp == nicInfo->expected_non_net_core_count + 1) {
+            if (temp >1 && temp == nicInfo->expected_non_net_core_count + 1) {
                 info("Attempting graceful termination");
+                for (int i = 1; i < MAX_CHILDREN; i++) {
+                    int cpid = childInfo[i].pid;
+                    if (childInfo[i].status == PS_RUNNING) {
+                        info("Killing process %d", cpid);
+                        kill(-cpid, SIGKILL);
+                        usleep(100000);
+                        kill(cpid, SIGKILL);
+                    }
+                }
+            }
+            else if (temp == 1) {
+                info("Killing main thread");
                 for (int i = 0; i < MAX_CHILDREN; i++) {
                     int cpid = childInfo[i].pid;
                     if (childInfo[i].status == PS_RUNNING) {
@@ -595,6 +608,7 @@ int main(int argc, char *argv[]) {
                 }
             }
         }
+
     }
 
 
@@ -608,12 +622,12 @@ int main(int argc, char *argv[]) {
          :::::SIM TERMINATED WITH OUT OF RECV BUFFER sim terminated with out of recv_buffer:::::\n\
          :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::"<<std::endl;
     }
-    else{
+    //else{
         load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
         if (lg_p->num_loadgen > 0) {
             generate_raw_timestamp_files();
         }
-    }
+    //}
 
 
     uint32_t exitCode = 0;

@@ -338,8 +338,11 @@ DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency,
     uint32_t queueDepth = config.get<uint32_t>(prefix + "queueDepth", 16);
     uint32_t controllerLatency = config.get<uint32_t>(prefix + "controllerLatency", 10);  // in system cycles
 
+    bool no_latency = config.get<bool>(prefix + "no_latency", false);
+    bool no_bw = config.get<bool>(prefix + "no_bw", false);
+
     auto mem = new DDRMemory(zinfo->lineSize, pageSize, ranksPerChannel, banksPerRank, frequency, tech,
-            addrMapping, controllerLatency, queueDepth, maxRowHits, deferWrites, closedPage, domain, name);
+            addrMapping, controllerLatency, queueDepth, maxRowHits, deferWrites, closedPage, no_latency, no_bw, domain, name);
     return mem;
 }
 
@@ -537,6 +540,11 @@ static void InitSystem(Config& config) {
     g_vector<MemObject*> mems;
     mems.resize(memControllers);
 
+    zinfo->mem_bwdth = gm_calloc<float*>(memControllers);
+    //zinfo->mem_bwdth = new g_vector<float*>(memControllers);
+    //zinfo->mem_bwdth.resize(memControllers);
+
+
     for (uint32_t i = 0; i < memControllers; i++) {
         stringstream ss;
         ss << "mem-" << i;
@@ -544,8 +552,8 @@ static void InitSystem(Config& config) {
         //uint32_t domain = nextDomain(); //i*zinfo->numDomains/memControllers;
         uint32_t domain = i*zinfo->numDomains/memControllers;
         mems[i] = BuildMemoryController(config, zinfo->lineSize, zinfo->freqMHz, domain, name);
-
         zinfo->mem_bwdth[i] = ((DDRMemory*)mems[i])->mem_bwdth;
+        //zinfo->mem_bwdth->push_back(((DDRMemory*)mems[i])->mem_bwdth);
     }
 
 /*
@@ -1155,12 +1163,11 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     ((load_generator*)lgp)->ptag = 0;
     //((load_generator*)lgp)->RPCGen = new RPCGenerator(100, 10); //moved to individual LG
 
-    auto tmp_tcmap = std::shared_ptr<map<uint64_t, timestamp>>(new ::map<uint64_t, timestamp>());
-    ((load_generator*)lgp)->tc_map = tmp_tcmap;
+
+    lgp->tc_map = gm_calloc<timestamp>(65536);
 
     futex_init(&(((load_generator*)lgp)->ptc_lock));
     gm_set_lg_ptr(lgp_void);
-
 
 
     uint32_t dist_type = config.get<uint32_t>("sim.load_dist", 0);
