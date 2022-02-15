@@ -163,7 +163,6 @@ DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerCh
 {
     sysFreqKHz = 1000 * _sysFreqMHz;
     initTech(tech);  // sets all tXX and memFreqKHz
-	//printf("memFreqKhz: %d, sysFreqKhz/2: %d\n", memFreqKHz, sysFreqKHz/2);
     if (memFreqKHz >= sysFreqKHz/2) {
         panic("You may need to tweak the scheduling code, which works with system cycles." \
             "With these frequencies, events (which run on system cycles) can't hit us every memory cycle.");
@@ -361,10 +360,7 @@ uint64_t DDRMemory::access(MemReq& req) {
             memEv->setMinStartCycle(req.cycle);
             TimingRecord tr = {req.lineAddr, req.cycle, respCycle, req.type, memEv, memEv};
             zinfo->eventRecorders[req.srcId]->pushRecord(tr);
-        }
-        if(!isWrite) {
-            profAccs.inc();
-        }
+        }   
         //info("Access to %lx at %ld, %ld latency", req.lineAddr, req.cycle, minLatency);
         return no_latency? req.cycle+1 : respCycle;
     }
@@ -764,19 +760,18 @@ void DDRMemory::initTech(const char* techName) {
     // Please keep this orderly; go from faster to slower technologies
     if(tech == "DDR4-2400"){
         tCK = 0.833; // ns; all other in mem cycles
-        //tCK = 1.5; // complain about mem freq > sys freq. WA for now
-        tBL = 8;
-        tCL = 17; 
-        tRCD = 17;
-        tRTP = 4;
-        tRP = 17;
+        tBL = 4;//8;
+        tCL = 18; 
+        tRCD = 18;
+        tRTP = 9;//4;
+        tRP = 18;//17;
         tRRD = 4;
         tRAS = 39;
         tFAW = 16;
         tWTR = 3;
         tWR = 15;
         tRFC = 193;
-        tREFI = 10650; //7.8us according to spec. divided by 0.75ns
+        tREFI = 9363; //7.8us according to spec. divided by 0.75ns
     }
     else if (tech == "DDR3-1333-CL10") {
         // from DRAMSim2/ini/DDR3_micron_16M_8B_x4_sg15.ini (Micron)
