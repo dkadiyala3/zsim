@@ -239,6 +239,7 @@ void DDRMemory::initStats(AggregateStat* parentStat) {
     profWrites.init("wr", "Write requests"); memStats->append(&profWrites);
     profTotalRdLat.init("rdlat", "Total latency experienced by read requests"); memStats->append(&profTotalRdLat);
     profTotalWrLat.init("wrlat", "Total latency experienced by write requests"); memStats->append(&profTotalWrLat);
+    total_access_count.init("total_accesses", "count all requests at access method"); memStats->append(&total_access_count);
     profReadHits.init("rdhits", "Read row hits"); memStats->append(&profReadHits);
     profWriteHits.init("wrhits", "Write row hits"); memStats->append(&profWriteHits);
     profAccs.init("accs","Getx+Gets reaching mem in bound"); memStats->append(&profAccs);
@@ -293,6 +294,7 @@ void DDRMemory::EstimateBandwidth() {
 
     lastAccesses = totalAccesses;
 
+    //info("zsim_phases since last mem BW sampling: %d, curBW:: %f",zinfo->numPhases - lastPhase, curBandwidth);
     lastPhase = zinfo->numPhases;
 
 }
@@ -314,14 +316,18 @@ uint64_t DDRMemory::access(MemReq& req) {
 
     switch (req.type) {
         case PUTS:
+            total_access_count.inc();
         case PUTX:
+            total_access_count.inc();
             *req.state = I;
             break;
         case GETS:
             if(!(req.flags & MemReq::PKTOUT))
                 *req.state = req.is(MemReq::NOEXCL)? S : E;
+	    total_access_count.inc();
             break;
         case GETX:
+            total_access_count.inc();
             if(req.flags & MemReq::PKTIN || req.flags & MemReq::PKTOUT) {
                 /*info("PKTIN request in memory");
                 uint32_t numChildren = children_caches.size();

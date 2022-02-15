@@ -311,35 +311,88 @@ void LaunchProcess(uint32_t procIdx) {
 }
 
 
-void generate_raw_timestamp_files(){
+void dump_IR_SR_stat(){
+    load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
+    if (lg_p->num_loadgen==0) {
+        return;
+    }
+    glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+    std::ofstream f("IRSR_dump.csv");
+    std::ofstream f2("lg_clk_slack.txt");
+    info("sampling phase count: %d",nicInfo->sampling_phase_index);
+    f<<"IR,SR,cq_size,ceq_size,\n";
+    for(uint32_t ii=0; ii<nicInfo->sampling_phase_index; ii++){
+        f << nicInfo->IR_per_phase[ii] <<","<<nicInfo->SR_per_phase[ii]<<","<<nicInfo->cq_size_per_phase[ii]<<","
+        <<nicInfo->ceq_size_per_phase[ii]<<",\n";
+
+        f2 << nicInfo->lg_clk_slack[ii] << std::endl;
+    }
+    f.close();
+    f2.close();
+
+    std::ofstream f3("cq_sizes_all_cores.txt");
+    for (uint32_t ii = 0; ii < nicInfo->sampling_phase_index; ii++) {
+        for (uint32_t jj = 0; jj < 16; jj++) {
+            f3 << nicInfo->cq_size_cores_per_phase[jj][ii] << ",";
+        }
+        f3 << std::endl;
+    }
+    f3.close();
+
+}
+
+void generate_raw_timestamp_files(bool run_success){
+
+
+	if(run_success){
+		//put a dummy file for processing script to know run finished
+		std::ofstream ff("run_success");
+		ff<<"run_success"<<std::endl;
+		ff.close();
+	}
 
     GlobSimInfo* zinfo  = static_cast<GlobSimInfo*>(gm_get_glob_ptr());
 	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 
-
-    for(int i=0; i<6; i++) {
-        std::ofstream f("memory_controller_"+std::to_string(i)+"_bandwidth.txt");
-        int j=0;
-        float* temp = zinfo->mem_bwdth[i];
-        while (temp[j] != 1000000.0){
-            f << temp[j] << std::endl;
-            j++;
-        }
-        info("%d",j);
-        f.close();
-    }
+	if(nicInfo->memtype!=0){ // this hangs when using simple mem
+    	for(int i=0; i<(nicInfo->num_controllers); i++) {
+    	    std::ofstream f("memory_controller_"+std::to_string(i)+"_bandwidth.txt");
+    	    int j=0;
+    	    while (zinfo->mem_bwdth[i][j]!=1000000.0){
+    	        f << zinfo->mem_bwdth[i][j] << std::endl;
+    	        j++;
+    	        
+    	    }
+    	    info("%d",j);
+    	    f.close();
+    	}
+	}
 
     
     for(int i=0; i<MAX_NUM_CORES; i++) {
         if(nicInfo->nic_elem[i].ts_nic_idx) {
-            //assert(nicInfo->nic_elem[i].ts_idx*2 == nicInfo->nic_elem[i].ts_nic_idx*5);
-            //assert(nicInfo->nic_elem[i].phase_nic_idx == nicInfo->nic_elem[i].ts_nic_idx);
-            //assert(nicInfo->nic_elem[i].ts_idx/5 == nicInfo->nic_elem[i].phase_idx);
+			if(run_success){
+            	assert(nicInfo->nic_elem[i].ts_idx*2 == nicInfo->nic_elem[i].ts_nic_idx*4);
+            	assert(nicInfo->nic_elem[i].phase_nic_idx == nicInfo->nic_elem[i].ts_nic_idx);
+            	assert(nicInfo->nic_elem[i].ts_idx/4 == nicInfo->nic_elem[i].phase_idx);
+			}
+			else{
+				//run failed. sync counts for ts and ts_nic
+				while(nicInfo->nic_elem[i].ts_idx*2 > nicInfo->nic_elem[i].ts_nic_idx*4){
+					nicInfo->nic_elem[i].ts_idx--;
+				}
+				while(nicInfo->nic_elem[i].ts_idx*2 < nicInfo->nic_elem[i].ts_nic_idx*4){
+					nicInfo->nic_elem[i].ts_nic_idx--;
+				}
+
+			}
             std::ofstream f("timestamps_core_"+std::to_string(i)+".txt");
             int temp=0;
 
-            for (int j=0; j<nicInfo->nic_elem[i].ts_idx; j++) {
-                if(j%5==0){
+            //int jstart = (nicInfo->warmup_packets)*4;
+	    int jstart=0;
+            for (int j=jstart; j<nicInfo->nic_elem[i].ts_idx; j++) {
+                if(j%4==0){
                     f << "\nrequest " << temp << ": ";
                     temp++;
                 }
@@ -347,9 +400,13 @@ void generate_raw_timestamp_files(){
             }
             f.close();
 
+
+
             f.open("timestamps_nic_core_"+std::to_string(i)+".txt");
             int temp1=0;
-            for (int j=0; j<nicInfo->nic_elem[i].ts_nic_idx; j++) {
+            //jstart = (nicInfo->warmup_packets)*2;
+	    jstart=0;
+            for (int j=jstart; j<nicInfo->nic_elem[i].ts_nic_idx; j++) {
                 if(j%2==0){
                     /*
                     if (j >= 2) {//add phases
@@ -361,7 +418,7 @@ void generate_raw_timestamp_files(){
                 }
                 f << nicInfo->nic_elem[i].ts_nic_queue[j] << " ";
                 if (j % 2 == 1) {
-                    int jtmp = (j - 1);// / 2;
+                    int jtmp = (j - 1);
                     //uint32_t start_phase = (nicInfo->nic_elem[i].phase_nic_queue[jtmp]));
                     //uint32_t done_phase = (nicInfo->nic_elem[i].phase_nic_queue[jtmp+1]));
                     uint32_t phases = ((nicInfo->nic_elem[i].phase_nic_queue[jtmp + 1]) - (nicInfo->nic_elem[i].phase_nic_queue[jtmp])) + 1;
@@ -381,7 +438,9 @@ void generate_raw_timestamp_files(){
                 temp++;
             }
             f.close();
-            //assert(nicInfo->nic_elem[i].phase_nic_idx==nicInfo->nic_elem[i].phase_idx*2);
+			if(run_success){
+           			assert(nicInfo->nic_elem[i].phase_nic_idx==nicInfo->nic_elem[i].phase_idx*2);
+			}
 
         }
     }
@@ -608,7 +667,6 @@ int main(int argc, char *argv[]) {
                 }
             }
         }
-
     }
 
 
@@ -621,13 +679,19 @@ int main(int argc, char *argv[]) {
          :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::\n\
          :::::SIM TERMINATED WITH OUT OF RECV BUFFER sim terminated with out of recv_buffer:::::\n\
          :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::"<<std::endl;
+		load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
+        if (lg_p->num_loadgen > 0) {
+            generate_raw_timestamp_files(false);
+        }
+
     }
-    //else{
+    else{
         load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
         if (lg_p->num_loadgen > 0) {
-            generate_raw_timestamp_files();
+            generate_raw_timestamp_files(true);
         }
-    //}
+    }
+    dump_IR_SR_stat();
 
 
     uint32_t exitCode = 0;

@@ -569,6 +569,9 @@ void OOOCore::cSimStart() {
     if(start_cnt_phases)
         cycle_adj_queue[cycle_adj_idx++] = curCycle;
     uint64_t targetCycle = cRec.cSimStart(curCycle);
+    //if(core_id == 0){
+    //    info("CSimstart called, curCycle %lld, targetCycle %lld",curCycle,targetCycle);
+    //}
     assert(targetCycle >= curCycle);
     if (targetCycle > curCycle) advance(targetCycle);
 }
@@ -576,14 +579,15 @@ void OOOCore::cSimStart() {
 void OOOCore::cSimEnd() {
 
     uint64_t targetCycle = cRec.cSimEnd(curCycle);
-    //if(core_id == 0 && start_cnt_phases)
-    //info("CSimEnd called, curCycle %lld, targetCycle %lld",curCycle,targetCycle);
+    //if(core_id == 0){
+    //    info("CSimEnd called, curCycle %lld, targetCycle %lld",curCycle,targetCycle);
+    //}
     assert(targetCycle >= curCycle);
     if (targetCycle > curCycle) advance(targetCycle);
     //assert(cycle_adj_idx<100000);
     if(start_cnt_phases)
         cycle_adj_queue[cycle_adj_idx++] = curCycle;
-    if(core_id == 0 && nicInfo->nic_init_done && nicInfo->ready_for_inj==nicInfo->registered_core_count) {        
+    if(core_id == 0 && nicInfo->nic_init_done && nicInfo->ready_for_inj==nicInfo->registered_core_count) {
         nicInfo->ready_for_inj = 0xabcd;
     }
 }
@@ -634,6 +638,7 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
     }
     if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done) && nicInfo->ready_for_inj==0xabcd) {
         uint32_t srcId = getCid(tid);
+        //assert(srcId == 0);
         deq_dpq(srcId, core, &(core->cRec), core->l1d/*MemObject* dest*/, core->curCycle, core->egr_type);
     }
     
@@ -1098,29 +1103,15 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                                     inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_id, srcId, core, &(core->cRec), l1d_caches[core_id], core->ingr_type, ii);
                                 }
                                 nicInfo->first_injection++;
+				for(uint32_t mm=0; mm<lg_p->num_loadgen;mm++){
+	                 		lg_p->lgs[mm].next_cycle = injection_cycle;
+	 		        }
                             }
                         }
                     }
                     if(nicInfo->first_injection==(100*nicInfo->registered_core_count)) {
                         flag_t = true;
                     }
-                    /*
-				    for(int ii=3; ii<(nicInfo->registered_core_count+3); ii++){
-					    if(!(nicInfo->nic_elem[ii].packet_pending)){
-                            futex_lock(&nicInfo->nic_elem[ii].packet_pending_lock);
-                            nicInfo->nic_elem[ii].packet_pending = true;
-                            futex_unlock(&nicInfo->nic_elem[ii].packet_pending_lock);
-                            int inj_attempt;
-                            if (core->ingr_type < 2) {
-                                inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, ii, srcId, core, &(core->cRec), core->l1d, core->ingr_type);
-                            }
-                            else {
-                                inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, ii, srcId, core, &(core->cRec), l1d_caches[ii], core->ingr_type);
-                            }
-                            nicInfo->first_injection++;
-					    }
-				    }
-                    */
                 }
                 else {
                     uint64_t injection_cycle = core->curCycle;
@@ -1128,6 +1119,17 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                         if(flag_t){
                             lg_p->lgs[ii].next_cycle = core->curCycle + 1;
                             flag_t=false;
+                        /*
+			if(nicInfo->closed_loop_done==false){
+                            							uint32_t cycle_diff = injection_cycle- (lg_p->lgs[0].next_cycle);
+							info("loadgen behind by %d cycles afte warmup\n",cycle_diff);
+							for(uint32_t mm=0; mm<lg_p->num_loadgen;mm++){
+	                 			lg_p->lgs[mm].next_cycle = injection_cycle;
+	 		                }
+
+                            info("done with closed loop warmup!, sampling phase: %d", nicInfo->sampling_phase_index);
+                            nicInfo->closed_loop_done=true;
+			*/
                         }
                         if (lg_p->lgs[ii].next_cycle <= injection_cycle /*&& idle_core > 1*/) {
                             //uint32_t core_iterator = assign_core(core_iterator);
