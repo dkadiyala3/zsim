@@ -326,11 +326,6 @@ uint64_t MESITopCC::sendInvalidates(Address lineAddr, int32_t lineId, InvType ty
             e->exclusive = false;
         }
     }
-    
-    //if (lineId == -1 && evicted_lines.count(lineAddr) > 0) {
-    //    evicted_lines.erase(lineAddr);
-    //}
-
     return maxCycle;
 }
 

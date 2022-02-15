@@ -26,7 +26,7 @@ bool cq_wr_event_ready(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint64_t 
 	uint64_t q_cycle = CQ_WR_EV_Q->q_cycle;
 	if (q_cycle <= cur_cycle) {
 		if(CQ_WR_EV_Q->cqe.success == 0x7f) {
-			nicInfo->nic_elem[core_id].ts_queue[nicInfo->nic_elem[core_id].ts_idx++] = cur_cycle;
+			//nicInfo->nic_elem[core_id].ts_queue[nicInfo->nic_elem[core_id].ts_idx++] = cur_cycle;
 			nicInfo->nic_elem[core_id].phase_queue[nicInfo->nic_elem[core_id].phase_idx++] = zinfo->numPhases;
 		}
 		return true;
@@ -154,7 +154,7 @@ int core_ceq_routine(uint64_t cur_cycle, glob_nic_elements * nicInfo, uint64_t c
 	uint64_t cq_head = nicInfo->nic_elem[core_id].cq_head;
 
 	if( (cq->tail==cq_head) && (cq->SR!=nicInfo->nic_elem[core_id].ncq_SR) ){
-		info("cq for core %lu is full, curcycle: %lu", core_id, cur_cycle);
+		//info("cq for core %lu is full, curcycle: %lu", core_id, cur_cycle);
 		return -1;
 	}
 
@@ -175,6 +175,16 @@ int core_ceq_routine(uint64_t cur_cycle, glob_nic_elements * nicInfo, uint64_t c
 	return 0;
 }
 
+
+uint32_t get_cq_size(uint32_t core_i){
+	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+	uint32_t cq_head = nicInfo->nic_elem[core_i].cq_head;
+    uint32_t cq_tail = nicInfo->nic_elem[core_i].cq->tail;
+    if (cq_head < cq_tail) {
+        cq_head += MAX_NUM_WQ;
+	}
+    return (cq_head - cq_tail);
+}
 
 
 //functions for interfacing load_generator
@@ -239,6 +249,9 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0) {
 
 	
 	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+
+
+	//////// send in loop was a debug feature////////
 	if(nicInfo->send_in_loop){
 		//info("send_in_loop");
 		if(!(lg_p->prev_cycle==0)){
@@ -450,12 +463,64 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 		info("inject_incoming_packet - core_id out of bound: %d", core_id);
 	}
 
-	//if (nicInfo->latencies_size == lg_p->target_packet_count) {
-	//	lg_p->all_packets_sent = true;
-//	info("all packets sent");
-//	}
-
+	//info("inject incoming packet called, cur_cycle= %d", cur_cycle);
 	load_generator* lg_p = ((load_generator*) lg_p_in);
+
+	uint32_t core_i = lg_p->lgs[lg_i].last_core;
+	uint32_t cq_size = get_cq_size(core_i);
+
+	//log IR, SR, cq/ceq size for plotting to profile initila queue buildup
+	//if(nicInfo->next_phase_sampling_cycle==0){
+	if((nicInfo->next_phase_sampling_cycle==0) && (nicInfo->ready_for_inj==0xabcd)){
+		nicInfo->next_phase_sampling_cycle=cur_cycle+1000;
+		info("first sampling cycle: %d", nicInfo->next_phase_sampling_cycle);
+		nicInfo->last_phase_sent_packets=lg_p->sent_packets;
+		nicInfo->last_phase_done_packets=nicInfo->latencies_size;
+		nicInfo->last_zsim_pahse = zinfo->numPhases;
+
+		//put 0 data for index 0. To sync phases with mem bw
+		nicInfo->sampling_phase_index++; 
+		nicInfo->IR_per_phase[0]=0;
+		nicInfo->SR_per_phase[0]=0;
+
+	}
+
+	if((cur_cycle > nicInfo->next_phase_sampling_cycle) && (nicInfo->ready_for_inj==0xabcd)){
+		//if((cur_cycle - (nicInfo->next_phase_sampling_cycle)) > 200){
+			//info("cur_cycle is too far ahead of phase sampling cycle by %d", (cur_cycle - (nicInfo->next_phase_sampling_cycle)));
+			//info("zsim_phases since last sampling phase: %d", ((zinfo->numPhases) - (nicInfo->last_zsim_pahse)));
+		//}
+		uint32_t ii=nicInfo->sampling_phase_index;
+		nicInfo->sampling_phase_index++;
+		nicInfo->last_zsim_pahse = zinfo->numPhases;
+		nicInfo->IR_per_phase[ii]=lg_p->sent_packets - nicInfo->last_phase_sent_packets;
+		nicInfo->SR_per_phase[ii]=nicInfo->latencies_size - nicInfo->last_phase_done_packets;
+		nicInfo->last_phase_sent_packets=lg_p->sent_packets;
+		nicInfo->last_phase_done_packets=nicInfo->latencies_size;
+		nicInfo->cq_size_per_phase[ii]=cq_size;
+		nicInfo->ceq_size_per_phase[ii]=nicInfo->nic_elem[core_i].ceq_size;
+		nicInfo->lg_clk_slack[ii] = 0;
+		
+		//dbg
+		if (cur_cycle > lg_p->lgs[0].next_cycle) {
+			nicInfo->lg_clk_slack[ii] = (cur_cycle) - (lg_p->lgs[0].next_cycle);
+		}
+
+		//dbg - remove. only works for sepcific setup (16 cores)
+		assert(core_id > 2);
+		assert(core_id < 19);
+		for (int iii = 3; iii < 19; iii++) {
+			nicInfo->cq_size_cores_per_phase[iii-3][ii] = get_cq_size(iii);
+		}
+
+		nicInfo->next_phase_sampling_cycle+=1000;
+		if(nicInfo->sampling_phase_index < 30){
+			//info("sampling phase count: %d", nicInfo->sampling_phase_index);
+		}
+	}
+
+
+
 
 	uint32_t herd_msg_size = 512;
 	uint32_t packet_size = herd_msg_size;
@@ -817,6 +882,9 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			} else if (level == 1 && inval == 1) { 	// non-ddio config of modern intel cpus: they snoop the cache for a packet, but also invalidate, so use a GETX and inval the LLC
 				uint64_t addr = dp->lbuf_addr;
 				uint64_t lsize = dp->len;
+				//lsize is in bytes, convert to number of cachelines
+				//lsize = lsize / 64;
+				//info("lsize: %d", lsize);
 				while(lsize){
 					reqSatisfiedCycle = l1d->store(addr, core_cycle, level, srcId, MemReq::PKTOUT);				//TODO check what cycles need to be passed to recrod
 					cRec->record(core_cycle, core_cycle, reqSatisfiedCycle);
@@ -826,6 +894,9 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			} else {// ddio: we snoop the cache for the data, but don't invalidate (GETS) + all other cases
 				uint64_t addr = dp->lbuf_addr;
 				uint64_t lsize = dp->len;
+				//info("lsize: %d", lsize);
+				//lsize is in bytes, convert to number of cachelines
+				//lsize = lsize / 64;
 				while(lsize){
 					reqSatisfiedCycle = l1d->load(addr, core_cycle, level, srcId, MemReq::PKTOUT) + (level == 3 ? 1 : 0) * L1D_LAT;		//TODO check what cycles need to be passed to recrod
 					cRec->record(core_cycle, core_cycle, reqSatisfiedCycle);
