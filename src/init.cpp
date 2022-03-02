@@ -877,9 +877,15 @@ static void InitSystem(Config& config) {
 
     uint32_t load_balance = config.get<uint32_t>("sim.load_balance",0);
     nicInfo->load_balance = load_balance;
-	uint32_t forced_packet_size = config.get<uint32_t>("sim.forced_packet_size",0);
+	uint32_t forced_packet_size = config.get<uint32_t>("sim.forced_packet_size",512);
 	nicInfo->forced_packet_size = forced_packet_size;
+	
+    uint32_t inval_read_rb = config.get<uint32_t>("sim.inval_read_rb",0);
+    nicInfo->inval_read_rb = inval_read_rb;
 
+    for (uint64_t i = 0; i < zinfo->numCores; i++) {
+		nicInfo->nic_elem[i].rb_left = nicInfo->recv_buf_pool_size/forced_packet_size;
+	}
     //uint32_t memControllers = config.get<uint32_t>("sys.mem.controllers", 1);
 	nicInfo->num_controllers=memControllers;
 
@@ -1080,7 +1086,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     uint32_t recv_buf_pool_size = config.get<uint32_t>("sim.recv_buf_pool_size", 524288);
     nicInfo->recv_buf_pool_size = recv_buf_pool_size;
     //nicInfo->latencies = gm_calloc<uint64_t>(LAT_ARR_SIZE);
-    for (uint64_t i = 0; i < MAX_NUM_CORES; i++) {
+    for (uint64_t i = 0; i < zinfo->numCores; i++) {
         nicInfo->nic_elem[i].recv_buf = gm_calloc<z_cacheline>(recv_buf_pool_size);
         nicInfo->nic_elem[i].rb_dir = gm_calloc<recv_buf_dir_t>(recv_buf_pool_size);
     }

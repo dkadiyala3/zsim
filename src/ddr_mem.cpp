@@ -243,6 +243,7 @@ void DDRMemory::initStats(AggregateStat* parentStat) {
     profReadHits.init("rdhits", "Read row hits"); memStats->append(&profReadHits);
     profWriteHits.init("wrhits", "Write row hits"); memStats->append(&profWriteHits);
     profAccs.init("accs","Getx+Gets reaching mem in bound"); memStats->append(&profAccs);
+    rb_dirty_evic_count.init("rb_dirty_evic", "count recv buf dirty evictinos to mem"); memStats->append(&rb_dirty_evic_count);
     latencyHist.init("mlh", "latency histogram for memory requests", NUMBINS); memStats->append(&latencyHist);
 
     /*
@@ -290,6 +291,9 @@ void DDRMemory::EstimateBandwidth() {
 	if(midx<200000-1){
 		mem_bwdth[midx++] = curBandwidth;
         mem_bwdth[midx] = 1000000.0;
+        if(mem_bwdth==zinfo->mem_bwdth[0]){
+            zinfo->mem_bw_len=midx;
+        }
 	}
 
     lastAccesses = totalAccesses;
@@ -299,6 +303,23 @@ void DDRMemory::EstimateBandwidth() {
 
 }
 
+
+bool is_rb_addr(Address lineaddr){
+    uint64_t num_cores = zinfo->numCores;
+    for(int i=0; i<num_cores;i++){
+        uint64_t rb_base=(uint64_t) nicInfo->nic_elem[i].recv_buf;
+        uint64_t rb_top =rb_base+nicInfo->recv_buf_pool_size;
+        uint64_t rb_base_line=rb_base>>lineBits;
+        uint64_t rb_top_line = rb_top>>lineBits;
+        //mem uses address splitter, so apply same to rb addresses
+        rb_base_line = rb_base_line / (nicInfo->num_controllers);               
+        rb_top_line = rb_top_line / (nicInfo->num_controllers); 
+        if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
+            return true;
+        }
+    }
+    return false;
+}
 
 uint64_t DDRMemory::access(MemReq& req) {
     
@@ -316,10 +337,16 @@ uint64_t DDRMemory::access(MemReq& req) {
 
     switch (req.type) {
         case PUTS:
-            total_access_count.inc();
+            //total_access_count.inc(); // no break, so it will be counted by PUTX case
         case PUTX:
             total_access_count.inc();
             *req.state = I;
+            if(req.type == PUTX){ // PUTS case doesn't break, so add this if
+                if(is_rb_addr(req.lineAddr)){
+                    //increment rb dirty eviction count
+                    rb_dirty_evic_count.inc();
+                }
+            }
             break;
         case GETS:
             if(!(req.flags & MemReq::PKTOUT))

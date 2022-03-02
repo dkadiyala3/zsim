@@ -1085,12 +1085,12 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
 				}
 			}
 			else{
-                if(nicInfo->first_injection<100*nicInfo->registered_core_count) {
+                if(nicInfo->first_injection<1000*nicInfo->registered_core_count) {
                     uint64_t injection_cycle = core->curCycle;
                     for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
                         for (int jj = 0; jj < lg_p->lgs[ii].num_cores; jj++) {
                             uint32_t core_id = lg_p->lgs[ii].core_ids[jj];
-                            if (!(nicInfo->nic_elem[core_id].packet_pending) && arr[core_id] < 100) {
+                            if (!(nicInfo->nic_elem[core_id].packet_pending) && arr[core_id] < 1000) {
                                 futex_lock(&nicInfo->nic_elem[core_id].packet_pending_lock);
                                 nicInfo->nic_elem[core_id].packet_pending = true;
                                 futex_unlock(&nicInfo->nic_elem[core_id].packet_pending_lock);
@@ -1109,7 +1109,7 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                             }
                         }
                     }
-                    if(nicInfo->first_injection==(100*nicInfo->registered_core_count)) {
+                    if(nicInfo->first_injection==(1000*nicInfo->registered_core_count)) {
                         flag_t = true;
                     }
                 }
@@ -1117,6 +1117,7 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                     uint64_t injection_cycle = core->curCycle;
                     for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
                         if(flag_t){
+                            info("done with closed loop warmup!, sampling phase: %d", nicInfo->sampling_phase_index);
                             lg_p->lgs[ii].next_cycle = core->curCycle + 1;
                             flag_t=false;
                         /*

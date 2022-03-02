@@ -113,6 +113,12 @@ void TimingCache::initStats(AggregateStat* parentStat) {
 // TODO(dsm): This is copied verbatim from Cache. We should split Cache into different methods, then call those.
 uint64_t TimingCache::access(MemReq& req) {
 
+    bool is_llc=false;
+    //for plotting
+    if(level==1){//llc
+        is_llc=true;
+    }
+
     int req_level = req.flags >> 16;
     if (req.type == PUTS || req.type == PUTX) {
         req_level = level;
@@ -165,15 +171,15 @@ uint64_t TimingCache::access(MemReq& req) {
             //if (evRec->hasRecord()) writebackRecord = evRec->popRecord();
 
             uint64_t getDoneCycle = respCycle;
-            respCycle = cc->processAccess(req, lineId, respCycle, correct_level, &getDoneCycle);
+            respCycle = cc->processAccess(req, lineId, respCycle, correct_level, &getDoneCycle, is_llc);
 
             if (no_record) {
                 assert(!(evRec->hasRecord()));
             }
             else {
-                if (evRec->hasRecord()) accessRecord = evRec->popRecord();
 
                 if (getDoneCycle != 0) {
+                	if (evRec->hasRecord()) accessRecord = evRec->popRecord();
 
                     // At this point we have all the info we need to hammer out the timing record
                     TimingRecord tr = { req.lineAddr << lineBits, req.cycle, respCycle, req.type, nullptr, nullptr }; //note the end event is the response, not the wback

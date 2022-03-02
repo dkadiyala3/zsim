@@ -120,6 +120,7 @@ typedef struct recv_buf_dir {
 	bool in_use;
 	bool is_head;
 	uint32_t len;
+	uint32_t use_count; //for dbg
 } recv_buf_dir_t;
 
 typedef struct cq_wr_event {
@@ -156,6 +157,8 @@ struct nic_element {
 	PAD();
 	//uint64_t recv_buf[RECV_BUF_POOL_SIZE];
 	//z_cacheline recv_buf[RECV_BUF_POOL_SIZE];
+	//dbg counter
+	int rb_left;
 	z_cacheline* recv_buf;
 	z_cacheline *lbuf;
 	//recv_buf_dir_t rb_dir[RECV_BUF_POOL_SIZE];
@@ -247,6 +250,8 @@ struct glob_nic_elements {
 
 	uint32_t memtype=1;
 
+	uint32_t inval_read_rb=0; //0: none, 1: inval at read, 2: inval at free_recb_buf
+
 	uint32_t pp_policy;
 	bool send_in_loop;
 	bool out_of_rbuf=false;
@@ -256,10 +261,13 @@ struct glob_nic_elements {
 	uint32_t num_controllers=6;
 	uint64_t gm_size=0;
 
+	//for stat printing
 	uint32_t IR_per_phase[100000]; //for plotting IR vs SR
 	uint32_t SR_per_phase[100000]; //Service rate
 	uint32_t cq_size_per_phase[100000]; 
 	uint32_t ceq_size_per_phase[100000]; 
+	float 	 mem_bw_sampled[100000];
+	int		 remaining_rb[100000];
 	uint32_t next_phase_sampling_cycle=0;
 	//dbg
 	uint32_t lg_clk_slack[100000];
