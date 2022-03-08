@@ -14,7 +14,7 @@
 #include <queue>
 #include "g_std/g_list.h"
 #include <chrono>
-
+#include "g_std/g_unordered_map.h"
 
 #ifndef _NIC_DEFINES_H_
 #define _NIC_DEFINES_H_
@@ -263,7 +263,7 @@ struct glob_nic_elements {
 	uint32_t next_phase_sampling_cycle=0;
 	//dbg
 	uint32_t lg_clk_slack[100000];
-	uint32_t cq_size_cores_per_phase[16][100000];
+	uint32_t cq_size_cores_per_phase[18][100000];
 	uint64_t last_zsim_pahse;
 
 	uint32_t last_phase_sent_packets=0;
@@ -330,7 +330,7 @@ struct load_generator {
 	//std::shared_ptr<std::map<uint64_t, uint64_t>> tc_map_phase;
 	//std::shared_ptr<std::map<uint64_t, std::pair<uint64_t,uint64_t>>> tc_map;
 	//std::shared_ptr<std::map<uint64_t, timestamp>> tc_map;
-	timestamp_str* tc_map;
+	timestamp* tc_map;
 	//RPCGenerator* RPCGen;
 };
 

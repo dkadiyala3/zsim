@@ -507,9 +507,9 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 		}
 
 		//dbg - remove. only works for sepcific setup (16 cores)
-		assert(core_id > 2);
-		assert(core_id < 19);
-		for (int iii = 3; iii < 19; iii++) {
+		//assert(core_id > 2);
+		//assert(core_id < 19);
+		for (int iii = 3; iii < 21; iii++) {
 			nicInfo->cq_size_cores_per_phase[iii-3][ii] = get_cq_size(iii);
 		}
 
@@ -780,7 +780,7 @@ int free_recv_buf_addr(uint64_t buf_addr, uint32_t core_id) {
 int resize_latencies_arr() {
 	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 
-	uint64_t new_capa = (nicInfo->latencies_capa) * 2;
+	uint64_t new_capa = (nicInfo->latencies_capa) + 10000;
 
 	uint64_t * new_latencies = gm_calloc<uint64_t>(new_capa);
 
@@ -908,6 +908,8 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			//////// get packet latency info from tag-starttime map //////
 			uint64_t ptag = dp->tag;
 			uint32_t ending_phase = dp->ending_phase;
+
+			gm_free(dp);
 			
 			futex_lock(&lg_p->ptc_lock);
 
