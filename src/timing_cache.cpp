@@ -121,6 +121,12 @@ void TimingCache::initStats(AggregateStat* parentStat) {
 // TODO(dsm): This is copied verbatim from Cache. We should split Cache into different methods, then call those.
 uint64_t TimingCache::access(MemReq& req) {
 
+    bool is_llc=false;
+    //for plotting
+    if(level==1){//llc
+        is_llc=true;
+    }
+
     int req_level = req.flags >> 16;
     if (req.type == PUTS || req.type == PUTX) {
         req_level = level;

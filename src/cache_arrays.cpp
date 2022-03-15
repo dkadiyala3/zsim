@@ -55,8 +55,12 @@ void SetAssocArray::initStats(AggregateStat* parentStat) {
     objStats->init("array", "CacheArray stats");
     way_misses.init("way_inserts", "Insertions per cache way",assoc);
     way_hits.init("way_hits", "Hits per cache way",assoc);
+    nic_rb_way_hits.init("nic_rb_way_hits", "Hits per cache way",assoc);
+    nic_rb_way_misses.init("nic_rb_way_inserts", "Insertions per cache way",assoc);
     objStats->append(&way_misses);
     objStats->append(&way_hits);
+    objStats->append(&nic_rb_way_hits);
+    objStats->append(&nic_rb_way_misses);
     parentStat->append(objStats);
 }
 
@@ -72,7 +76,17 @@ int32_t SetAssocArray::lookup(const Address lineAddr, const MemReq* req, bool up
                     array[id].lastUSer = NIC;
                 if (req->is(MemReq::NETRELATED_ING) || req->is(MemReq::NETRELATED_EGR))       
                     array[id].nicType = NETWORK;
-                else 
+                    else {
+                        //netHits_nic.atomicInc();
+                        if(req->flags & MemReq::PKTIN){
+                            nic_rb_way_hits.inc(id-first);
+                        }
+                        else{
+                            printf("NETWORK related access from nic but not PKTIN or PKTOUT? shouldn't happen\n");
+                        }
+                    }
+                }
+                else {
                     array[id].nicType = DATA;
             }
             way_hits.inc(id-first);
@@ -91,6 +105,9 @@ uint32_t SetAssocArray::preinsert(const Address lineAddr, const MemReq* req, Add
     uint32_t candidate = rp->rankCands(req, SetAssocCands(first, first+assoc));
     way_misses.inc(candidate-first);
     //info("eviction candidate is %lld, with index %ld", array[candidate], candidate);
+    if(req->flags & MemReq::PKTIN){
+        nic_rb_way_misses.inc(candidate-first);
+    }
     *wbLineAddr = array[candidate].addr;
     return candidate;
 }

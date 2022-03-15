@@ -72,7 +72,8 @@ class SetAssocArray : public CacheArray {
         uint32_t numSets;
         uint32_t assoc;
         uint32_t setMask;
-        VectorCounter way_misses, way_hits;
+
+        VectorCounter way_misses, way_hits, nic_rb_way_misses, nic_rb_way_hits;
 
 
     public:

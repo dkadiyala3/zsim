@@ -217,6 +217,10 @@ class MESIBottomCC : public GlobAlloc {
 
         //Could extend with isExclusive, isDirty, etc, but not needed for now.
 
+        MESIState getState(uint32_t lineid){
+            return array[lineid];
+        }
+
     private:
         uint32_t getParentId(Address lineAddr);
 };
@@ -471,6 +475,9 @@ class MESICC : public CC {
                         }
                     }
                 }
+                //TODO: Albert - add READNINV here?
+                //handling it in bcc->processAccess
+                //if((req.flags & MemReq::READNINV) && (is_llc)){}
             }           
             else {
             //info("Passing to next cache");

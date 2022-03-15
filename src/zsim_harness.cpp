@@ -311,6 +311,19 @@ void LaunchProcess(uint32_t procIdx) {
 }
 
 
+void dump_rb_use_counters(){
+    glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+    for(int i=0; i<MAX_NUM_CORES; i++) {
+        if(nicInfo->nic_elem[i].ts_nic_idx) {
+            std::ofstream f("rb_use_count_dump_core_"+std::to_string(i)+".txt");
+            for(int j=0; j<nicInfo->recv_buf_pool_size;j++){
+                f<<nicInfo->nic_elem[i].rb_dir[j].use_count<<std::endl;
+            }
+            f.close();
+        }
+    }
+}
+
 void dump_IR_SR_stat(){
     load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
     if (lg_p->num_loadgen==0) {
@@ -320,10 +333,10 @@ void dump_IR_SR_stat(){
     std::ofstream f("IRSR_dump.csv");
     std::ofstream f2("lg_clk_slack.txt");
     info("sampling phase count: %d",nicInfo->sampling_phase_index);
-    f<<"IR,SR,cq_size,ceq_size,\n";
+    f<<"IR,SR,cq_size,ceq_size, remaining_rb, mem_bw,\n";
     for(uint32_t ii=0; ii<nicInfo->sampling_phase_index; ii++){
         f << nicInfo->IR_per_phase[ii] <<","<<nicInfo->SR_per_phase[ii]<<","<<nicInfo->cq_size_per_phase[ii]<<","
-        <<nicInfo->ceq_size_per_phase[ii]<<",\n";
+        <<nicInfo->ceq_size_per_phase[ii]<<","<<nicInfo->remaining_rb[ii]<<","<<nicInfo->mem_bw_sampled[ii]<<",\n";
 
         f2 << nicInfo->lg_clk_slack[ii] << std::endl;
     }
@@ -447,21 +460,21 @@ void generate_raw_timestamp_files(bool run_success){
 
 	
     std::ofstream latency_hist_file("latency_hist.txt");
-    for(int i=0; i<zinfo->numCores; i++) {
-        std::ofstream f;
-        f.open("bound-weave_skew_core_"+std::to_string(i)+".txt");
-        int temp=0;
-        auto ooocore = (OOOCore*)(zinfo->cores[i]);
-        f << "Started counting from phase " << ooocore->start_cnt_phases;
-        for (int j=0; j<ooocore->cycle_adj_idx; j+=2) {
-            f << "\nbound phase: " << temp << ": ";
-            f << ooocore->cycle_adj_queue[j] << " ";
-            f << ooocore->cycle_adj_queue[j+1] << " ";
-            temp++;
-        }
-        f << "\n num phases from zinfo: " << zinfo->numPhases;
-        f.close();
-    }
+    //for(int i=0; i<zinfo->numCores; i++) {
+    //    std::ofstream f;
+    //    f.open("bound-weave_skew_core_"+std::to_string(i)+".txt");
+    //    int temp=0;
+    //    auto ooocore = (OOOCore*)(zinfo->cores[i]);
+    //    f << "Started counting from phase " << ooocore->start_cnt_phases;
+    //    for (int j=0; j<ooocore->cycle_adj_idx; j+=2) {
+    //        f << "\nbound phase: " << temp << ": ";
+    //        f << ooocore->cycle_adj_queue[j] << " ";
+    //        f << ooocore->cycle_adj_queue[j+1] << " ";
+    //        temp++;
+    //    }
+    //    f << "\n num phases from zinfo: " << zinfo->numPhases;
+    //    f.close();
+    //}
 
 	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
 	uint64_t average_interval = (lg_p->sum_interval) / (nicInfo->latencies_size);
@@ -692,6 +705,7 @@ int main(int argc, char *argv[]) {
         }
     }
     dump_IR_SR_stat();
+    //dump_rb_use_counters();
 
 
     uint32_t exitCode = 0;
