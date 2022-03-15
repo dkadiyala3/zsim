@@ -392,21 +392,60 @@ inline void OOOCore::bbl(Address bblAddr, BblInfo* bblInfo) {
                 commitCycle = dispatchCycle + uop->lat;
                 lastStoreAddrCommitCycle = MAX(lastStoreAddrCommitCycle, commitCycle);
                 break;
-
 			case UOP_NIC_MAGIC:
-				{
-				commitCycle = dispatchCycle;
-				uint64_t m_core_id = magic_core_ids[magicOpIdx];
-				OOOCore* m_core = magic_cores[magicOpIdx];
-				ADDRINT val = magic_vals[magicOpIdx];
-				ADDRINT field = magic_fields[magicOpIdx];
-                if (field == 0x13) {
-                    val = dispatchCycle;
-                }
-				NicMagicFunc(m_core_id, m_core, val, field);
-				magicOpIdx++;
-				break;
+				{                        
+                    uint64_t m_core_id = magic_core_ids[magicOpIdx];
+                    OOOCore* m_core = magic_cores[magicOpIdx];
+                    ADDRINT val = magic_vals[magicOpIdx];
+                    ADDRINT field = magic_fields[magicOpIdx];
+                    glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+
+                    if (field == 0x16) {
+                        if (nicInfo->clean_recv) {
+                            
+                            uint64_t size = nicInfo->forced_packet_size;
+                            size += CACHE_BLOCK_SIZE - 1;
+                            size >>= CACHE_BLOCK_BITS;  //number of cache lines
+                            
+                            uint64_t sqCycle = storeQueue.minAllocCycle();
+                            if (sqCycle > dispatchCycle) {
+        #ifdef LSU_IW_BACKPRESSURE
+                                insWindow.poisonRange(curCycle, sqCycle, 0x10 /*PORT_4, stores*/, core_id);
+        #endif
+                                dispatchCycle = sqCycle;
+                            }
+
+                            // Wait for all previous store addresses to be resolved (not just ours :))
+                            dispatchCycle = MAX(lastStoreAddrCommitCycle+1, dispatchCycle);
+
+                            Address addr = val;
+
+                            uint64_t reqSatisfiedCycle = dispatchCycle;
+                                                    
+                            while (size) {
+                                reqSatisfiedCycle = max(l1d->clean(addr, dispatchCycle) + L1D_LAT, reqSatisfiedCycle);
+                                cRec.record(curCycle, dispatchCycle, reqSatisfiedCycle);
+                                addr += 64;
+                                size--;
+                            }
+
+                            commitCycle = reqSatisfiedCycle;
+                            
+                            lastStoreCommitCycle = MAX(lastStoreCommitCycle, reqSatisfiedCycle);
+                            
+                            storeQueue.markRetire(commitCycle);
+                        }
+                    }
+                    else {
+                        commitCycle = dispatchCycle;
+                        if (field == 0x13) {
+                            val = dispatchCycle;
+                        }
+                        NicMagicFunc(m_core_id, m_core, val, field);
+                    }
+                    magicOpIdx++;
 				}
+                break;
             //case UOP_FENCE:  //make gcc happy
             default:
                 assert((UopType) uop->type == UOP_FENCE);
@@ -639,7 +678,7 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
     if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done) && nicInfo->ready_for_inj==0xabcd) {
         uint32_t srcId = getCid(tid);
         //assert(srcId == 0);
-        deq_dpq(srcId, core, &(core->cRec), core->l1d/*MemObject* dest*/, core->curCycle, core->egr_type);
+        deq_dpq(srcId, core, &(core->cRec), core->l1d/*MemObject* dest*/, core->curCycle, core->egr_type, core->egr_inval);
     }
     
     // Simple synchronization mechanism for enforcing producer consumer order for NIC_Ingress and other cores
