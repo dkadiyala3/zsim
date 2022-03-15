@@ -45,7 +45,8 @@ typedef enum {
     GETS, // get line, exclusive permission not needed (triggered by a processor load)
     GETX, // get line, exclusive permission needed (triggered by a processor store o atomic access)
     PUTS, // clean writeback (lower cache is evicting this line, line was not modified)
-    PUTX  // dirty writeback (lower cache is evicting this line, line was modified)
+    PUTX,  // dirty writeback (lower cache is evicting this line, line was modified)
+    CLEAN   // turn lines to I without writebacks
 } AccessType;
 
 /* Types of Invalidation. An Invalidation is a request issued from upper to lower
@@ -115,13 +116,14 @@ struct MemReq {
         NORECORD      = (1<<6),
         PKTIN         = (1<<7),
         PKTOUT        = (1<<8),
-        NETRELATED    = (1<<9)
+        NETRELATED_ING    = (1<<9),
+        NETRELATED_EGR = (1<<10)
     };
     uint32_t flags;
 
     inline void set(Flag f) {flags |= f;}
     inline bool is (Flag f) const {return flags & f;}
-    inline void clear(Flag f) {flags ^= f;}
+    inline void clear(Flag f) {flags &= (~f);}
 };
 
 /* Invalidation/downgrade request */

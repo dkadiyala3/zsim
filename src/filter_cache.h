@@ -193,8 +193,31 @@ class FilterCache : public Cache {
             }
         }
 
+        inline uint64_t clean(Address vAddr, uint64_t curCycle, uint32_t flags = 0) {
+            Address vLineAddr = vAddr >> lineBits;
+            uint32_t idx = vLineAddr & setMask;
+
+            if (vLineAddr == filterArray[idx].rdAddr) {
+                filterArray[idx].rdAddr = -1L;
+            } 
+            if (vLineAddr == filterArray[idx].wrAddr) {
+                filterArray[idx].wrAddr = -1L;
+            } 
+
+            Address procMask_f = 0;
+            Address pLineAddr = procMask_f | vLineAddr;
+            MESIState dummyState = MESIState::I;
+            futex_lock(&filterLock);
+            MemReq req = {pLineAddr, CLEAN, 0, &dummyState, curCycle, &filterLock, dummyState, srcId, flags | (level<<16)};
+            
+            uint64_t respCycle  = access(req);
+            futex_unlock(&filterLock);
+            return respCycle;
+        }
+
         uint64_t replace(Address vLineAddr, uint32_t idx, bool isLoad, uint64_t curCycle, uint32_t source, uint32_t childId, uint32_t flags, int lvl) {
             Address procMask_f = procMask;
+            
             //Don't apply mask if it's a NIC related address
             Address gm_base_addr = 0x00ABBA000000; // defined in galloc.cpp
             //Address gm_seg_size = 1<<30; //TODO: just use default? or wire it from init
@@ -203,12 +226,39 @@ class FilterCache : public Cache {
 			//info("filtercache: gm_seg_size: %d",gm_seg_size);
             Address nicLineAddr_bot = gm_base_addr >> lineBits;
             Address nicLineAddr_top = (gm_base_addr + gm_seg_size) >> lineBits;
-            if (vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) {
+            
+            //if (vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) {
             //if ((vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) && (source!=0)) { //just counting core access
             //    //std::cout << "app accessing nic element " << std::hex << vLineAddr << std::endl;
-                procMask_f = 0;
-                flags = flags | MemReq::NETRELATED;
-            }
+            //    procMask_f = 0;
+                //flags = flags | MemReq::NETRELATED;
+            //}
+            
+            int i=3;
+            //glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+            while (i < nicInfo->expected_core_count + 3){
+                Address base_ing = (Address)(nicInfo->nic_elem[i].recv_buf) >> lineBits;
+                uint64_t size_ing = nicInfo->recv_buf_pool_size; 
+                Address top_ing = ((Address)(nicInfo->nic_elem[i].recv_buf) + size_ing) >> lineBits;
+                Address base_egr = (Address)(nicInfo->nic_elem[i].lbuf) >> lineBits;
+                uint64_t size_egr = 256*nicInfo->forced_packet_size;
+                Address top_egr = ((Address)(nicInfo->nic_elem[i].lbuf) + size_egr) >> lineBits;
+                if (vLineAddr >= base_ing && vLineAddr <= top_ing) {
+                    assert(vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top);
+                    flags = flags | MemReq::NETRELATED_ING;
+                    procMask_f = 0;
+                    break;
+                }
+                else if (vLineAddr >= base_egr && vLineAddr <= top_egr) {
+                    assert(vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top);
+                    flags = flags | MemReq::NETRELATED_EGR;
+                    procMask_f = 0;
+                    break;
+                }
+                i++;
+            }           
+            
+            
             Address pLineAddr = procMask_f | vLineAddr;
             MESIState dummyState = MESIState::I;
             futex_lock(&filterLock);
