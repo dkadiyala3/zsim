@@ -25,3 +25,4 @@ latency_hist.txt
 process_timestamps.py
 tests/nic_proxy_app
 tests/nic_egress_proxy_app
+tests/memhog

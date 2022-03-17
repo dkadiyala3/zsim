@@ -636,11 +636,11 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
     if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) {
         ///////////////CALL DEQ_DPQ//////////////////////
     }
-    if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done) && nicInfo->ready_for_inj==0xabcd) {
-        uint32_t srcId = getCid(tid);
-        //assert(srcId == 0);
-        deq_dpq(srcId, core, &(core->cRec), core->l1d/*MemObject* dest*/, core->curCycle, core->egr_type);
-    }
+    // if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done) && nicInfo->ready_for_inj==0xabcd) {
+    //     uint32_t srcId = getCid(tid);
+    //     //assert(srcId == 0);
+    //     deq_dpq(srcId, core, &(core->cRec), core->l1d/*MemObject* dest*/, core->curCycle, core->egr_type);
+    // }
     
     // Simple synchronization mechanism for enforcing producer consumer order for NIC_Ingress and other cores
     if ((nicInfo->nic_ingress_pid != procIdx) && (nicInfo->nic_init_done)) {
@@ -797,7 +797,8 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
     
     case 3: //get buf_size for lbuf. Is called before case 2 (but this was coded later)
         num_cline = (((UINT64)(val)) / (sizeof(z_cacheline))) + 1; //+1 in case remainder..
-        num_cline = num_cline * 4;
+        info("before *4, \n num_cline = %d, val = %d, sizeof z_cacheline = %d",num_cline, val, sizeof(z_cacheline));
+        num_cline = num_cline*4;
         NICELEM.lbuf = gm_calloc<z_cacheline>(num_cline);
         break;
 
@@ -826,7 +827,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
             nicInfo->nic_init_done = true;
         }
         //nicInfo->nicCore_egress = (void*)cores[tid];
-        nicInfo->nicCore_egress = (void*)cores;
+        nicInfo->nicCore_egress = (void*)core;
         break;
 
     case 0xD: //send all client_done boolean to the server app to monitor for termination condition
@@ -886,6 +887,19 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
             }
             break;
         }
+
+    case 0x16: //register all_packets_SENT for l3fwd. used to prevent hang when batching
+        *static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(lg_p->all_packets_sent));
+		
+        break;
+    case 0x17: //register all_packets_done for memhog, to track termination
+        *static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(lg_p->all_packets_completed));
+        info("MEMHOG application registered");
+		
+        break;
+
+
+
     case 0xdead: //invalidate entries after test app terminates
         nicInfo->registered_core_count = nicInfo->registered_core_count - 1;
 
@@ -1132,6 +1146,11 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                             nicInfo->closed_loop_done=true;
 			*/
                         }
+                        //////// target_cq_len /////////////
+                        // check cq len of target cores, if len < target, set next injection cycle to cur_cycle +1
+                        // how to handle multi cores? - schedule injection if ANY core has len < target,
+                        //  let assign_core prioritize core with len<target
+                        //  @update_loadgen, just set next cycle far away, the above checker will reschedule when needed
                         if (lg_p->lgs[ii].next_cycle <= injection_cycle /*&& idle_core > 1*/) {
                             //uint32_t core_iterator = assign_core(core_iterator);
                             uint32_t core_iterator = assign_core(ii);
@@ -1191,12 +1210,25 @@ void cycle_increment_routine(uint64_t& curCycle, int core_id) {
     if(procIdx==nicInfo->nic_ingress_pid){
         //std::cout<<"procIdx available in cycle_increment routine"<<std::endl;
         ((OOOCore *)(nicInfo->nicCore_ingress))->nic_ingress_routine_per_cycle(core_id);
+        /*void* lg_p_vp = static_cast<void*>(gm_get_lg_ptr());
+        load_generator* lg_p = (load_generator*)lg_p_vp;
+        if (lg_p->all_packets_sent && !(lg_p->all_packets_completed)) {
+            info("outstanding packets to be completed: %d",(lg_p->target_packet_count - nicInfo->latencies_size));
+        }*/
     }
 
+
+    if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done) && nicInfo->ready_for_inj==0xabcd) {
+        //uint32_t srcId = getCid(tid);
+        //assert(srcId == 0);
+        OOOCore* egcore = (OOOCore*)(nicInfo->nicCore_egress);
+        OOOCoreRecorder* egcRec = egcore->get_cRec_ptr();
+        deq_dpq(1, egcore, egcRec, egcore->l1d/*MemObject* dest*/, curCycle, egcore->egr_type);
+    }
+    
     if (!(nicInfo->nic_elem[core_id].cq_valid)) {
         return;
     }
-    
 
     //nic_ingress_routine_per_cycle(core_id);
 

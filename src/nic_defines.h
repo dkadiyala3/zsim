@@ -52,6 +52,10 @@
 
 #define RCP_EQ			nicInfo->nic_elem[core_id].rcp_eq
 
+#define NF0 0
+#define NF1 1
+#define NNF 2 //non network function server
+
 /*
 #define NOTIFY_WQ_WRITE 0xA
 
@@ -185,6 +189,9 @@ struct nic_element {
 	bool service_in_progress;
 	PAD();
 
+	//debugging old appmis vs new appmiss ratio count diff
+	uint64_t app_l3_access_flag = 0;
+
 	// per-core
 	uint32_t ts_queue[1000000];	//timestamps coming from app calling timestamp() + core request pickup
 	uint32_t ts_nic_queue[1000000];	// timestamps recorded in nic functions (injection, answer pickup)
@@ -280,6 +287,20 @@ struct glob_nic_elements {
 	std::chrono::system_clock::time_point sim_start_time;
 	std::chrono::system_clock::time_point sim_end_time;
 
+	//temp debug counters
+	uint64_t free_rb_call_count=0;
+	uint64_t process_wq_entry_count=0;
+	uint64_t rmc_send_count=0;
+	uint64_t deq_dpq_count=0;
+	uint64_t enq_dpq_count=0;
+	uint64_t conseq_valid_deq_dpq_count=0;
+	bool last_deq_dpq_call_valid=false;
+	int delta_dpq_size=0;
+	int last_dpq_size=0;
+	int delta_dpq_sizes[1000];
+	uint64_t delta_dpq_index=0;
+	lock_t ptag_dbug_lock;
+
 	PAD();
 	nic_element nic_elem[MAX_NUM_CORES];
 
@@ -333,11 +354,7 @@ struct load_generator {
 	//uint64_t last_core;
 	uint64_t ptag;
 	lock_t ptc_lock;	   // keeping code for DBG/Comparison purpose
-	//std::shared_ptr<std::map<uint64_t, uint64_t>> tc_map;
-	//std::shared_ptr<std::map<uint64_t, uint64_t>> tc_map_core;
-	//std::shared_ptr<std::map<uint64_t, uint64_t>> tc_map_phase;
-	//std::shared_ptr<std::map<uint64_t, std::pair<uint64_t,uint64_t>>> tc_map;
-	//std::shared_ptr<std::map<uint64_t, timestamp>> tc_map;
+
 	timestamp_str* tc_map;
 	//RPCGenerator* RPCGen;
 };
