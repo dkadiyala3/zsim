@@ -150,7 +150,7 @@ uint64_t MESIBottomCC::passToNext( Address lineAddr, AccessType type, uint32_t c
     return parents[parentId]->access(req);
 }
 
-uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessType type, uint64_t cycle, uint32_t srcId, uint32_t flags, bool is_llc) {
+uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessType type, uint64_t cycle, uint32_t srcId, uint32_t flags) {
     uint64_t respCycle = cycle;
     MESIState* state;
     bool isMiss = false;
@@ -195,11 +195,11 @@ uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessTyp
                 profGETSHit.inc();
             }
             //TODO: Albert - add invaliate if flags & READNINV here?
-            if((flags & MemReq::READNINV) && (is_llc)){
-                //downgrade from M to E. Assume Recv buffers are affiliated to cores so no shared
-                //considered setting to INV, but coherence won't work for inclusive cache
-                *state=E;
-            }
+            //if((flags & MemReq::READNINV) && (is_llc)){
+            //    //downgrade from M to E. Assume Recv buffers are affiliated to cores so no shared
+            //    //considered setting to INV, but coherence won't work for inclusive cache
+            //    *state=E;
+            //}
             break;
         case GETX:
             if (flags & MemReq::PKTOUT) { // this is an eggress access directed to the LLC that also invalidates

@@ -171,7 +171,7 @@ uint64_t TimingCache::access(MemReq& req) {
             //if (evRec->hasRecord()) writebackRecord = evRec->popRecord();
 
             uint64_t getDoneCycle = respCycle;
-            respCycle = cc->processAccess(req, lineId, respCycle, correct_level, &getDoneCycle, is_llc);
+            respCycle = cc->processAccess(req, lineId, respCycle, correct_level, &getDoneCycle);
 
             if (no_record) {
                 assert(!(evRec->hasRecord()));
