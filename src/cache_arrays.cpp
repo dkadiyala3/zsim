@@ -66,6 +66,7 @@ void SetAssocArray::initStats(AggregateStat* parentStat) {
     way_hits.init("way_hits", "Hits per cache way",assoc);
     nic_rb_way_hits.init("nic_rb_way_hits", "Hits per cache way",assoc);
     nic_rb_way_misses.init("nic_rb_way_inserts", "Insertions per cache way",assoc);
+    rb_insert_server.init("rb_insert_server", "Insertions per cache way");
     //objStats->append(&netMisses_nic_rb);
     //objStats->append(&netMisses_nic_lb);
     //objStats->append(&netMisses_core);
@@ -79,6 +80,7 @@ void SetAssocArray::initStats(AggregateStat* parentStat) {
     objStats->append(&way_hits);
     objStats->append(&nic_rb_way_hits);
     objStats->append(&nic_rb_way_misses);
+    objStats->append(&rb_insert_server);
     parentStat->append(objStats);
 }
 
@@ -154,6 +156,22 @@ int32_t SetAssocArray::lookup(const Address lineAddr, const MemReq* req, bool up
     return -1;
 }
 
+
+bool is_rb_addr_ca(Address lineaddr){
+    uint64_t num_cores = zinfo->numCores;
+    for(int i=0; i<num_cores;i++){
+        uint64_t rb_base=(uint64_t) nicInfo->nic_elem[i].recv_buf;
+        uint64_t rb_top =rb_base+nicInfo->recv_buf_pool_size;
+        uint64_t rb_base_line=rb_base>>lineBits;
+        uint64_t rb_top_line = rb_top>>lineBits;
+        if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
+            return true;
+        }
+    }
+    
+    return false;
+}
+
 uint32_t SetAssocArray::preinsert(const Address lineAddr, const MemReq* req, Address* wbLineAddr) { //TODO: Give out valid bit of wb cand?
     uint32_t set = (hf->hash(0, lineAddr) & setMask) % numSets;
     uint32_t first = set*assoc;
@@ -163,6 +181,10 @@ uint32_t SetAssocArray::preinsert(const Address lineAddr, const MemReq* req, Add
     //info("eviction candidate is %lld, with index %ld", array[candidate], candidate);
     if(req->flags & MemReq::PKTIN){
         nic_rb_way_misses.inc(candidate-first);
+    }
+    else if(is_rb_addr_ca(lineAddr)){ //brought in by core after tight leaky DMA
+        nic_rb_way_misses.inc(candidate-first);
+        rb_insert_server.atomicInc();
     }
     *wbLineAddr = array[candidate].addr;
     return candidate;

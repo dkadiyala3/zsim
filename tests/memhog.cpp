@@ -46,8 +46,6 @@ int main(int argc, char* argv[]) {
                 
 
 	const pid_t pid = getpid();
-//	const pid_t pid = gettid();
-	//const pid_t pid = syscall(SYS_gettid);
 
 	// cpu_set_t: This data set is a bitset where each bit represents a CPU.
 
@@ -95,6 +93,6 @@ int main(int argc, char* argv[]) {
 
 
 	//register_buffer((void*) 0, (void*) 0xdead);
-	std::cout<<"nic ingress proxy app - terminating, dummy="<<dummy<<std::endl;
+	std::cout<<"memhog - terminating, dummy="<<dummy<<", sum="<<sum<<std::endl;
     return 0;
 }
