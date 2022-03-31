@@ -134,7 +134,7 @@ class FilterCache : public Cache {
                 Address nicLineAddr_bot = gm_base_addr >> lineBits;
                 Address nicLineAddr_top = (gm_base_addr + gm_seg_size) >> lineBits;
                 if (vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) {
-                    return curCycle;
+                    return curCycle + 57;
                 }
                 else {
                     lvl = level;
@@ -180,7 +180,7 @@ class FilterCache : public Cache {
                 Address nicLineAddr_bot = gm_base_addr >> lineBits;
                 Address nicLineAddr_top = (gm_base_addr + gm_seg_size) >> lineBits;
                 if (vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) {
-                    return curCycle;
+                    return curCycle + 57;
                 }
                 else {
                     lvl = level;
@@ -193,7 +193,7 @@ class FilterCache : public Cache {
             }
         }
 
-        inline uint64_t clean(Address vAddr, uint64_t curCycle, uint32_t flags = 0) {
+        inline uint64_t clean(Address vAddr, uint64_t curCycle, uint32_t clean_type, uint32_t flags = 0) {
             Address vLineAddr = vAddr >> lineBits;
             uint32_t idx = vLineAddr & setMask;
 
@@ -208,7 +208,13 @@ class FilterCache : public Cache {
             Address pLineAddr = procMask_f | vLineAddr;
             MESIState dummyState = MESIState::I;
             futex_lock(&filterLock);
-            MemReq req = {pLineAddr, CLEAN, 0, &dummyState, curCycle, &filterLock, dummyState, srcId, flags | (level<<16)};
+            
+            if (clean_type == 1) {      // turn to I
+                MemReq req = {pLineAddr, CLEAN, 0, &dummyState, curCycle, &filterLock, dummyState, srcId, flags | (level<<16)};
+            }
+            else if (clean_type == 2) { // turn to S
+                MemReq req = {pLineAddr, CLEAN_S, 0, &dummyState, curCycle, &filterLock, dummyState, srcId, flags | (level<<16)};
+            }
             
             uint64_t respCycle  = access(req);
             futex_unlock(&filterLock);

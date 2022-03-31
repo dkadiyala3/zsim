@@ -155,8 +155,8 @@ def buildSim(cppFlags, dir, type, pgo=None):
         env["PINLIBS"] += ["hdf5", "hdf5_hl"]
     elif conf.CheckLib('hdf5_serial') and conf.CheckLib('hdf5_serial_hl'):
         # Serial version, in Ubuntu 15.04 and later.
-        env["PINLIBS"] += ["hdf5_serial", "hdf5_serial_hl"]
-        env["CPPFLAGS"] += ' -DHDF5INCPREFIX="hdf5/serial/"'
+    	env["PINLIBS"] += ["hdf5_serial", "hdf5_serial_hl"]
+    	env["CPPFLAGS"] += ' -DHDF5INCPREFIX="hdf5/serial/"'
     else:
        print ("ERROR: You need to install libhdf5 in the system")
        sys.exit(1)

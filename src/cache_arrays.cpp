@@ -81,9 +81,6 @@ int32_t SetAssocArray::lookup(const Address lineAddr, const MemReq* req, bool up
                         if(req->flags & MemReq::PKTIN){
                             nic_rb_way_hits.inc(id-first);
                         }
-                        else{
-                            printf("NETWORK related access from nic but not PKTIN or PKTOUT? shouldn't happen\n");
-                        }
                     }
                 }
                 else {

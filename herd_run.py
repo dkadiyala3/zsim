@@ -9,19 +9,18 @@ import argparse
 #this script assumes process 2 will have herd and its params in the base cfg file
 
 # this is your base zsim directory
-#home = '/nethome/mvemmou3/zSim'
-home = '/nethome/acho44/zsim/zSim'
-herd_path = '/nethome/acho44/zsim/herd-sonuma-zsim/build/herd'
-#herd_path = '/negthome/mvemmou3/herd-sonuma-zsim/build/herd'
+home = '/nethome/mvemmou3/zSim'
+herd_path = '/nethome/mvemmou3/herd-sonuma-zsim'
 
 # parse cmd args
 parser = argparse.ArgumentParser()
 parser.add_argument('--out_dir', type=str, default='out_dir')
 parser.add_argument('--exec_file', type=str, default='build/opt/zsim')
 parser.add_argument('--base_cfg', type=str, default='herd_base.cfg')
+parser.add_argument('--herd_exec', type=str, default='build/herd')
 
 parser.add_argument('--send_in_loop', type=str, default='false')
-parser.add_argument('--num_server', type=str, default='16')
+parser.add_argument('--num_server', type=str, default='18')
 parser.add_argument('--num_keys', type=str, default='8192')
 parser.add_argument('--phaseLength', type=str, default='1000')
 parser.add_argument('--packet_injection_rate', type=str, default='10')
@@ -35,7 +34,11 @@ parser.add_argument('--ddio_ways',type=int, default=0)
 parser.add_argument('--load_dist',type=str, default='0')
 parser.add_argument('--load_balance',type=str, default='0')
 parser.add_argument('--arrival_dist',type=str, default='0')
-
+parser.add_argument('--non_net_cores',type=str,default='0')
+parser.add_argument('--no_bw', type=str, default='false')
+parser.add_argument('--no_latency', type=str, default='false')
+parser.add_argument('--recv_buf_pool_size', type=str, default='524288')
+parser.add_argument('--request_size', type=str, default='512')
 args = parser.parse_args()
 
 
@@ -61,7 +64,9 @@ os.system('cp '+home+'/tests/'+confile+' .')
 #### copy executables known to be needed
 os.system('cp '+home+'/tests/nic_proxy_app .')
 os.system('cp '+home+'/tests/nic_egress_proxy_app .')
-os.system('cp '+herd_path+' .')
+
+herd_exec = args.herd_exec
+os.system('cp '+herd_path+'/'+herd_exec+' .')
 
 # configurable param input:
 num_server = args.num_server
@@ -79,6 +84,12 @@ ddio_ways = args.ddio_ways
 load_dist = args.load_dist
 arrival_dist = args.arrival_dist
 load_balance = args.load_balance
+non_net_cores = args.non_net_cores
+no_bw = args.no_bw
+no_latency = args.no_latency
+recv_buf_pool_size = args.recv_buf_pool_size
+request_size = args.request_size
+
 
 # create params.txt in outdir to record input params to this run/dir
 fpar = open('params.txt', 'w')
@@ -145,21 +156,41 @@ while line:
 	elif '--num-keys' in line:
 		tmp=line.split(' ')[0]
 		f2.write(tmp+' '+num_keys+' \\\n')
-	elif 'DDIOPart' in line:
-		if ddio_ways > 0:
-			f2.write(line)
-		else:
-			tmp=line.split('=')[0]
-			f2.write(tmp+'= "LRUNoSh";\n')
-		for i in range(2):
-			line = f1.readline()
-			if ddio_ways > 0:
-				if 'ddio_ways' in line:
-					tmp = line.split('=')[0]
-					f2.write(tmp+'= '+str(ddio_ways)+';\n')
-				else:
-					f2.write(line)
-	
+	elif 'ddio_ways' in line:
+		tmp = line.split('=')[0]
+		f2.write(tmp+'= '+str(ddio_ways)+';\n')
+	#elif 'DDIOPart' in line:
+	#	if ddio_ways > 0:
+	#		f2.write(line)
+	#	else:
+	#		tmp=line.split('=')[0]
+	#		f2.write(tmp+'= "LRUNoSh";\n')
+	#	for i in range(2):
+	#		line = f1.readline()
+	#		if ddio_ways > 0:
+	#			if 'ddio_ways' in line:
+	#				tmp = line.split('=')[0]
+	#				f2.write(tmp+'= '+str(ddio_ways)+';\n')
+	#			else:
+	#				f2.write(line)
+	elif 'num_non_net_cores' in line:
+		tmp = line.split('=')[0]
+		f2.write(tmp+'= '+str(non_net_cores)+';\n')
+	elif 'no_bw' in line:
+		tmp = line.split('=')[0]
+		f2.write(tmp+'= '+no_bw+';\n')	
+	elif 'no_latency' in line:
+		tmp = line.split('=')[0]
+		f2.write(tmp+'= '+no_latency+';\n')	
+	#elif 'controllerLatency' in line:
+	#	if no_bw == 'true':
+	#		f2.write(tmp+'= 150;\n')
+	elif 'forced_packet_size' in line:
+		tmp = line.split('=')[0]
+		f2.write(tmp+'= '+request_size+';\n')
+	elif 'recv_buf_pool_size' in line:
+		tmp = line.split('=')[0]
+		f2.write(tmp+'= '+recv_buf_pool_size+';\n')
 	else:
 		f2.write(line)
 	line = f1.readline()
@@ -168,8 +199,8 @@ f2.close()
 
 # launch the run, redirectung stdin and stderr to log files 
 #os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
-#os.system('./'+zsim_exec+' conf.cfg 2> err.txt')
-os.system('./zsim conf.cfg')
-#os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
+#00os.system('./'+zsim_exec+' conf.cfg 2> err.txt')
+#os.system('./zsim conf.cfg')
+os.system('./zsim conf.cfg 1> res.txt 2>app.txt')
 #os.system('../process_timestamps_al.py')
 #os.system('cd ..')

@@ -224,7 +224,8 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
         } else if (replType == "DDIOPart") {
             bool testMode = config.get<bool>(prefix + "repl.testMode", false);
             uint32_t ddio_ways = config.get<uint32_t>(prefix + "repl.ddio_ways", 0);
-            prp = new DDIOPartReplPolicy(mon, pm, numLines, ways, testMode, ddio_ways);
+            uint32_t policy = config.get<uint32_t>(prefix + "repl.policy", 0);
+            prp = new DDIOPartReplPolicy(mon, pm, numLines, ways, testMode, ddio_ways, policy);
         } else { //Vantage
             uint32_t assoc = (arrayType == "Z")? candidates : ways;
             allocPortion = .85;
@@ -1053,7 +1054,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         nicInfo->nic_elem[i].rb_dir = gm_calloc<recv_buf_dir_t>(recv_buf_pool_size);
     }
 
-    nicInfo->clean_recv = config.get<bool>("sim.clean_recv", false);
+    nicInfo->clean_recv = config.get<uint32_t>("sim.clean_recv", 0);
 
 
     //Debugging
