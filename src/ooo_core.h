@@ -408,10 +408,6 @@ class OOOCore : public Core {
         //buffers, but we split the associative component from the limited-size modeling.
         //NOTE: We do not model the 10-entry fill buffer here; the weave model should take care
         //to not overlap more than 10 misses.
-        //Nehalem
-        //ReorderBuffer<32, 4> loadQueue;
-        //ReorderBuffer<32, 4> storeQueue;
-        //Cascade Lake
         ReorderBuffer<72, 4> loadQueue;
         ReorderBuffer<56, 4> storeQueue;
 
@@ -422,9 +418,6 @@ class OOOCore : public Core {
         //WindowStructure<1024, 1 /*size*/, 2 /*width*/> insWindow; //this would be something like an Atom, except all the instruction pairing business...
 
         //Nehalem
-        //WindowStructure<1024, 36 /*size*/> insWindow; //NOTE: IW width is implicitly determined by the decoder, which sets the port masks according to uop type
-        //ReorderBuffer<128, 4> rob;
-        //Cascade Lake
         WindowStructure<1024, 97 /*size*/> insWindow; //NOTE: IW width is implicitly determined by the decoder, which sets the port masks according to uop type
         ReorderBuffer<224, 4> rob;
 
@@ -442,11 +435,8 @@ class OOOCore : public Core {
         Address branchNotTakenNpc;
 
         uint64_t decodeCycle;
-        //Nehalem
-        //CycleQueue<28> uopQueue;  // models issue queue
-        //Cascade lake
-        CycleQueue<128> uopQueue;
-        
+        CycleQueue<128> uopQueue;  // models issue queue
+
         uint64_t instrs, uops, bbls, approxInstrs, mispredBranches;
 
 #ifdef OOO_STALL_STATS
@@ -479,6 +469,9 @@ class OOOCore : public Core {
         uint64_t getInstrs() const;
         uint64_t getPhaseCycles() const;
         uint64_t getCycles() const {return cRec.getUnhaltedCycles(curCycle);}
+
+        OOOCoreRecorder * get_cRec_ptr(){return &cRec;}
+        
 
         //new getCycle for synching during bound
         uint64_t getCycles_forSynch() { return curCycle; }

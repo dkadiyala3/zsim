@@ -246,6 +246,7 @@ void DDRMemory::initStats(AggregateStat* parentStat) {
     profReadHits.init("rdhits", "Read row hits"); memStats->append(&profReadHits);
     profWriteHits.init("wrhits", "Write row hits"); memStats->append(&profWriteHits);
     profAccs.init("accs","Getx+Gets reaching mem in bound"); memStats->append(&profAccs);
+    //rb_dirty_evic_count.init("rb_dirty_evic", "count recv buf dirty evictinos to mem"); memStats->append(&rb_dirty_evic_count);
     latencyHist.init("mlh", "latency histogram for memory requests", NUMBINS); memStats->append(&latencyHist);
 
     /*
@@ -348,9 +349,16 @@ uint64_t DDRMemory::access(MemReq& req) {
 
     switch (req.type) {
         case PUTS:
+            //total_access_count.inc(); // no break, so it will be counted by PUTX case
         case PUTX:
             total_access_count.inc();
             *req.state = I;
+            if(req.type == PUTX){ // PUTS case doesn't break, so add this if
+                if(is_rb_addr(req.lineAddr)){
+                    //increment rb dirty eviction count
+                    rb_dirty_evic_count.inc();
+                }
+            }
             break;
         case GETS:
             if(!(req.flags & MemReq::PKTOUT))
@@ -387,7 +395,7 @@ uint64_t DDRMemory::access(MemReq& req) {
         return req.cycle; //must return an absolute value, 0 latency
     } else {
         bool isWrite = (req.type == PUTX || req.flags & MemReq::PKTIN);
-        uint64_t respCycle = req.cycle + (isWrite? minWrLatency : minRdLatency);   
+        uint64_t respCycle = req.cycle + (isWrite? minWrLatency : minRdLatency);
         if (no_record) {
             return no_latency? req.cycle : respCycle;
         }

@@ -52,6 +52,10 @@
 
 #define RCP_EQ			nicInfo->nic_elem[core_id].rcp_eq
 
+#define NF0 0
+#define NF1 1
+#define NNF 2 //non network function server
+
 /*
 #define NOTIFY_WQ_WRITE 0xA
 
@@ -178,19 +182,22 @@ struct nic_element {
 	PAD();
 
 	//uint64_t* service_times;
-	uint32_t service_times[100000]; //as of now, I can't run more than 60k packets :(
+	uint32_t service_times[1000000]; //as of now, I can't run more than 60k packets :(
 	uint64_t st_size;
 	//uint64_t st_capa;
 	uint32_t cur_service_start_time;
 	bool service_in_progress;
 	PAD();
 
+	//debugging old appmis vs new appmiss ratio count diff
+	uint64_t app_l3_access_flag = 0;
+
 	// per-core
-	uint32_t ts_queue[1000000];	//timestamps coming from app calling timestamp() + core request pickup
-	uint32_t ts_nic_queue[1000000];	// timestamps recorded in nic functions (injection, answer pickup)
-	uint32_t bbl_queue[100000];	// amount of bbls between injection and completion of a request
-	uint32_t phase_nic_queue[100000];	// bound phase recording per request: injection, answer pickup
-	uint32_t phase_queue[100000];	// bound phase recording per request: core pickup
+	uint32_t ts_queue[10000000];	//timestamps coming from app calling timestamp() + core request pickup
+	uint32_t ts_nic_queue[10000000];	// timestamps recorded in nic functions (injection, answer pickup)
+	uint32_t bbl_queue[1000000];	// amount of bbls between injection and completion of a request
+	uint32_t phase_nic_queue[1000000];	// bound phase recording per request: injection, answer pickup
+	uint32_t phase_queue[1000000];	// bound phase recording per request: core pickup
 	int ts_idx = 0, ts_nic_idx = 0, phase_idx = 0, phase_nic_idx = 0, bbl_idx = 0;
 
 	bool packet_pending;
@@ -281,6 +288,20 @@ struct glob_nic_elements {
 	std::chrono::system_clock::time_point sim_start_time;
 	std::chrono::system_clock::time_point sim_end_time;
 
+	//temp debug counters
+	uint64_t free_rb_call_count=0;
+	uint64_t process_wq_entry_count=0;
+	uint64_t rmc_send_count=0;
+	uint64_t deq_dpq_count=0;
+	uint64_t enq_dpq_count=0;
+	uint64_t conseq_valid_deq_dpq_count=0;
+	bool last_deq_dpq_call_valid=false;
+	int delta_dpq_size=0;
+	int last_dpq_size=0;
+	int delta_dpq_sizes[1000];
+	uint64_t delta_dpq_index=0;
+	lock_t ptag_dbug_lock;
+
 	PAD();
 	nic_element nic_elem[MAX_NUM_CORES];
 
@@ -309,6 +330,13 @@ typedef struct load_gen_mod {
 	uint32_t interval;
 	uint32_t burst_count=0;
 	uint32_t burst_len=0;
+	
+	uint32_t arrival_dist=0;
+	uint32_t q_depth=1; //for arrival dist==3, sustain q_depth
+	uint64_t sum_interval;
+	uint32_t prev_cycle;
+	uint64_t sent_packets=0;
+
 	RPCGenerator* RPCGen;
 	uint64_t last_core;
 	uint32_t num_cores;
@@ -334,11 +362,7 @@ struct load_generator {
 	//uint64_t last_core;
 	uint64_t ptag;
 	lock_t ptc_lock;	   // keeping code for DBG/Comparison purpose
-	//std::shared_ptr<std::map<uint64_t, uint64_t>> tc_map;
-	//std::shared_ptr<std::map<uint64_t, uint64_t>> tc_map_core;
-	//std::shared_ptr<std::map<uint64_t, uint64_t>> tc_map_phase;
-	//std::shared_ptr<std::map<uint64_t, std::pair<uint64_t,uint64_t>>> tc_map;
-	//std::shared_ptr<std::map<uint64_t, timestamp>> tc_map;
+
 	timestamp* tc_map;
 	//RPCGenerator* RPCGen;
 };

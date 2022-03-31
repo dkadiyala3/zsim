@@ -1016,31 +1016,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     zinfo->statsBackends = new g_vector<StatsBackend*>();
 
 
-    //init nic_elements ptr
-    //glob_nic_elements* nicInfo= gm_calloc<glob_nic_elements>();
-    nicInfo = gm_calloc<glob_nic_elements>();
-    futex_init(&(nicInfo->dpq_lock));
-    nicInfo->done_packet_q_head = NULL;
-    nicInfo->done_packet_q_tail = NULL;
-    futex_init(&(nicInfo->nic_lock));
-    //nicInfo->RPCGen = new RPCGenerator(100, 10);
-    for (uint64_t i = 0; i < MAX_NUM_CORES; i++) {
-        nicInfo->nic_elem[i].wq = gm_calloc<rmc_wq_t>();
-        nicInfo->nic_elem[i].cq = gm_calloc<rmc_cq_t>();
-        futex_init(&nicInfo->nic_elem[i].rb_lock);
-        futex_init(&nicInfo->nic_elem[i].ceq_lock);
-        futex_init(&nicInfo->nic_elem[i].rcp_lock);
-		nicInfo->nic_elem[i].rb_iterator=0;
-		nicInfo->nic_elem[i].cq_check_spin_count=0;
-		nicInfo->nic_elem[i].cq_check_inner_loop_count =0;
-        nicInfo->nic_elem[i].cq_check_outer_loop_count = 0;
-        nicInfo->nic_elem[i].packet_pending = false;
-        futex_init(&nicInfo->nic_elem[i].packet_pending_lock);
-    }
-    nicInfo->latencies = gm_calloc<uint64_t>(LAT_ARR_SIZE);
-    //nicInfo->latencies_list = gm_calloc<uint64_t>(LAT_ARR_SIZE);
-    nicInfo->latencies_capa = LAT_ARR_SIZE;
-    //nicInfo->latencies_list_capa = LAT_ARR_SIZE;
+
 
     l1d_caches = gm_calloc<FilterCache*>(256);
 
@@ -1089,6 +1065,47 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         zinfo->numCores = numCores;
         assert(numCores <= MAX_THREADS); //TODO: Is there any reason for this limit?
     }
+
+
+
+    //init nic_elements ptr
+    //glob_nic_elements* nicInfo= gm_calloc<glob_nic_elements>();
+    nicInfo = gm_calloc<glob_nic_elements>();
+    futex_init(&(nicInfo->dpq_lock));
+    futex_init(&(nicInfo->ptag_dbug_lock));
+    
+    nicInfo->done_packet_q_head = NULL;
+    nicInfo->done_packet_q_tail = NULL;
+    futex_init(&(nicInfo->nic_lock));
+    
+    for (uint64_t i = 0; i < zinfo->numCores; i++) {
+        nicInfo->nic_elem[i].wq = gm_calloc<rmc_wq_t>();
+        nicInfo->nic_elem[i].cq = gm_calloc<rmc_cq_t>();
+        futex_init(&nicInfo->nic_elem[i].rb_lock);
+        futex_init(&nicInfo->nic_elem[i].ceq_lock);
+        futex_init(&nicInfo->nic_elem[i].rcp_lock);
+		nicInfo->nic_elem[i].rb_iterator=0;
+		nicInfo->nic_elem[i].cq_check_spin_count=0;
+		nicInfo->nic_elem[i].cq_check_inner_loop_count =0;
+        nicInfo->nic_elem[i].cq_check_outer_loop_count = 0;
+        nicInfo->nic_elem[i].packet_pending = false;
+        futex_init(&nicInfo->nic_elem[i].packet_pending_lock);
+    }
+    nicInfo->latencies = gm_calloc<uint64_t>(LAT_ARR_SIZE);
+    //nicInfo->latencies_list = gm_calloc<uint64_t>(LAT_ARR_SIZE);
+    nicInfo->latencies_capa = LAT_ARR_SIZE;
+    //nicInfo->latencies_list_capa = LAT_ARR_SIZE;
+
+    uint32_t recv_buf_pool_size = config.get<uint32_t>("sim.recv_buf_pool_size", 524288);
+    nicInfo->recv_buf_pool_size = recv_buf_pool_size;
+    //nicInfo->latencies = gm_calloc<uint64_t>(LAT_ARR_SIZE);
+    for (uint64_t i = 0; i < zinfo->numCores; i++) {
+        nicInfo->nic_elem[i].recv_buf = gm_calloc<z_cacheline>(recv_buf_pool_size);
+        nicInfo->nic_elem[i].rb_dir = gm_calloc<recv_buf_dir_t>(recv_buf_pool_size);
+    }
+
+    nicInfo->clean_recv = config.get<bool>("sim.clean_recv", false);
+
 
     zinfo->numDomains = config.get<uint32_t>("sim.domains", 1);
     uint32_t numSimThreads = config.get<uint32_t>("sim.contentionThreads", MAX((uint32_t)1, zinfo->numDomains/2)); //gives a bit of parallelism, TODO tune
@@ -1219,6 +1236,15 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         uint32_t IR = config.get<uint32_t>(lg_prefix + lgi + ".packet_injection_rate", 10);
         uint32_t update_fraction = config.get<uint32_t>(lg_prefix + lgi + ".update_fraction", 25);
         uint32_t assoc_cores = config.get<uint32_t>(lg_prefix + lgi + ".assoc_cores", 16);
+        uint32_t q_depth = config.get<uint32_t>(lg_prefix + lgi + ".q_depth", 1); 
+        uint32_t arrival_dist_mod = config.get<uint32_t>(lg_prefix + lgi + ".arrival_dist", 100); //100 for not given
+        if(arrival_dist_mod==100){
+            lgp->lgs[tmp].arrival_dist=lgp->arrival_dist;
+        }
+        else{
+            lgp->lgs[tmp].arrival_dist = arrival_dist_mod;
+        }
+        lgp->lgs[tmp].q_depth = q_depth;
         lgp->lgs[tmp].lg_type = lg_type;
         lgp->lgs[tmp].next_cycle = 0;
         lgp->lgs[tmp].interval = (zinfo->phaseLength) / (IR);

@@ -61,6 +61,24 @@ int tc_map_insert(uint64_t in_ptag, uint64_t issue_cycle, uint64_t core_id) {
 	futex_lock(&lg_p->ptc_lock);
 	
 	if((lg_p->tc_map[ptag].core_id) != 0){
+		info("duplicate ptag found");
+		glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+		uint64_t sent_p = lg_p->sent_packets;
+		uint64_t done_p = nicInfo->latencies_size;
+		info("sent: %d, completed: %d",sent_p, done_p)
+		info("already have %lld", ptag);
+		info("remining rb on current core: %d", nicInfo->remaining_rb[nicInfo->sampling_phase_index-1]);
+		info("process_wq_entry called %d",nicInfo->process_wq_entry_count);
+		info("free rb called		  %d",nicInfo->free_rb_call_count);
+		info("rmc_send_withptag count %d",nicInfo->rmc_send_count);
+		info("valid deq_dpqCall count %d",nicInfo->deq_dpq_count);
+		info("enq_dpq count      	  %d",nicInfo->enq_dpq_count);
+		info("dpq size				  %d", nicInfo->dpq_size);
+		info("conseq_validDeqDpqCall  %d",nicInfo->conseq_valid_deq_dpq_count);
+		info("delat dpq size          %d",nicInfo->delta_dpq_size);
+		for(int iii=0; iii<1000;iii++){
+			info("delta_dpq_sizes[%d]: %d",iii, nicInfo->delta_dpq_sizes[iii]);
+		}
 		panic("already have %lld", ptag);
 	}
 
@@ -205,7 +223,7 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0) {
 	uint32_t lambda = lg_p->lgs[lg_i].interval;
 	double U = drand48();
 
-	switch(lg_p->arrival_dist){
+	switch(lg_p->lgs[lg_i].arrival_dist){
 		case 0: //uniform arrival rate
 			interval = lg_p->lgs[lg_i].interval;
 			break;
@@ -236,6 +254,11 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0) {
 
 			}
 			break;
+		case 3: // keep queue_depth
+			interval=1000; //set far away, check_cq_depth function in ooo_core.cpp will reset next_cycle
+
+
+			break;
 		default:
 			interval = lg_p->lgs[lg_i].interval;
 		break;
@@ -260,7 +283,10 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0) {
 		}
 	}
 	else{
-		((load_generator*)lg_p)->sum_interval = ((load_generator*)lg_p)->sum_interval + interval;
+		//((load_generator*)lg_p)->sum_interval = ((load_generator*)lg_p)->sum_interval + interval;
+		//can do same thing for normal sends
+		lg_p->sum_interval = lg_p->sum_interval + (cur_cycle-(lg_p->prev_cycle));
+		lg_p->lgs[lg_i].sum_interval = lg_p->lgs[lg_i].sum_interval + (cur_cycle-(lg_p->lgs[lg_i].prev_cycle));
 	}
 
 
@@ -270,14 +296,15 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0) {
 	((load_generator*)lg_p)->ptag++;
 
 	((load_generator*)lg_p)->sent_packets++;
+	lg_p->lgs[lg_i].sent_packets++;
 	//for debugging
 	uint64_t packet_size=512;//default
 	if(nicInfo->forced_packet_size!=0){
 		packet_size = nicInfo->forced_packet_size;
 	}
-	uint64_t total_rbufs = (nicInfo->recv_buf_pool_size) / packet_size;
+	uint64_t total_rbufs = (nicInfo->recv_buf_pool_size)*(lg_p->lgs[lg_i].num_cores) / packet_size;
 	if(((lg_p->sent_packets) % total_rbufs)==0){ // iterated through all recv buf - 512(rb count) * 18 (core count)
-		info("RB space iterated %d-th time: sampling phase %d (for 1024p_512rb, 18 core)", ((lg_p->sent_packets / total_rbufs)),nicInfo->sampling_phase_index);
+		info("RB space iterated %d-th time: sampling phase %d", ((lg_p->sent_packets / total_rbufs)),nicInfo->sampling_phase_index);
 	}
 
 	if (((load_generator*)lg_p)->sent_packets == ((load_generator*)lg_p)->target_packet_count) {
@@ -287,6 +314,7 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0) {
 	
 
 	((load_generator*)lg_p)->prev_cycle = cur_cycle;
+	((load_generator*)lg_p)->lgs[lg_i].prev_cycle = cur_cycle;
 	return 0;
 }
 
@@ -482,8 +510,8 @@ void get_IRSR_stat(uint64_t cur_cycle, load_generator* lg_p, glob_nic_elements* 
 
 	if((cur_cycle > nicInfo->next_phase_sampling_cycle) && (nicInfo->ready_for_inj==0xabcd)){
 		if((cur_cycle - (nicInfo->next_phase_sampling_cycle)) > 200){
-			info("cur_cycle is too far ahead of phase sampling cycle by %d", (cur_cycle - (nicInfo->next_phase_sampling_cycle)));
-			info("zsim_phases since last sampling phase: %d", ((zinfo->numPhases) - (nicInfo->last_zsim_pahse)));
+			//info("cur_cycle is too far ahead of phase sampling cycle by %d", (cur_cycle - (nicInfo->next_phase_sampling_cycle)));
+			//info("zsim_phases since last sampling phase: %d", ((zinfo->numPhases) - (nicInfo->last_zsim_pahse)));
 		}
 		uint32_t ii=nicInfo->sampling_phase_index;
 		nicInfo->sampling_phase_index++;
@@ -538,7 +566,9 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 
 	uint32_t core_i = lg_p->lgs[lg_i].last_core;
 	uint32_t cq_size = get_cq_size(core_i);
-	get_IRSR_stat(cur_cycle, lg_p, nicInfo, core_i, cq_size);
+	if(nicInfo->sampling_phase_index < 100000 ){ 
+		get_IRSR_stat(cur_cycle, lg_p, nicInfo, core_i, cq_size);
+	}
 
 	uint32_t herd_msg_size = 512;
 	uint32_t packet_size = herd_msg_size;
@@ -776,6 +806,11 @@ int free_recv_buf_addr(uint64_t buf_addr, uint32_t core_id) {
 	*       (added layer of function for easier edit/debug)
 	*/
 
+	//dbg count
+	futex_lock(&(nicInfo->ptag_dbug_lock));
+	nicInfo->free_rb_call_count++;
+	futex_unlock(&(nicInfo->ptag_dbug_lock));
+
 	uint64_t buf_base = (uint64_t)(&(NICELEM.recv_buf[0]));
 	uint64_t offset = buf_addr - buf_base;
 	uint32_t head = (uint32_t)(offset); //divide by size of buffer entry in bytes
@@ -792,7 +827,7 @@ int free_recv_buf_addr(uint64_t buf_addr, uint32_t core_id) {
 int resize_latencies_arr() {
 	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 
-	uint64_t new_capa = (nicInfo->latencies_capa) + 10000;
+	uint64_t new_capa = (nicInfo->latencies_capa) * 2;
 
 	uint64_t * new_latencies = gm_calloc<uint64_t>(new_capa);
 
@@ -856,17 +891,30 @@ int enq_dpq(uint64_t lbuf_addr, uint64_t end_time, uint64_t ptag, uint64_t lengt
 	nicInfo->dpq_size++;
 	//info("dpq_size = %d", nicInfo->dpq_size);
 	futex_unlock(&(nicInfo->dpq_lock));
+	
+	///debug count
+	futex_lock(&(nicInfo->ptag_dbug_lock));
+	nicInfo->enq_dpq_count++;
+	futex_unlock(&(nicInfo->ptag_dbug_lock));
 
 	return 0;
 }
 
 int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d/*MemObject* dest*/, uint64_t core_cycle, uint16_t level, uint16_t inval = 0) {
+	
 	/*
 	* deq_dpq - run by nic_core in bbl(). gets the packet latency info from tc_map
 	*			uarch access to memobject and record
 	*/
 	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
+
+	//debug 
+	nicInfo->delta_dpq_size = nicInfo->dpq_size - nicInfo->last_dpq_size;
+	nicInfo->last_dpq_size = nicInfo->dpq_size;
+	nicInfo->delta_dpq_sizes[((nicInfo->delta_dpq_index++) % 1000)]=nicInfo->delta_dpq_size;
+
+
 
 	futex_lock(&(nicInfo->dpq_lock));
 	//while () {
@@ -879,6 +927,11 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			//info("dpq_size = %lld",nicInfo->dpq_size);
 			nicInfo->dpq_size--;
 			futex_unlock(&(nicInfo->dpq_lock));
+
+
+			////debug counters
+			nicInfo->last_deq_dpq_call_valid=true;
+			nicInfo->conseq_valid_deq_dpq_count++;
 				
 			uint64_t end_cycle = dp->end_cycle;
 
@@ -933,6 +986,19 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			uint32_t start_phase = tmstmp.phase;
 			//uint32_t start_bbl = (*(lg_p->tc_map))[ptag].bbl;
 
+			//debug
+			if(ptag>65536) info("ptag > 65536 in deq_dpq");
+			if(lg_p->tc_map[ptag].core_id==0){
+				info("deq_dpq: tc_mam[%d] is already empty",ptag);
+			}
+			///////////////
+
+			//debug count
+			futex_lock(&(nicInfo->ptag_dbug_lock));
+			nicInfo->deq_dpq_count++;
+			futex_unlock(&(nicInfo->ptag_dbug_lock));
+
+
 			lg_p->tc_map[ptag].core_id=0;
 			//lg_p->tc_map_core->erase(ptag);
 			//lg_p->tc_map_phase->erase(ptag);
@@ -966,9 +1032,12 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 				info("all packets received");
 			}
 		//std::cout << "Packet Tag: " << ptag << ", core "<<core_id << ", start_cycle: " << start_cycle << ", end_cycle: " << end_cycle << ", p_latency: " << p_latency << std::endl;
+		
 		}
 		else {
 			futex_unlock(&(nicInfo->dpq_lock));
+			nicInfo->last_deq_dpq_call_valid=false;
+			nicInfo->conseq_valid_deq_dpq_count=0;
 		}
 	//}
 
@@ -977,6 +1046,10 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 
 void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elements* nicInfo)
 {
+	//debug count
+	futex_lock(&(nicInfo->ptag_dbug_lock));
+	nicInfo->process_wq_entry_count++;
+	futex_unlock(&(nicInfo->ptag_dbug_lock));
 	/*
 	* process_wq_entry - handles the wq_entry by calling appropirate action based on OP
 	*/
@@ -994,7 +1067,12 @@ void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elemen
 	}
 
 	if (cur_wq_entry.op == RMC_SEND)
-	{	/*
+	{	
+		//debug count
+		futex_lock(&(nicInfo->ptag_dbug_lock));
+		nicInfo->rmc_send_count++;
+		futex_unlock(&(nicInfo->ptag_dbug_lock));
+		/*
 		if(nicInfo->send_in_loop){
 			assert(nicInfo->nic_elem[core_id].packet_pending==true);
 			futex_lock(&nicInfo->nic_elem[core_id].packet_pending_lock);

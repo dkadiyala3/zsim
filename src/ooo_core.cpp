@@ -423,7 +423,7 @@ inline void OOOCore::bbl(Address bblAddr, BblInfo* bblInfo) {
                             uint64_t reqSatisfiedCycle = dispatchCycle;
                                                     
                             while (size) {
-                                reqSatisfiedCycle = max(l1d->clean(addr, dispatchCycle) + L1D_LAT, reqSatisfiedCycle);
+                                reqSatisfiedCycle = max(l1d->clean(addr, dispatchCycle, nicInfo->clean_recv) + L1D_LAT, reqSatisfiedCycle);
                                 cRec.record(curCycle, dispatchCycle, reqSatisfiedCycle);
                                 addr += 64;
                                 size--;

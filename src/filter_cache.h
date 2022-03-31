@@ -223,7 +223,6 @@ class FilterCache : public Cache {
 
         uint64_t replace(Address vLineAddr, uint32_t idx, bool isLoad, uint64_t curCycle, uint32_t source, uint32_t childId, uint32_t flags, int lvl) {
             Address procMask_f = procMask;
-            
             //Don't apply mask if it's a NIC related address
             Address gm_base_addr = 0x00ABBA000000; // defined in galloc.cpp
             //Address gm_seg_size = 1<<30; //TODO: just use default? or wire it from init
