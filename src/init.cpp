@@ -308,7 +308,8 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
         //Filter cache optimization
         if (type != "Simple") panic("Terminal cache %s can only have type == Simple", name.c_str());
         if (arrayType != "SetAssoc" || hashType != "None" || replType != "LRU") panic("Invalid FilterCache config %s", name.c_str());
-        cache = new FilterCache(numSets, numLines, cc, array, rp, accLat, invLat, name, level);
+        uint32_t extra_latency = config.get<uint32_t>(prefix + "extra_latency", 0);
+        cache = new FilterCache(numSets, numLines, cc, array, rp, accLat, invLat, name, level, extra_latency);
     }
 
 #if 0
@@ -1095,14 +1096,6 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     //nicInfo->latencies_list = gm_calloc<uint64_t>(LAT_ARR_SIZE);
     nicInfo->latencies_capa = LAT_ARR_SIZE;
     //nicInfo->latencies_list_capa = LAT_ARR_SIZE;
-
-    uint32_t recv_buf_pool_size = config.get<uint32_t>("sim.recv_buf_pool_size", 524288);
-    nicInfo->recv_buf_pool_size = recv_buf_pool_size;
-    //nicInfo->latencies = gm_calloc<uint64_t>(LAT_ARR_SIZE);
-    for (uint64_t i = 0; i < zinfo->numCores; i++) {
-        nicInfo->nic_elem[i].recv_buf = gm_calloc<z_cacheline>(recv_buf_pool_size);
-        nicInfo->nic_elem[i].rb_dir = gm_calloc<recv_buf_dir_t>(recv_buf_pool_size);
-    }
 
     nicInfo->clean_recv = config.get<bool>("sim.clean_recv", false);
 

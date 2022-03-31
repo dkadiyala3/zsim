@@ -353,12 +353,6 @@ uint64_t DDRMemory::access(MemReq& req) {
         case PUTX:
             total_access_count.inc();
             *req.state = I;
-            if(req.type == PUTX){ // PUTS case doesn't break, so add this if
-                if(is_rb_addr(req.lineAddr)){
-                    //increment rb dirty eviction count
-                    rb_dirty_evic_count.inc();
-                }
-            }
             break;
         case GETS:
             if(!(req.flags & MemReq::PKTOUT))

@@ -824,7 +824,6 @@ class DDIOPartReplPolicy : public PartReplPolicy, public LegacyReplPolicy {
                                 }
                                 else if (c->p == 0) {
                                     // new candidate is ddio line, use it
-                                    assert(best->p != 0);
                                     bestId = id;
                                 }
                                 else if (c->p != 0) {
@@ -840,26 +839,19 @@ class DDIOPartReplPolicy : public PartReplPolicy, public LegacyReplPolicy {
                                 break;
                             case 3:       // app lines evicted first 
                                 if (c->p != 0 && best->p != 0) {
-                                    //assert(incomingLinePart != 0 || (incomingLinePart == 0 && c->p != 3 && best->p != 3));
                                     // both candidates are app lines
                                     if (c->ts < best->ts) bestId = id;
                                 }
                                 else if (c->p != 0) {
                                     // new candidate is app line, use it
-                                    //assert(incomingLinePart != 0 || (incomingLinePart == 0 && c->p != 3 ));
-                                    //assert(best->p == 0);
                                     bestId = id;
                                 }
                                 else if (c->p == 0) {
                                     // new candidate is ddio line
                                     if (best->p != 0) {
-                                        //assert(incomingLinePart == 0 || (incomingLinePart != 0 && best->p != 3));
                                         // current best is app line, use it
                                     }
                                     else {
-                                        //if (incomingLinePart != 0){
-                                        //    panic("way:%lld",way);
-                                        //}
                                         // current best us ddio line
                                         if (c->ts < best->ts) bestId = id;
                                     }
@@ -868,8 +860,7 @@ class DDIOPartReplPolicy : public PartReplPolicy, public LegacyReplPolicy {
                         }
 
                     }
-					*/
-                    /////////////////// 
+
                 }
             }
         }
