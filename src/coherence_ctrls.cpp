@@ -420,10 +420,27 @@ uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessTyp
         }
     }
     else if (srcId > 1 && type != CLEAN && type != CLEAN_S) {
-        if(isMiss)
-            appPutMiss.inc();
-        else 
-            appPutHit.inc(); 
+        switch (stat_group) {
+            case NF0: 
+                if(isMiss)
+                    appPutMiss.inc();
+                else 
+                    appPutHit.inc();
+                break;
+            case NF1:
+                if(isMiss)
+                    appPutMiss_grp1.inc();
+                else 
+                    appPutHit_grp1.inc();
+                break;
+            case NNF:
+                if(isMiss)
+                    appPutMiss_NNF.inc();
+                else 
+                    appPutHit_NNF.inc();
+                break;
+            default: panic("appPut didn't belong to any grp?");
+        }
     }
     
     assert_msg(respCycle >= cycle, "XXX %ld %ld", respCycle, cycle);
