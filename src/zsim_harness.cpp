@@ -325,7 +325,7 @@ void dump_rb_use_counters(){
 }
 
 void dump_IR_SR_stat(){
-    /*
+    
     load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
     if (lg_p->num_loadgen==0) {
         return;
@@ -352,7 +352,7 @@ void dump_IR_SR_stat(){
         f3 << std::endl;
     }
     f3.close();
-    */
+    
 }
 
 void generate_raw_timestamp_files(bool run_success){
@@ -721,7 +721,7 @@ int main(int argc, char *argv[]) {
 			}
         }
     }
-    //dump_IR_SR_stat();
+    dump_IR_SR_stat();
 
 
     uint32_t exitCode = 0;

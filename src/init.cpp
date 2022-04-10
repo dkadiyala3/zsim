@@ -1023,6 +1023,10 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
     Config config(configFile);
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> refs/remotes/origin/nic_dev
 
 
     //Debugging
