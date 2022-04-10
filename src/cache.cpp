@@ -76,7 +76,7 @@ uint64_t Cache::access(MemReq& req) {
         if (correct_level) {
             uint32_t temp = req_level - 1;
             req.flags  = (req.flags & 0xffff) | (temp << 16);
-            bool updateReplacement = (req.type == GETS) || (req.type == GETX);
+            bool updateReplacement = (req.type == GETS) || (req.type == GETX) || (req.type == CLEAN_S);
             lineId = array->lookup(req.lineAddr, &req, updateReplacement);
             respCycle += accLat;
 
@@ -182,6 +182,7 @@ void Cache::startInvalidate() {
 }
 
 uint64_t Cache::finishInvalidate(const InvReq& req) {
+
     int32_t lineId = array->lookup(req.lineAddr, nullptr, false);
     uint64_t respCycle = req.cycle;
     size_t found = name.find("l3");

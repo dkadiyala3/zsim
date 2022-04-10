@@ -99,7 +99,7 @@ successStruct rmc_check_cq(rmc_wq_t *wq, rmc_cq_t *cq){
 
 			//FIXME: tid supposed to be used like this?
 			tid = raw_cqe_entry.tid;
-			std::cout<<"APP - invalidating wq entry "<<tid<<std::endl;
+			//std::cout<<"APP - invalidating wq entry "<<tid<<std::endl;
 	        
 			//wq->q[tid].valid = 0;
 	
