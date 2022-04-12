@@ -208,6 +208,8 @@ uint64_t TimingCache::access(MemReq& req) {
                 Address wbLineAddr;
                 lineId = array->preinsert(req.lineAddr, &req, &wbLineAddr); //find the lineId to replace
                 //info("[%s] Evicting 0x%lx", name.c_str(), wbLineAddr);
+                req.clear(MemReq::INGR_EVCT);
+                req.clear(MemReq::EGR_EVCT);
                 int i=3;
                 glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
                 while (i < nicInfo->expected_core_count + 3){
@@ -221,7 +223,7 @@ uint64_t TimingCache::access(MemReq& req) {
                         req.set(MemReq::INGR_EVCT);
                         break;
                     }
-                    if (wbLineAddr >= base_ing && wbLineAddr <= top_ing) {
+                    if (wbLineAddr >= base_egr && wbLineAddr <= top_egr) {
                         req.set(MemReq::EGR_EVCT);
                         break;
                     }

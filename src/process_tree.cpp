@@ -51,7 +51,7 @@ static void DumpEventualStats(uint32_t procIdx, const char* reason) {
     zinfo->trigger = p;
     //zinfo->eventualStatsBackend->dump(true /*buffered*/);
 
-	for (StatsBackend* backend : *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
+	for (StatsBackend* backend : *(zinfo->statsBackends)) backend->dump( false /*unbuffered, write out*/);
 
 
 

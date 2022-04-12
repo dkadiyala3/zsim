@@ -37,6 +37,7 @@
 #include "stats.h"
 
 #include <unordered_map>
+#include <iostream>
 
 //TODO: Now that we have a pure CC interface, the MESI controllers should go on different files.
 
@@ -104,6 +105,8 @@ class MESIBottomCC : public GlobAlloc {
         Counter appMiss, appHit, nicMiss, nicHit;
         Counter appPutMiss, appPutHit;
 
+        Counter profCleanHit, profCleanMiss;
+
         //NF grp 1: second group to create LLC contention
         Counter netMiss_core_rb_grp1, netMiss_core_lb_grp1, netMiss_nic_rb_grp1, netMiss_nic_lb_grp1;
         Counter netHit_core_rb_grp1, netHit_core_lb_grp1, netHit_nic_rb_grp1, netHit_nic_lb_grp1;
@@ -136,7 +139,6 @@ class MESIBottomCC : public GlobAlloc {
 
         inline bool isExclusive(int32_t lineId) { // this function is used at tcc to decide whether a GETS will be answered with the line in S or E
             if(lineId == -1) {
-                assert(nonInclusiveHack);
                 return true;  // we don't have the line in the llc. if someone above us has it, numSharers will take care of it
             }
             MESIState state = array[lineId];
@@ -168,6 +170,9 @@ class MESIBottomCC : public GlobAlloc {
             appHit.init("appHit","App data-related GET hits");
             //nicMiss.init("nicMiss","App data-related GET misses");
             //nicHit.init("nicHit","App data-related GET hits");
+
+            profCleanHit.init("cleanHit", "Clean_S hits");
+            profCleanMiss.init("cleanMiss", "Clean_S misses");
 
             appPutMiss.init("appPutMiss","App data-related PUT misses");
             appPutHit.init("appPutHit","App data-related PUT hits");
@@ -228,6 +233,9 @@ class MESIBottomCC : public GlobAlloc {
             //parentStat->append(&nicMiss);
             //parentStat->append(&nicHit);
             
+            parentStat->append(&profCleanHit);
+            parentStat->append(&profCleanMiss);
+
             parentStat->append(&netMiss_core_lb_grp1);
             parentStat->append(&netHit_core_lb_grp1);
             parentStat->append(&netMiss_core_rb_grp1);
@@ -331,7 +339,7 @@ class MESITopCC : public GlobAlloc {
         g_vector<uint32_t> childrenRTTs;
         uint32_t numLines;
 
-        g_unordered_map<uint64_t,Entry*> directory;
+        g_unordered_map<uint64_t,Entry> directory;
 
         bool nonInclusiveHack;
 
@@ -346,6 +354,7 @@ class MESITopCC : public GlobAlloc {
                 array[i].clear();
             }
 
+            directory[0].clear();
             futex_init(&ccLock);
         }
 
@@ -373,7 +382,10 @@ class MESITopCC : public GlobAlloc {
         }
 
         bool existsInPrivate(uint64_t lineAddr) {
-            return (!directory.empty() && directory.count(lineAddr) > 0);
+            if (nonInclusiveHack)
+                return (!directory.empty() && directory.count(lineAddr) > 0);
+            else
+                return true;
         }
 
         void processNonInclusiveWriteback(Address lineAddr, uint64_t srcId);
@@ -481,6 +493,9 @@ class MESICC : public CC {
                 if (req.type == GETX) {
                     if (req.is(MemReq::PKTOUT)) {
                         return false;
+                    }
+                    else if (req.is(MemReq::PKTIN)){
+                        return true;
                     }
                     return tcc->existsInPrivate(req.lineAddr);//false;   // non-allocating reads
                 }

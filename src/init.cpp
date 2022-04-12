@@ -1023,10 +1023,6 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
     Config config(configFile);
 
-<<<<<<< HEAD
-=======
-
->>>>>>> refs/remotes/origin/nic_dev
 
 
     //Debugging
@@ -1096,7 +1092,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     nicInfo->recv_buf_pool_size = recv_buf_pool_size;
     //nicInfo->latencies = gm_calloc<uint64_t>(LAT_ARR_SIZE);
     for (uint64_t i = 0; i < MAX_NUM_CORES; i++) {
-        nicInfo->nic_elem[i].recv_buf = gm_memalign<z_cacheline>(CACHE_LINE_BYTES,recv_buf_pool_size); //gm_calloc<z_cacheline>(recv_buf_pool_size);
+        nicInfo->nic_elem[i].recv_buf = gm_calloc<z_cacheline>(recv_buf_pool_size);//gm_memalign<z_cacheline>(CACHE_LINE_BYTES,recv_buf_pool_size); //gm_calloc<z_cacheline>(recv_buf_pool_size);
         nicInfo->nic_elem[i].rb_dir = gm_calloc<recv_buf_dir_t>(recv_buf_pool_size);
     }
 

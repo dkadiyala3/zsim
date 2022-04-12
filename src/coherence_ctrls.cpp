@@ -174,11 +174,11 @@ uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessTyp
     switch (type) {
         // A PUTS/PUTX does nothing w.r.t. higher coherence levels --- it dies here
         case PUTS: //Clean writeback, nothing to do (except profiling)
+            isMiss = (*state == I);
             if (nonInclusiveHack) 
                 *state = S;
             else
                 assert(*state != I);
-            isMiss = (*state == I);
             profPUTS.inc();
             break;
         case PUTX: //Dirty writeback
@@ -278,7 +278,7 @@ uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessTyp
             break;
         case CLEAN:
             {
-                //*state = I;     // invalidate copy
+                *state = I;     // invalidate copy
                 uint32_t parentId = getParentId(lineAddr);
                 MemReq req = {lineAddr, CLEAN, selfId, state, cycle, &ccLock, *state, srcId, flags};  // we have reached the correct level for ingress, the following requests downwards should have the pktin flag set
                 uint32_t nextLevelLat = parents[parentId]->access(req) - cycle;
@@ -288,8 +288,39 @@ uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessTyp
             break;
         case CLEAN_S:
             {
+                /*
+                int i=3;
+                glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+                bool ex = false;
+                while (i < nicInfo->expected_core_count + 3){
+                    Address base_ing = (Address)(nicInfo->nic_elem[i].recv_buf) >> lineBits;
+                    uint64_t size_ing = nicInfo->recv_buf_pool_size; 
+                    Address top_ing = ((Address)(nicInfo->nic_elem[i].recv_buf) + size_ing) >> lineBits;
+                    Address base_egr = (Address)(nicInfo->nic_elem[i].lbuf) >> lineBits;
+                    uint64_t size_egr = 256*nicInfo->forced_packet_size;
+                    Address top_egr = ((Address)(nicInfo->nic_elem[i].lbuf) + size_egr) >> lineBits;
+                    if (lineAddr >= base_ing && lineAddr <= top_ing) {
+                        ex = true;
+                        break;
+                    }
+                    i++;
+                }
+                assert(ex);
+                if (*state == I) {
+                    profCleanMiss.inc();
+                }
+                else {
+                    profCleanHit.inc();
+                    if (nonInclusiveHack) {
+                        if (*state == M)
+                            *state = S;
+                    }
+                    else 
+                        *state = I;
+                }
+                */
                 uint32_t parentId = getParentId(lineAddr);
-                MemReq req = {lineAddr, CLEAN_S, selfId, state, cycle, &ccLock, *state, srcId, flags};  // we have reached the correct level for ingress, the following requests downwards should have the pktin flag set
+                MemReq req = {lineAddr, CLEAN_S, selfId, state, cycle, &ccLock, *state, srcId, flags}; 
                 uint32_t nextLevelLat = parents[parentId]->access(req) - cycle;
                 uint32_t netLat = parentRTTs[parentId];
                 respCycle += nextLevelLat + netLat;
@@ -521,13 +552,17 @@ uint64_t MESITopCC::sendInvalidates(Address lineAddr, int32_t lineId, InvType ty
     //assert(lineId > -1);
 
     Entry* e;
-    if (directory.count(lineAddr) == 0 || directory[lineAddr]->numSharers == 0) {     // no private copies above me 
-        return cycle;
+    if (!nonInclusiveHack){
+        e = &array[lineId];
     }
-    else {      // private copies exist above me
-        e = directory[lineAddr];
+    else {
+        if (directory.count(lineAddr) == 0 || directory[lineAddr].numSharers == 0) {     // no private copies above me 
+            return cycle;
+        }
+        else {      // private copies exist above me
+            e = &directory[lineAddr];
+        }
     }
-     
     //Don't propagate downgrades if sharers are not exclusive.
     if (type == INVX && !e->isExclusive()) {
         return cycle;
@@ -562,8 +597,8 @@ uint64_t MESITopCC::sendInvalidates(Address lineAddr, int32_t lineId, InvType ty
 
 void MESITopCC::processNonInclusiveWriteback(Address lineAddr, uint64_t srcId) {
     if (!nonInclusiveHack) panic("this cache should be inclusive");
-    directory[lineAddr]->sharers[srcId] = false;
-    directory[lineAddr]->numSharers--;
+    directory[lineAddr].sharers[srcId] = false;
+    directory[lineAddr].numSharers--;
 
     return;
 }
@@ -572,8 +607,9 @@ uint64_t MESITopCC::processEviction(Address wbLineAddr, int32_t lineId, bool* re
     if (nonInclusiveHack) {
         // Don't invalidate anything, just clear our entry
         assert(lineId > -1);
-        if (directory.count(wbLineAddr) > 0 && directory[wbLineAddr]->numSharers == 0) {
-            directory[wbLineAddr]->clear();
+        if (directory.count(wbLineAddr) > 0 && directory[wbLineAddr].numSharers == 0) {
+            directory.erase(wbLineAddr);
+            //directory[wbLineAddr]->clear();
         }
         //assert(directory.count(wbLineAddr) > 0);
         //directory[wbLineAddr]->exists = false;      // line was evicted from the LLC, but it might still be in priv caches
@@ -583,20 +619,26 @@ uint64_t MESITopCC::processEviction(Address wbLineAddr, int32_t lineId, bool* re
     } else {
         //Send down invalidates
         return sendInvalidates(wbLineAddr, lineId, INV, reqWriteback, cycle, srcId);
+        //directory.erase(wbLineAddr);
     }
 }
 
 uint64_t MESITopCC::processAccess(Address lineAddr, int32_t lineId, AccessType type, uint32_t childId, bool haveExclusive,
                                   MESIState* childState, bool* inducedWriteback, uint64_t cycle, uint32_t srcId, uint32_t flags) {
     Entry* e; 
-    //e = &array[lineId];
     bool alloc = false;
-    if (directory.empty() || (!directory.empty() && directory.count(lineAddr) == 0)){
-        directory[lineAddr] = (Entry*)gm_malloc(sizeof(Entry));
-        directory[lineAddr]->clear();
-        alloc = true;
+    
+    if (!nonInclusiveHack)
+        e = &array[lineId];
+    else {
+        if (directory.empty() || directory.count(lineAddr) == 0){
+            //directory[lineAddr] = (Entry*)gm_malloc(sizeof(Entry));
+            directory[lineAddr].clear();
+            alloc = true;
+            assert(directory.size() < directory.max_size());
+        }
+        e = &directory[lineAddr];
     }
-    e = directory[lineAddr];
     
     uint64_t respCycle = cycle;
     switch (type) {
@@ -710,14 +752,41 @@ uint64_t MESITopCC::processAccess(Address lineAddr, int32_t lineId, AccessType t
                 }
 
                 // Invalidate all copies
-                respCycle = sendInvalidates(lineAddr, lineId, INV, inducedWriteback, cycle, srcId);
+                if (e->numSharers > 0)
+                    respCycle = sendInvalidates(lineAddr, lineId, INV, inducedWriteback, cycle, srcId);
 
-                *childState = I;
+                //*childState = I;
                 e->clear();
             }
             break;
         case CLEAN_S:
             {
+                /*
+                if(!nonInclusiveHack) {
+                    if (e->sharers[childId]) {
+                    e->sharers[childId] = false;
+                    assert(e->numSharers>0);
+                    e->numSharers--;
+                }
+
+                // Invalidate all copies
+                if (e->numSharers > 0)
+                    respCycle = sendInvalidates(lineAddr, lineId, INV, inducedWriteback, cycle, srcId);
+
+                //*childState = I;
+                e->clear();
+                }
+
+                else {
+                    if (e->sharers[childId]) {
+                    e->sharers[childId] = false;
+                    assert(e->numSharers>0);
+                    e->numSharers--; 
+                    e->exclusive = false;
+                    if (e->numSharers == 0)
+                        e->clear();
+                    }
+                }*/
 
                 bool include = false;
                 if (e->sharers[childId]) {
