@@ -808,13 +808,21 @@ class DDIOPartReplPolicy : public PartReplPolicy, public LegacyReplPolicy {
                 }
             } else  {
                 if ((wayPartIndex[way])[incomingLinePart]) {
-                    if (best == nullptr || !cc->isValid(id)) {
+                    if (best == nullptr) {
                         bestId = id;
-                    } else {
+                    } else if (!cc->isValid(id)) {
+                        if (cc->isValid(bestId)) {
+                            bestId = id;
+                        }
+                    }
+                    else {
                         switch (policy) {
                             case 0:   // lru
                                 if (c->ts < best->ts) {
-                                    bestId = id;
+                                    assert(cc->isValid(id));
+                                    if (cc->isValid(bestId)) {
+                                        bestId = id;  
+                                    }
                                 }
                                 break;
                             case 1: // prioritize opposite partition
