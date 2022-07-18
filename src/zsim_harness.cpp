@@ -386,9 +386,9 @@ void generate_raw_timestamp_files(bool run_success){
     for(int i=0; i<MAX_NUM_CORES; i++) {
         if(nicInfo->nic_elem[i].ts_nic_idx) {
 			if(run_success){
-            	assert(nicInfo->nic_elem[i].ts_idx*2 == nicInfo->nic_elem[i].ts_nic_idx*4);
-            	assert(nicInfo->nic_elem[i].phase_nic_idx == nicInfo->nic_elem[i].ts_nic_idx);
-            	assert(nicInfo->nic_elem[i].ts_idx/4 == nicInfo->nic_elem[i].phase_idx);
+            	//assert(nicInfo->nic_elem[i].ts_idx*2 == nicInfo->nic_elem[i].ts_nic_idx*4);
+            	//assert(nicInfo->nic_elem[i].phase_nic_idx == nicInfo->nic_elem[i].ts_nic_idx);
+            	//assert(nicInfo->nic_elem[i].ts_idx/4 == nicInfo->nic_elem[i].phase_idx);
 			}
 			else{
 				//run failed. sync counts for ts and ts_nic
@@ -494,6 +494,9 @@ void generate_raw_timestamp_files(bool run_success){
             latency_hist_file <<"NF"<<i<<"_average interval: "<<nf_average_interval<<std::endl;
         }
     }
+
+    latency_hist_file << "dropped_packets : "<<nicInfo->dropped_packets<<std::endl;
+    latency_hist_file << "packet_drop_rate: "<<((nicInfo->dropped_packets)*100)/(lg_p->lgs[0].sent_packets)<<"%"<<std::endl;
 
 	latency_hist_file.close();
 }

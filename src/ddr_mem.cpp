@@ -829,7 +829,7 @@ void DDRMemory::initTech(const char* techName) {
         tWTR = 4;
         tWR = 24;
         tRFC = 256;
-        tREFI = 12480; //3.9us according to spec. divided by ns
+        tREFI = 12480; //7.8 according to spec. divided by ns
     }
     else if(tech == "DDR4-2400"){
         tCK = 0.833; // ns; all other in mem cycles

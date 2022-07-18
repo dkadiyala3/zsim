@@ -108,6 +108,28 @@ class FilterCache : public Cache {
             Address vLineAddr = vAddr >> lineBits;
             uint32_t idx = vLineAddr & setMask;
             uint64_t availCycle = filterArray[idx].availCycle; //read before, careful with ordering to avoid timing races
+
+            if (lvl == 42) {       // ideal ingress coming from app core, if the data is nic-related return 0 latency
+                Address gm_base_addr = 0x00ABBA000000; // defined in galloc.cpp
+				//Address gm_seg_size = 1<<30; //TODO: just use default? or wire it from init
+            	glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());	
+            	Address gm_seg_size = nicInfo->gm_size;
+                Address nicLineAddr_bot = gm_base_addr >> lineBits;
+                Address nicLineAddr_top = (gm_base_addr + gm_seg_size) >> lineBits;
+                if (vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) {
+                    int temp = extra_latency;                                                
+                    std::uniform_real_distribution<> unif(0,100);
+                    std::random_device rd;                                                  
+                    std::mt19937 gen(rd());                                                 
+                    if (unif(gen) < 20)
+                        temp = 0;
+                    return curCycle + temp;
+                }
+                else {
+                    lvl = level;
+                }
+            }
+
             if ((lvl == 8) || (lvl == level)) {
 				//if ideal case
 				//if vLineAddr in recv_buf range for this core
@@ -129,21 +151,6 @@ class FilterCache : public Cache {
                 } 
             }
 
-            if (lvl == 42) {       // ideal ingress coming from app core, if the data is nic-related return 0 latency
-                Address gm_base_addr = 0x00ABBA000000; // defined in galloc.cpp
-				//Address gm_seg_size = 1<<30; //TODO: just use default? or wire it from init
-            	glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());	
-            	Address gm_seg_size = nicInfo->gm_size;
-                Address nicLineAddr_bot = gm_base_addr >> lineBits;
-                Address nicLineAddr_top = (gm_base_addr + gm_seg_size) >> lineBits;
-                if (vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) {
-                    return curCycle + extra_latency;
-                }
-                else {
-                    lvl = level;
-                }
-            }
-
             if (source == 1742)
                 return replace(vLineAddr, idx, true, curCycle, srcId, 0, flags, (lvl == 8) ? level : lvl);
             else {
@@ -155,6 +162,26 @@ class FilterCache : public Cache {
             Address vLineAddr = vAddr >> lineBits;
             uint32_t idx = vLineAddr & setMask;
             uint64_t availCycle = filterArray[idx].availCycle; //read before, careful with ordering to avoid timing races
+            if (lvl == 42) {       // ideal ingress coming from app core, if the data is nic-related return 0 latency
+                Address gm_base_addr = 0x00ABBA000000; // defined in galloc.cpp
+                //Address gm_seg_size = 1<<30; //TODO: just use default? or wire it from init
+            	glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());	
+            	Address gm_seg_size = nicInfo->gm_size;
+                Address nicLineAddr_bot = gm_base_addr >> lineBits;
+                Address nicLineAddr_top = (gm_base_addr + gm_seg_size) >> lineBits;
+                if (vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) {
+                    int temp = extra_latency;                                                
+                    std::uniform_real_distribution<> unif(0,100);
+                    std::random_device rd;                                                  
+                    std::mt19937 gen(rd());                                                 
+                    if (unif(gen) < 20)
+                        temp = 0;
+                    return curCycle + temp;
+                }
+                else {
+                    lvl = level;
+                }
+            }
             if ((lvl == 8) || (lvl == level)) {
                 glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());	
                 //assume cq and wq return immediately
@@ -175,20 +202,7 @@ class FilterCache : public Cache {
                     return MAX(curCycle, availCycle);
                 } 
             }
-            if (lvl == 42) {       // ideal ingress coming from app core, if the data is nic-related return 0 latency
-                Address gm_base_addr = 0x00ABBA000000; // defined in galloc.cpp
-                //Address gm_seg_size = 1<<30; //TODO: just use default? or wire it from init
-            	glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());	
-            	Address gm_seg_size = nicInfo->gm_size;
-                Address nicLineAddr_bot = gm_base_addr >> lineBits;
-                Address nicLineAddr_top = (gm_base_addr + gm_seg_size) >> lineBits;
-                if (vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top) {
-                    return curCycle + extra_latency;
-                }
-                else {
-                    lvl = level;
-                }
-            }
+
             if (source == 1742)
                 return replace(vLineAddr, idx, false, curCycle, srcId, 0, flags, (lvl == 8) ? level : lvl);
             else {
@@ -277,7 +291,7 @@ class FilterCache : public Cache {
 
             //Due to the way we do the locking, at this point the old address might be invalidated, but we have the new address guaranteed until we release the lock
 
-            if (lvl == level) {
+            if (lvl == 8 || lvl == level) {
                 //Careful with this order
                 Address oldAddr = filterArray[idx].rdAddr;
                 filterArray[idx].wrAddr = isLoad? -1L : vLineAddr;

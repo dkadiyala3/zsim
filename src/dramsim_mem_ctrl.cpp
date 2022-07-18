@@ -79,6 +79,9 @@ DRAMSimMemory::DRAMSimMemory(string& dramTechIni, string& dramSystemIni, string&
     TickEvent<DRAMSimMemory>* tickEv = new TickEvent<DRAMSimMemory>(this, domain);
     tickEv->queue(0);  // start the sim at time 0
 
+    lastPhase = 0;
+    futex_init(&statsLock);
+
     name = _name;
 }
 
@@ -89,23 +92,101 @@ void DRAMSimMemory::initStats(AggregateStat* parentStat) {
     profWrites.init("wr", "Write requests"); memStats->append(&profWrites);
     profTotalRdLat.init("rdlat", "Total latency experienced by read requests"); memStats->append(&profTotalRdLat);
     profTotalWrLat.init("wrlat", "Total latency experienced by write requests"); memStats->append(&profTotalWrLat);
+
+    dirty_evict_ing.init("recv_dirty_evict", "dirty evicted recv lines"); memStats->append(&dirty_evict_ing);
+    dirty_evict_egr.init("lbuf_dirty_evict", "dirty evicted lbuf lines"); memStats->append(&dirty_evict_egr);
+    nic_ingr_get.init("nic_ingr_get", "dma nic writes"); memStats->append(&nic_ingr_get);
+    total_access_count.init("total_accesses", "count all requests at access method"); memStats->append(&total_access_count);
+    rb_dirty_evic_count.init("rb_dirty_evic", "count recv buf dirty evictinos to mem"); memStats->append(&rb_dirty_evic_count);
+
+
+    latencyHist.init("mlh", "latency histogram for memory requests", NUMBINS); memStats->append(&latencyHist);
+
     parentStat->append(memStats);
+}
+
+void DRAMSimMemory::EstimateBandwidth() {
+    // Access Count
+
+    uint64_t totalAccesses = profReads.get() + profWrites.get();
+    float curBandwidth = ((totalAccesses - lastAccesses)) / ((zinfo->numPhases-lastPhase)*(zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+
+	if(midx<200000-1){
+		mem_bwdth[midx++] = curBandwidth;
+        mem_bwdth[midx] = 1000000.0;
+        if(mem_bwdth==zinfo->mem_bwdth[0]){
+            zinfo->mem_bw_len=midx;
+        }
+	}
+    lastAccesses = totalAccesses;
+
+    lastPhase = zinfo->numPhases;
+}
+
+bool is_rb_addr_mine(Address lineaddr){
+    uint64_t num_cores = zinfo->numCores;
+    for(int i=0; i<num_cores;i++){
+        uint64_t rb_base=(uint64_t) nicInfo->nic_elem[i].recv_buf;
+        uint64_t rb_top =rb_base+nicInfo->recv_buf_pool_size;
+        uint64_t rb_base_line=rb_base>>lineBits;
+        uint64_t rb_top_line = rb_top>>lineBits;
+        //mem uses address splitter, so apply same to rb addresses
+        rb_base_line = rb_base_line / (nicInfo->num_controllers);               
+        rb_top_line = rb_top_line / (nicInfo->num_controllers); 
+        if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
+            return true;
+        }
+    }
+    return false;
 }
 
 uint64_t DRAMSimMemory::access(MemReq& req) {
 
     bool no_record = ((req.flags) & (MemReq::NORECORD)) != 0;
 
+    if(req.type == CLEAN) {
+        *req.state = I;
+        return req.cycle;
+    }
+
+    if(req.type == CLEAN_S) {
+        *req.state = S;
+        return req.cycle;
+    }   
+
+    if (nicInfo->ready_for_inj==0xabcd && zinfo->numPhases > lastPhase) {
+        futex_lock(&statsLock);
+        //Recheck, someone may have updated already
+        if (zinfo->numPhases > lastPhase) {
+            EstimateBandwidth();
+        }
+        futex_unlock(&statsLock);
+    }
+
     switch (req.type) {
         case PUTS:
         case PUTX:
+            total_access_count.inc();
             *req.state = I;
+            if(req.type == PUTX){ // PUTS case doesn't break, so add this if
+                if(is_rb_addr_mine(req.lineAddr)){
+                    //increment rb dirty eviction count
+                    rb_dirty_evic_count.inc();
+                }
+            }
             break;
         case GETS:
-            *req.state = req.is(MemReq::NOEXCL)? S : E;
+            if(!(req.flags & MemReq::PKTOUT))
+                *req.state = req.is(MemReq::NOEXCL)? S : E;
+	        total_access_count.inc();
             break;
         case GETX:
-            *req.state = M;
+            total_access_count.inc();
+            if(req.flags & MemReq::PKTIN || req.flags & MemReq::PKTOUT) {
+            }
+            else {
+                *req.state = M;
+            }
             break;
 
         default: panic("!?");
@@ -120,7 +201,21 @@ uint64_t DRAMSimMemory::access(MemReq& req) {
 
     if ((req.type != PUTS /*discard clean writebacks*/) && zinfo->eventRecorders[req.srcId]) {
         Address addr = req.lineAddr << lineBits;
-        bool isWrite = (req.type == PUTX);
+        bool isWrite = (req.type == PUTX || req.flags & MemReq::PKTIN);
+
+        if(req.type == PUTX) {
+            if (req.is(MemReq::INGR_EVCT)) {
+                dirty_evict_ing.inc();
+            }
+            else if (req.is(MemReq::EGR_EVCT)) {
+                dirty_evict_egr.inc();
+            }
+        }
+
+        if(req.is(MemReq::PKTIN)){
+            nic_ingr_get.inc();
+        }
+
         DRAMSimAccEvent* memEv = new (zinfo->eventRecorders[req.srcId]) DRAMSimAccEvent(this, isWrite, addr, domain);
         memEv->setMinStartCycle(req.cycle);
         TimingRecord tr = {addr, req.cycle, respCycle, req.type, memEv, memEv};
@@ -155,6 +250,8 @@ void DRAMSimMemory::DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t mem
     } else {
         profReads.inc();
         profTotalRdLat.inc(lat);
+        uint32_t bucket = std::min(NUMBINS-1, lat/BINSIZE);
+        latencyHist.inc(bucket, 1);
     }
 
     ev->release();

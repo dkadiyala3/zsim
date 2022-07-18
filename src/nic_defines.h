@@ -263,6 +263,11 @@ struct glob_nic_elements {
 	uint32_t pp_policy;
 	bool send_in_loop;
 	bool out_of_rbuf=false;
+
+	bool allow_packet_drop = false;
+	bool pd_flag = false;
+	uint64_t dropped_packets=0;
+	
 	bool closed_loop_done=false;
 	uint32_t load_balance=0;
 	uint32_t forced_packet_size=0;
@@ -353,7 +358,7 @@ struct load_generator {
 	//dbg
 	uint64_t sum_interval;
 	uint32_t prev_cycle;
-	
+	bool do_burst=0;
 
 	//int message; //may replace this to appropriate type
 	bool all_packets_sent=0, all_packets_completed=0;

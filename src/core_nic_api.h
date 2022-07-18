@@ -60,11 +60,13 @@ int tc_map_insert(uint64_t in_ptag, uint64_t issue_cycle, uint64_t core_id) {
 	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
 	futex_lock(&lg_p->ptc_lock);
 	
+	/*
 	if((lg_p->tc_map[ptag].core_id) != 0){
 		info("duplicate ptag found");
 		glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 		uint64_t sent_p = lg_p->sent_packets;
 		uint64_t done_p = nicInfo->latencies_size;
+		
 		info("sent: %d, completed: %d",sent_p, done_p)
 		info("already have %lld", ptag);
 		info("remining rb on current core: %d", nicInfo->remaining_rb[nicInfo->sampling_phase_index-1]);
@@ -79,7 +81,43 @@ int tc_map_insert(uint64_t in_ptag, uint64_t issue_cycle, uint64_t core_id) {
 		for(int iii=0; iii<1000;iii++){
 			info("delta_dpq_sizes[%d]: %d",iii, nicInfo->delta_dpq_sizes[iii]);
 		}
+		
 		panic("already have %lld", ptag);
+	}
+	*/
+	
+	uint16_t orig_ptag = ptag;
+
+	while((lg_p->tc_map[ptag].core_id) != 0){
+		ptag++;
+		assert(ptag<65536);
+		if(ptag==orig_ptag){
+			info("2^16 pending requests (out of ptag). Let's just call it quits");
+			glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+			uint64_t sent_p = lg_p->sent_packets;
+			uint64_t done_p = nicInfo->latencies_size;
+			info("sent: %d, completed: %d",sent_p, done_p)
+			info("already have %lld", ptag);
+			info("remining rb on current core: %d", nicInfo->remaining_rb[nicInfo->sampling_phase_index-1]);
+			info("process_wq_entry called %d",nicInfo->process_wq_entry_count);
+			info("free rb called		  %d",nicInfo->free_rb_call_count);
+			info("rmc_send_withptag count %d",nicInfo->rmc_send_count);
+			info("valid deq_dpqCall count %d",nicInfo->deq_dpq_count);
+			info("enq_dpq count      	  %d",nicInfo->enq_dpq_count);
+			info("dpq size				  %d", nicInfo->dpq_size);
+			info("conseq_validDeqDpqCall  %d",nicInfo->conseq_valid_deq_dpq_count);
+			info("delat dpq size          %d",nicInfo->delta_dpq_size);
+			for(int iii=0; iii<1000;iii++){
+				info("delta_dpq_sizes[%d]: %d",iii, nicInfo->delta_dpq_sizes[iii]);
+			}
+			info("dropped_packets: 		  %d",nicInfo->dropped_packets);
+			panic("2^16 pending requests (out of ptag). Let's just call it quits");
+		}
+	}
+
+	if(ptag!=orig_ptag){
+		lg_p->ptag = ptag;
+		in_ptag = ptag;
 	}
 
 	timestamp ts;
@@ -208,7 +246,7 @@ uint32_t get_cq_size(uint32_t core_i){
 
 //functions for interfacing load_generator
 
-int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0) {
+int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0, bool packet_dropped=false) {
 /*
 * update_loadgen- updates cycle and tag for load gen
 *					packet creation is done in RPCGEN::generatePackedRPC
@@ -229,7 +267,29 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0) {
 			break;
 		case 1:	//poissson arrival rate
 		{	
-			errno = 0;
+			/*
+			if(!lg_p->do_burst) {
+				if (rand()%1000 == 0)
+					lg_p->do_burst = 1;
+			}
+
+			if (lg_p->do_burst) {
+				if(lg_p->lgs[lg_i].burst_count < lg_p->lgs[lg_i].burst_len){
+					//don't change "next cycle", so we send next packet immediately
+					lg_p->lgs[lg_i].burst_count = lg_p->lgs[lg_i].burst_count+1;
+					interval = 0;
+				}
+				else{
+					//else reset counter set next cycle s.t. average interval is maintained
+					lg_p->lgs[lg_i].burst_count=0;
+					lg_p->do_burst = 0;
+					interval = (lg_p->lgs[lg_i].burst_len) * (lg_p->lgs[lg_i].interval);
+				}
+			}
+
+			else {
+				*/
+							errno = 0;
 			double temp = log(U);
 			while(errno == ERANGE) {
 				U = drand48();
@@ -237,6 +297,9 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0) {
 				temp = log(U);
 			}
 			interval = (uint64_t) floor((-1) * temp * lambda) + 1;
+			//}
+
+
 		}
 			break;
 		case 2: // burst and rest
@@ -285,15 +348,37 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0) {
 	else{
 		//((load_generator*)lg_p)->sum_interval = ((load_generator*)lg_p)->sum_interval + interval;
 		//can do same thing for normal sends
-		lg_p->sum_interval = lg_p->sum_interval + (cur_cycle-(lg_p->prev_cycle));
-		lg_p->lgs[lg_i].sum_interval = lg_p->lgs[lg_i].sum_interval + (cur_cycle-(lg_p->lgs[lg_i].prev_cycle));
+		//lg_p->sum_interval = lg_p->sum_interval + (cur_cycle-(lg_p->prev_cycle));
+		//lg_p->lgs[lg_i].sum_interval = lg_p->lgs[lg_i].sum_interval + (cur_cycle-(lg_p->lgs[lg_i].prev_cycle));
+		
+		if(!(lg_p->prev_cycle==0)){
+
+			lg_p->sum_interval = lg_p->sum_interval + (cur_cycle-(lg_p->prev_cycle));
+
+			lg_p->lgs[lg_i].sum_interval = lg_p->lgs[lg_i].sum_interval + (cur_cycle-(lg_p->lgs[lg_i].prev_cycle));
+
+			}
 	}
+
 
 
 
 	((load_generator*)lg_p)->lgs[lg_i].next_cycle = ((load_generator*)lg_p)->lgs[lg_i].next_cycle + interval;
 
+
+
+	((load_generator*)lg_p)->prev_cycle = cur_cycle;
+	((load_generator*)lg_p)->lgs[lg_i].prev_cycle = cur_cycle;
+
+	if(packet_dropped){ // just update scheduled cycles and return
+		return 0;
+		//((load_generator*)lg_p)->ptag++;
+	}
+	futex_lock(&lg_p->ptc_lock);
 	((load_generator*)lg_p)->ptag++;
+	futex_unlock(&lg_p->ptc_lock);
+
+
 
 	((load_generator*)lg_p)->sent_packets++;
 	lg_p->lgs[lg_i].sent_packets++;
@@ -313,8 +398,9 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0) {
 	}
 	
 
-	((load_generator*)lg_p)->prev_cycle = cur_cycle;
-	((load_generator*)lg_p)->lgs[lg_i].prev_cycle = cur_cycle;
+	//((load_generator*)lg_p)->prev_cycle = cur_cycle;
+	//((load_generator*)lg_p)->lgs[lg_i].prev_cycle = cur_cycle;
+	
 	return 0;
 }
 
@@ -591,12 +677,31 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 	if (rb_head > RECV_BUF_POOL_SIZE) {
 		//panic("core %d out of recv buffer, cycle %lu", core_id, cur_cycle);
 		/* Try graceful exit */
-		if(nicInfo->out_of_rbuf==false){
-			info("core %d out of recv buffer, cycle %lu", core_id, cur_cycle);
-		}
+		//if(nicInfo->out_of_rbuf==false){
+		//	info("core %d out of recv buffer, cycle %lu", core_id, cur_cycle);
+		//}
 
-		lg_p->all_packets_completed=true;
-		nicInfo->out_of_rbuf=true;
+		if(nicInfo->allow_packet_drop){
+			//increment drop counter
+			//update loadgen to count packet as sent and set next injection time
+			//timestamps are added 
+			//assertions for timestamp count at zsim_harness dump timestamp may need suppression?
+			nicInfo->dropped_packets++;
+			nicInfo->pd_flag = true; //for printing.. debug
+			update_loadgen(lg_p, cur_cycle, lg_i, true);
+			//info("packet dropped");
+			return 0;
+
+		}
+		else{
+			if(nicInfo->out_of_rbuf==false){
+				//info("core %d out of recv buffer, cycle %lu", core_id, cur_cycle);
+				info("core %d getting queue builtup, cycle %lu", core_id, cur_cycle);
+			}
+
+			lg_p->all_packets_completed=true;
+			nicInfo->out_of_rbuf=true;
+		}
 
 		return -1;
 	}
@@ -625,6 +730,7 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 			cRec->record(cur_cycle+i, cur_cycle+i, temp);
 			lsize--;
 			addr += 64;
+			
 			reqSatisfiedCycle = max(temp, reqSatisfiedCycle);
 			//i++;
 		}
@@ -634,9 +740,10 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 	//uint64_t ceq_cycle = (uint64_t)(((load_generator*)lg_p)->next_cycle);
 	create_CEQ_entry(recv_buf_addr, 0x7f, reqSatisfiedCycle/*cur_cycle*//*ceq_cycle*/, nicInfo, core_id);
 	//create_CEQ_entry(recv_buf_addr, 0x7f, 10/*ceq_cycle*/, nicInfo, core_id);
+	//info("packet injection for core %lld completed at cycle %lld",core_id, reqSatisfiedCycle);
 
 	//TODO may want to pass the reqSatisfiedcycle value back to the caller via updating an argument
-	//std::cout << "packet injection completed at " << reqSatisfiedCycle << std::endl;
+
 	return 0;
 
 }

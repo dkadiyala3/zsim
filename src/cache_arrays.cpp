@@ -67,6 +67,7 @@ void SetAssocArray::initStats(AggregateStat* parentStat) {
     nic_rb_way_hits.init("nic_rb_way_hits", "Hits per cache way",assoc);
     nic_rb_way_misses.init("nic_rb_way_inserts", "Insertions per cache way",assoc);
     rb_insert_server.init("rb_insert_server", "Insertions per cache way");
+    cpu_rx_hits.init("cpu_rx_hits", "CPU RX hits per cache way",assoc);
     //objStats->append(&netMisses_nic_rb);
     //objStats->append(&netMisses_nic_lb);
     //objStats->append(&netMisses_core);
@@ -81,6 +82,7 @@ void SetAssocArray::initStats(AggregateStat* parentStat) {
     objStats->append(&nic_rb_way_hits);
     objStats->append(&nic_rb_way_misses);
     objStats->append(&rb_insert_server);
+    objStats->append(&cpu_rx_hits);
     parentStat->append(objStats);
 }
 
@@ -103,13 +105,19 @@ int32_t SetAssocArray::lookup(const Address lineAddr, const MemReq* req, bool up
     for (uint32_t id = first; id < first + assoc; id++) {
         if (array[id].addr ==  lineAddr) {
             if (req != nullptr) {
+                if(req->type == CLEAN) {
+                    assert(array[id].lastUSer == APP);
+                }
                 if (req->srcId > 1) //  comming from app core
                     array[id].lastUSer = APP;
                 else                // coming from NIC
                     array[id].lastUSer = NIC;
                 if (req->is(MemReq::NETRELATED_ING) || req->is(MemReq::NETRELATED_EGR)){
                     array[id].nicType = NETWORK;
-                    if (req->srcId > 1) {
+                    if (req->srcId > 2) {
+                        if(req->is(MemReq::NETRELATED_ING)) {
+                            cpu_rx_hits.inc(id-first);
+                        }
                         //netHits_core.atomicInc();
                     }
                     else {
@@ -136,6 +144,7 @@ int32_t SetAssocArray::lookup(const Address lineAddr, const MemReq* req, bool up
         }
     }
     if (req != nullptr) {
+        
         if (req->flags & MemReq::NETRELATED_ING || req->flags & MemReq::NETRELATED_EGR) {
             if (req->srcId > 2) {
                 //netMisses_core.atomicInc();

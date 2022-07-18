@@ -877,6 +877,9 @@ static void InitSystem(Config& config) {
     bool send_in_loop = config.get<bool>("sim.send_in_loop", false);
 	nicInfo->send_in_loop = send_in_loop;
 
+    bool allow_packet_drop = config.get<bool>("sim.allow_packet_drop", false);
+	nicInfo->allow_packet_drop = allow_packet_drop;
+
     uint32_t load_balance = config.get<uint32_t>("sim.load_balance",0);
     nicInfo->load_balance = load_balance;
 	uint32_t forced_packet_size = config.get<uint32_t>("sim.forced_packet_size",512);
@@ -1062,17 +1065,24 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
     //init nic_elements ptr
     //glob_nic_elements* nicInfo= gm_calloc<glob_nic_elements>();
-    nicInfo = gm_calloc<glob_nic_elements>();
+    nicInfo = gm_memalign<glob_nic_elements>(CACHE_LINE_BYTES); //gm_calloc<glob_nic_elements>();//
     futex_init(&(nicInfo->dpq_lock));
     futex_init(&(nicInfo->ptag_dbug_lock));
-    
+
+    uint32_t recv_buf_pool_size = config.get<uint32_t>("sim.recv_buf_pool_size", 524288);
+    nicInfo->recv_buf_pool_size = recv_buf_pool_size;
+    for (uint64_t i = 0; i < MAX_NUM_CORES; i++) {
+        nicInfo->nic_elem[i].recv_buf = gm_memalign<z_cacheline>(CACHE_LINE_BYTES,recv_buf_pool_size); //gm_calloc<z_cacheline>(recv_buf_pool_size);
+        nicInfo->nic_elem[i].rb_dir = gm_memalign<recv_buf_dir_t>(CACHE_LINE_BYTES,recv_buf_pool_size);
+    }
+
     nicInfo->done_packet_q_head = NULL;
     nicInfo->done_packet_q_tail = NULL;
     futex_init(&(nicInfo->nic_lock));
     
     for (uint64_t i = 0; i < zinfo->numCores; i++) {
-        nicInfo->nic_elem[i].wq = gm_calloc<rmc_wq_t>();
-        nicInfo->nic_elem[i].cq = gm_calloc<rmc_cq_t>();
+        nicInfo->nic_elem[i].wq =  gm_memalign<rmc_wq_t>(CACHE_LINE_BYTES); //gm_calloc<rmc_wq_t>();//
+        nicInfo->nic_elem[i].cq = gm_memalign<rmc_cq_t>(CACHE_LINE_BYTES); //gm_calloc<rmc_cq_t>();//
         futex_init(&nicInfo->nic_elem[i].rb_lock);
         futex_init(&nicInfo->nic_elem[i].ceq_lock);
         futex_init(&nicInfo->nic_elem[i].rcp_lock);
@@ -1083,18 +1093,15 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         nicInfo->nic_elem[i].packet_pending = false;
         futex_init(&nicInfo->nic_elem[i].packet_pending_lock);
     }
-    nicInfo->latencies = gm_calloc<uint64_t>(LAT_ARR_SIZE);
+    nicInfo->latencies = gm_memalign<uint64_t>(CACHE_LINE_BYTES,LAT_ARR_SIZE); // gm_calloc<uint64_t>(LAT_ARR_SIZE);//
     //nicInfo->latencies_list = gm_calloc<uint64_t>(LAT_ARR_SIZE);
     nicInfo->latencies_capa = LAT_ARR_SIZE;
     //nicInfo->latencies_list_capa = LAT_ARR_SIZE;
 
-    uint32_t recv_buf_pool_size = config.get<uint32_t>("sim.recv_buf_pool_size", 524288);
-    nicInfo->recv_buf_pool_size = recv_buf_pool_size;
+
     //nicInfo->latencies = gm_calloc<uint64_t>(LAT_ARR_SIZE);
-    for (uint64_t i = 0; i < MAX_NUM_CORES; i++) {
-        nicInfo->nic_elem[i].recv_buf = gm_calloc<z_cacheline>(recv_buf_pool_size);//gm_memalign<z_cacheline>(CACHE_LINE_BYTES,recv_buf_pool_size); //gm_calloc<z_cacheline>(recv_buf_pool_size);
-        nicInfo->nic_elem[i].rb_dir = gm_calloc<recv_buf_dir_t>(recv_buf_pool_size);
-    }
+
+
 
     nicInfo->clean_recv = config.get<uint32_t>("sim.clean_recv", 0);
 
@@ -1179,7 +1186,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
     /// init Load Generator //
     void* lgp_void;
-    lgp_void = gm_calloc<load_generator>();
+    lgp_void = gm_memalign<load_generator>(CACHE_LINE_BYTES); //gm_calloc<load_generator>(); //
     load_generator* lgp = (load_generator*)lgp_void;
 
     //((load_generator*)lgp)->next_cycle = 0;
@@ -1187,7 +1194,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     //((load_generator*)lgp)->RPCGen = new RPCGenerator(100, 10); //moved to individual LG
 
 
-    lgp->tc_map = gm_calloc<timestamp>(65536);
+    lgp->tc_map = gm_memalign<timestamp>(CACHE_LINE_BYTES,65536); //gm_calloc<timestamp>(65536);//
 
     futex_init(&(((load_generator*)lgp)->ptc_lock));
     gm_set_lg_ptr(lgp_void);
@@ -1218,7 +1225,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     string lg_prefix = "sim.load_gen.";
     uint32_t num_loadgen = loadGenNames.size();
     lgp->num_loadgen = num_loadgen;
-    lgp->lgs = (load_gen_mod*)(gm_calloc<load_gen_mod>(num_loadgen));
+    lgp->lgs = (load_gen_mod*)(gm_memalign<load_gen_mod>(CACHE_LINE_BYTES,num_loadgen)); //(gm_calloc<load_gen_mod>(num_loadgen));//
     uint32_t tmp = 0;
     uint32_t start_core = 3; //2 nic cores + core for thread spawning master threads
     for (const char* lgi : loadGenNames) {

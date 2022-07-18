@@ -194,11 +194,15 @@ uint64_t TimingCache::access(MemReq& req) {
             int temp = req_level - 1;
             req.flags  = (req.flags & 0xffff) | (temp << 16);
             
-            bool updateReplacement = (req.type == GETS) || (req.type == GETX) || (req.type == CLEAN_S);
+            bool updateReplacement = (req.type == GETS) || (req.type == GETX) || (req.type == CLEAN);
             lineId = array->lookup(req.lineAddr, &req, updateReplacement);                                   
             respCycle += accLat;
 
             bool alloc = 0;
+
+            if (lineId == -1) {
+                //assert(req.type != CLEAN);
+            }
 
             if (lineId == -1 && cc->shouldAllocate(req)) {     // a NIC egress access that misses in the LLC should not allocate a line
                 //assert(cc->shouldAllocate(req)); //dsm: for now, we don't deal with non-inclusion in TimingCache
@@ -229,7 +233,6 @@ uint64_t TimingCache::access(MemReq& req) {
                     }
                     i++;
                 }
-
                 
                 //Evictions are not in the critical path in any sane implementation -- we do not include their delays
                 //NOTE: We might be "evicting" an invalid line for all we know. Coherence controllers will know what to do

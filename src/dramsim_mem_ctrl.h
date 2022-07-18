@@ -51,12 +51,21 @@ class DRAMSimMemory : public MemObject { //one DRAMSim controller
 
         uint64_t curCycle; //processor cycle, used in callbacks
 
+
+        uint64_t lastAccesses;
+        uint64_t lastPhase;
+        lock_t statsLock;
+
         // R/W stats
         PAD();
         Counter profReads;
         Counter profWrites;
         Counter profTotalRdLat;
         Counter profTotalWrLat;
+        Counter profAccs;
+        Counter total_access_count, dirty_evict_ing, dirty_evict_egr, nic_ingr_get,rb_dirty_evic_count;
+        VectorCounter latencyHist;
+        static const uint32_t BINSIZE = 10, NUMBINS = 200;
         PAD();
 
     public:
@@ -73,6 +82,10 @@ class DRAMSimMemory : public MemObject { //one DRAMSim controller
         // Event-driven simulation (phase 2)
         uint32_t tick(uint64_t cycle);
         void enqueue(DRAMSimAccEvent* ev, uint64_t cycle);
+
+        virtual void EstimateBandwidth();
+        float mem_bwdth[200000];
+        int midx = 0;
 
     private:
         void DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t returnCycle);

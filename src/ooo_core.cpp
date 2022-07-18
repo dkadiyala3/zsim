@@ -79,6 +79,7 @@ OOOCore::OOOCore(FilterCache* _l1i, FilterCache* _l1d, uint32_t _domain, g_strin
 		curCycleRFReads = 0;
 		curCycleIssuedUops = 0;
 		branchPc = 0;
+		lastSfenceCommitCycle = 0;
 
 		instrs = uops = bbls = approxInstrs = mispredBranches = 0;
 
@@ -363,6 +364,8 @@ inline void OOOCore::bbl(Address bblAddr, BblInfo* bblInfo) {
 					// Wait for all previous store addresses to be resolved (not just ours :))
 					dispatchCycle = MAX(lastStoreAddrCommitCycle+1, dispatchCycle);
 
+					//dispatchCycle = MAX(lastSfenceCommitCycle+1, dispatchCycle);
+
 					Address addr = storeAddrs[storeIdx++];
 					uint64_t reqSatisfiedCycle;
 					if(core_id > 0){
@@ -432,6 +435,8 @@ inline void OOOCore::bbl(Address bblAddr, BblInfo* bblInfo) {
 							commitCycle = reqSatisfiedCycle;
 
 							lastStoreCommitCycle = MAX(lastStoreCommitCycle, reqSatisfiedCycle);
+
+							lastSfenceCommitCycle = MAX(reqSatisfiedCycle, MAX(lastStoreCommitCycle, lastStoreAddrCommitCycle));
 
 							storeQueue.markRetire(commitCycle);
 						}
@@ -690,15 +695,16 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
 			// Sometime this check gets stuck at the end of the phase, adding safety break
 			int safety_counter = 0;
 
-			while (core->curCycle > (((OOOCore*)(nicInfo->nicCore_ingress))->getCycles_forSynch())) {
-
-				usleep(1); // short delay seems to work sufficient
+			while (core->curCycle > (((OOOCore*)(nicInfo->nicCore_ingress))->getCycles_forSynch()) + 100) {
+				//info("core %lld is ahead of nic by %lld cycles, sleeping",core->core_id,core->curCycle-(((OOOCore*)(nicInfo->nicCore_ingress))->getCycles_forSynch()));
+				nanosleep((const struct timespec[]){{0, 10L}}, NULL); // short delay seems to work sufficient
+				//info("core %lld woke up, current skew = %lld", core->core_id,core->curCycle-(((OOOCore*)(nicInfo->nicCore_ingress))->getCycles_forSynch()));
 				safety_counter++;
 				if (safety_counter > 10) { // >2 seems to work in current env. May need to be adjusted when running on different machine
 					break;
 				}
 			}
-
+			
 		}
 	}
 
@@ -835,7 +841,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 		case 3: //get buf_size for lbuf. Is called before case 2 (but this was coded later)
 			num_cline = (((UINT64)(val)) / (sizeof(z_cacheline))); //+1 in case remainder..
 			//num_cline = num_cline * 4;
-			NICELEM.lbuf = gm_calloc<z_cacheline>(num_cline);
+			NICELEM.lbuf = gm_calloc<z_cacheline>(num_cline); //gm_memalign<z_cacheline>(CACHE_LINE_BYTES,num_cline);//
 			break;
 
 		case NOTIFY_WQ_WRITE://NOTIFY WQ WRITE from application
@@ -1288,7 +1294,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 				//assert(srcId == 0);
 				OOOCore* egcore = (OOOCore*)(nicInfo->nicCore_egress);
 				OOOCoreRecorder* egcRec = egcore->get_cRec_ptr();
-				deq_dpq(1, egcore, egcRec, egcore->l1d/*MemObject* dest*/, curCycle, egcore->egr_type);
+				deq_dpq(1, egcore, egcRec, egcore->l1d/*MemObject* dest*/, curCycle, egcore->egr_type, egcore->egr_inval);
 			}
 
 			if (!(nicInfo->nic_elem[core_id].cq_valid)) {
@@ -1302,6 +1308,12 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 
 			RCP_routine(curCycle, nicInfo, core_id);
 
+
+			if(nicInfo->pd_flag){
+			//info("returning from cycle_increment routine");
+				nicInfo->pd_flag=false;
+			}
+			
 			return;
 
 

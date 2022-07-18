@@ -75,6 +75,7 @@ class SetAssocArray : public CacheArray {
 
         Counter appMisses,appHits, rb_insert_server;
         VectorCounter way_misses, way_hits, nic_rb_way_misses, nic_rb_way_hits;
+        VectorCounter cpu_rx_hits;
 
 
     public:

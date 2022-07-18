@@ -251,7 +251,7 @@ class DDRMemory : public MemObject {
         Counter profTotalRdLat, profTotalWrLat, total_access_count, dirty_evict_ing, dirty_evict_egr, nic_ingr_get,rb_dirty_evic_count;
         Counter profReadHits, profWriteHits;  // row buffer hits
         VectorCounter latencyHist;
-        static const uint32_t BINSIZE = 10, NUMBINS = 100;
+        static const uint32_t BINSIZE = 10, NUMBINS = 350;
         PAD();
 
         //In KHz, though it does not matter so long as they are consistent and fine-grain enough (not Hz because we multiply

@@ -1204,7 +1204,8 @@ void MemControllerBase::initStats(AggregateStat* parentStat) {
     memStats->append(&profTotalWrLat);
 
     lhBinSize = 10;
-    lhNumBins = 200;
+    lhNumBins = 50;
+    info("num bins = %ld",lhNumBins);
     latencyHist.init("mlh","latency histogram for memory requests", lhNumBins);
     memStats->append(&latencyHist);
 
@@ -1296,6 +1297,8 @@ uint64_t MemControllerBase::LatencySimulate(Address lineAddr, uint64_t sysCycle,
                "Memory Model returned lower latency than memMinLatency! latency = %ld, memMinLatency = %d",
                sysLatency, memMinLatency[type]);
     uint32_t bin = std::min(sysLatency/lhBinSize, (uint64_t)(lhNumBins-1));
+    info("%ld",lhNumBins);
+    assert(bin < lhNumBins);
     latencyHist.inc(bin);
 
     if (addrTraceLog != nullptr)

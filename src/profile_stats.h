@@ -47,6 +47,8 @@ class ClockStat : public ScalarStat {
         uint64_t startNs;
         uint64_t totalNs;
 
+        bool assert_once_flag=true;
+    
     public:
         ClockStat() : ScalarStat(), startNs(0), totalNs(0) {}
 
@@ -58,7 +60,18 @@ class ClockStat : public ScalarStat {
         void end() {
             assert(startNs);
             uint64_t endNs = getNs();
-            assert(endNs >= startNs)
+            //assert(endNs >= startNs)
+
+            if(!(endNs >= startNs)){
+				if(assert_once_flag){
+					assert_once_flag=false;
+					info("WARNING: endNS(%ld) >= startNs(%ld)",endNs, startNs);
+				}
+                else {
+                    panic("WARNING: endNS >= startNs multiple times");
+                }
+			}
+
             totalNs += (endNs - startNs);
             startNs = 0;
         }
@@ -101,7 +114,7 @@ class TimeBreakdownStat : public VectorCounter {
 
             uint64_t curNs = getNs();
             assert(curNs >= startNs);
-
+            
             inc(curState, curNs - startNs);
             //info("%d: %ld / %ld", curState, curNs - startNs, VectorCounter::count(curState));
             curState = newState;
