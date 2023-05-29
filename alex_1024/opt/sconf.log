@@ -1,0 +1,49 @@
+file /nethome/mvemmou3/zSim/SConstruct,line 154:
+	Configure(confdir = alex_1024/opt/.sconf_temp)
+scons: Configure: Checking for C library hdf5... 
+alex_1024/opt/.sconf_temp/conftest_0.c <-
+  |
+  |
+  |
+  |int
+  |main() {
+  |  
+  |return 0;
+  |}
+  |
+gcc -o alex_1024/opt/.sconf_temp/conftest_0.o -c alex_1024/opt/.sconf_temp/conftest_0.c
+gcc -o alex_1024/opt/.sconf_temp/conftest_0 alex_1024/opt/.sconf_temp/conftest_0.o -lhdf5
+/usr/bin/ld: cannot find -lhdf5
+collect2: error: ld returned 1 exit status
+scons: Configure: no
+
+scons: Configure: Checking for C library hdf5_serial... 
+alex_1024/opt/.sconf_temp/conftest_1.c <-
+  |
+  |
+  |
+  |int
+  |main() {
+  |  
+  |return 0;
+  |}
+  |
+gcc -o alex_1024/opt/.sconf_temp/conftest_1.o -c alex_1024/opt/.sconf_temp/conftest_1.c
+gcc -o alex_1024/opt/.sconf_temp/conftest_1 alex_1024/opt/.sconf_temp/conftest_1.o -lhdf5_serial
+scons: Configure: yes
+
+scons: Configure: Checking for C library hdf5_serial_hl... 
+alex_1024/opt/.sconf_temp/conftest_2.c <-
+  |
+  |
+  |
+  |int
+  |main() {
+  |  
+  |return 0;
+  |}
+  |
+gcc -o alex_1024/opt/.sconf_temp/conftest_2.o -c alex_1024/opt/.sconf_temp/conftest_2.c
+gcc -o alex_1024/opt/.sconf_temp/conftest_2 alex_1024/opt/.sconf_temp/conftest_2.o -lhdf5_serial -lhdf5_serial_hl
+scons: Configure: yes
+

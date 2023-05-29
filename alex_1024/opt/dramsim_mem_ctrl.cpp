@@ -1,0 +1,287 @@
+/** $lic$
+ * Copyright (C) 2012-2015 by Massachusetts Institute of Technology
+ * Copyright (C) 2010-2013 by The Board of Trustees of Stanford University
+ *
+ * This file is part of zsim.
+ *
+ * zsim is free software; you can redistribute it and/or modify it under the
+ * terms of the GNU General Public License as published by the Free Software
+ * Foundation, version 2.
+ *
+ * If you use this software in your research, we request that you reference
+ * the zsim paper ("ZSim: Fast and Accurate Microarchitectural Simulation of
+ * Thousand-Core Systems", Sanchez and Kozyrakis, ISCA-40, June 2013) as the
+ * source of the simulator in any publications that use this software, and that
+ * you send us a citation of your work.
+ *
+ * zsim is distributed in the hope that it will be useful, but WITHOUT ANY
+ * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program. If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#include "dramsim_mem_ctrl.h"
+#include <map>
+#include <string>
+#include "event_recorder.h"
+#include "tick_event.h"
+#include "timing_event.h"
+#include "zsim.h"
+
+#ifdef _WITH_DRAMSIM_ //was compiled with dramsim
+#include "DRAMSim.h"
+
+using namespace DRAMSim; // NOLINT(build/namespaces)
+
+class DRAMSimAccEvent : public TimingEvent {
+    private:
+        DRAMSimMemory* dram;
+        bool write;
+        Address addr;
+
+    public:
+        uint64_t sCycle;
+
+        DRAMSimAccEvent(DRAMSimMemory* _dram, bool _write, Address _addr, int32_t domain) :  TimingEvent(0, 0, domain), dram(_dram), write(_write), addr(_addr) {}
+
+        bool isWrite() const {
+            return write;
+        }
+
+        Address getAddr() const {
+            return addr;
+        }
+
+        void simulate(uint64_t startCycle) {
+            sCycle = startCycle;
+            dram->enqueue(this, startCycle);
+        }
+};
+
+
+DRAMSimMemory::DRAMSimMemory(string& dramTechIni, string& dramSystemIni, string& outputDir, string& traceName,
+        uint32_t capacityMB, uint64_t cpuFreqHz, uint32_t _minLatency, uint32_t _domain, const g_string& _name)
+{
+    curCycle = 0;
+    minLatency = _minLatency;
+    // NOTE: this will alloc DRAM on the heap and not the glob_heap, make sure only one process ever handles this
+    dramCore = getMemorySystemInstance(dramTechIni, dramSystemIni, outputDir, traceName, capacityMB);
+    dramCore->setCPUClockSpeed(cpuFreqHz);
+
+    TransactionCompleteCB *read_cb = new Callback<DRAMSimMemory, void, unsigned, uint64_t, uint64_t>(this, &DRAMSimMemory::DRAM_read_return_cb);
+    TransactionCompleteCB *write_cb = new Callback<DRAMSimMemory, void, unsigned, uint64_t, uint64_t>(this, &DRAMSimMemory::DRAM_write_return_cb);
+    dramCore->RegisterCallbacks(read_cb, write_cb, nullptr);
+
+    domain = _domain;
+    TickEvent<DRAMSimMemory>* tickEv = new TickEvent<DRAMSimMemory>(this, domain);
+    tickEv->queue(0);  // start the sim at time 0
+
+    lastPhase = 0;
+    futex_init(&statsLock);
+
+    name = _name;
+}
+
+void DRAMSimMemory::initStats(AggregateStat* parentStat) {
+    AggregateStat* memStats = new AggregateStat();
+    memStats->init(name.c_str(), "Memory controller stats");
+    profReads.init("rd", "Read requests"); memStats->append(&profReads);
+    profWrites.init("wr", "Write requests"); memStats->append(&profWrites);
+    profTotalRdLat.init("rdlat", "Total latency experienced by read requests"); memStats->append(&profTotalRdLat);
+    profTotalWrLat.init("wrlat", "Total latency experienced by write requests"); memStats->append(&profTotalWrLat);
+
+    dirty_evict_ing.init("recv_dirty_evict", "dirty evicted recv lines"); memStats->append(&dirty_evict_ing);
+    dirty_evict_egr.init("lbuf_dirty_evict", "dirty evicted lbuf lines"); memStats->append(&dirty_evict_egr);
+    nic_ingr_get.init("nic_ingr_get", "dma nic writes"); memStats->append(&nic_ingr_get);
+    total_access_count.init("total_accesses", "count all requests at access method"); memStats->append(&total_access_count);
+    rb_dirty_evic_count.init("rb_dirty_evic", "count recv buf dirty evictinos to mem"); memStats->append(&rb_dirty_evic_count);
+
+
+    latencyHist.init("mlh", "latency histogram for memory requests", NUMBINS); memStats->append(&latencyHist);
+
+    parentStat->append(memStats);
+}
+
+void DRAMSimMemory::EstimateBandwidth() {
+    // Access Count
+
+    uint64_t totalAccesses = profReads.get() + profWrites.get();
+    float curBandwidth = ((totalAccesses - lastAccesses)) / ((zinfo->numPhases-lastPhase)*(zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+
+	if(midx<200000-1){
+		mem_bwdth[midx++] = curBandwidth;
+        mem_bwdth[midx] = 1000000.0;
+        if(mem_bwdth==zinfo->mem_bwdth[0]){
+            zinfo->mem_bw_len=midx;
+        }
+	}
+    lastAccesses = totalAccesses;
+
+    lastPhase = zinfo->numPhases;
+}
+
+bool is_rb_addr_mine(Address lineaddr){
+    uint64_t num_cores = zinfo->numCores;
+    for(int i=0; i<num_cores;i++){
+        uint64_t rb_base=(uint64_t) nicInfo->nic_elem[i].recv_buf;
+        uint64_t rb_top =rb_base+nicInfo->recv_buf_pool_size;
+        uint64_t rb_base_line=rb_base>>lineBits;
+        uint64_t rb_top_line = rb_top>>lineBits;
+        //mem uses address splitter, so apply same to rb addresses
+        rb_base_line = rb_base_line / (nicInfo->num_controllers);               
+        rb_top_line = rb_top_line / (nicInfo->num_controllers); 
+        if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
+            return true;
+        }
+    }
+    return false;
+}
+
+uint64_t DRAMSimMemory::access(MemReq& req) {
+
+    bool no_record = ((req.flags) & (MemReq::NORECORD)) != 0;
+
+    if(req.type == CLEAN) {
+        *req.state = I;
+        return req.cycle;
+    }
+
+    if(req.type == CLEAN_S) {
+        *req.state = S;
+        return req.cycle;
+    }   
+
+    if (nicInfo->ready_for_inj==0xabcd && zinfo->numPhases > lastPhase) {
+        futex_lock(&statsLock);
+        //Recheck, someone may have updated already
+        if (zinfo->numPhases > lastPhase) {
+            EstimateBandwidth();
+        }
+        futex_unlock(&statsLock);
+    }
+
+    switch (req.type) {
+        case PUTS:
+        case PUTX:
+            total_access_count.inc();
+            *req.state = I;
+            if(req.type == PUTX){ // PUTS case doesn't break, so add this if
+                if(is_rb_addr_mine(req.lineAddr)){
+                    //increment rb dirty eviction count
+                    rb_dirty_evic_count.inc();
+                }
+            }
+            break;
+        case GETS:
+            if(!(req.flags & MemReq::PKTOUT))
+                *req.state = req.is(MemReq::NOEXCL)? S : E;
+	        total_access_count.inc();
+            break;
+        case GETX:
+            total_access_count.inc();
+            if(req.flags & MemReq::PKTIN || req.flags & MemReq::PKTOUT) {
+            }
+            else {
+                *req.state = M;
+            }
+            break;
+
+        default: panic("!?");
+    }
+
+
+    uint64_t respCycle = req.cycle + minLatency;
+    assert(respCycle > req.cycle);
+
+    if (no_record) {
+        return respCycle;
+    }
+
+    if ((req.type != PUTS /*discard clean writebacks*/) && zinfo->eventRecorders[req.srcId]) {
+        Address addr = req.lineAddr << lineBits;
+        bool isWrite = (req.type == PUTX || req.flags & MemReq::PKTIN);
+
+        if(req.type == PUTX) {
+            if (req.is(MemReq::INGR_EVCT)) {
+                dirty_evict_ing.inc();
+            }
+            else if (req.is(MemReq::EGR_EVCT)) {
+                dirty_evict_egr.inc();
+            }
+        }
+
+        if(req.is(MemReq::PKTIN)){
+            nic_ingr_get.inc();
+        }
+
+        DRAMSimAccEvent* memEv = new (zinfo->eventRecorders[req.srcId]) DRAMSimAccEvent(this, isWrite, addr, domain);
+        memEv->setMinStartCycle(req.cycle);
+        TimingRecord tr = {addr, req.cycle, respCycle, req.type, memEv, memEv};
+        zinfo->eventRecorders[req.srcId]->pushRecord(tr);
+    }
+
+    return respCycle;
+}
+
+uint32_t DRAMSimMemory::tick(uint64_t cycle) {
+    dramCore->update();
+    curCycle++;
+    return 1;
+}
+
+void DRAMSimMemory::enqueue(DRAMSimAccEvent* ev, uint64_t cycle) {
+    //info("[%s] %s access to %lx added at %ld, %ld inflight reqs", getName(), ev->isWrite()? "Write" : "Read", ev->getAddr(), cycle, inflightRequests.size());
+    dramCore->addTransaction(ev->isWrite(), ev->getAddr());
+    inflightRequests.insert(std::pair<Address, DRAMSimAccEvent*>(ev->getAddr(), ev));
+    ev->hold();
+}
+
+void DRAMSimMemory::DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t memCycle) {
+    std::multimap<uint64_t, DRAMSimAccEvent*>::iterator it = inflightRequests.find(addr);
+    assert((it != inflightRequests.end()));
+    DRAMSimAccEvent* ev = it->second;
+
+    uint32_t lat = curCycle+1 - ev->sCycle;
+    if (ev->isWrite()) {
+        profWrites.inc();
+        profTotalWrLat.inc(lat);
+    } else {
+        profReads.inc();
+        profTotalRdLat.inc(lat);
+        uint32_t bucket = std::min(NUMBINS-1, lat/BINSIZE);
+        latencyHist.inc(bucket, 1);
+    }
+
+    ev->release();
+    ev->done(curCycle+1);
+    inflightRequests.erase(it);
+    //info("[%s] %s access to %lx DONE at %ld (%ld cycles), %ld inflight reqs", getName(), it->second->isWrite()? "Write" : "Read", it->second->getAddr(), curCycle, curCycle-it->second->sCycle, inflightRequests.size());
+}
+
+void DRAMSimMemory::DRAM_write_return_cb(uint32_t id, uint64_t addr, uint64_t memCycle) {
+    //Same as read for now
+    DRAM_read_return_cb(id, addr, memCycle);
+}
+
+#else //no dramsim, have the class fail when constructed
+
+using std::string;
+
+DRAMSimMemory::DRAMSimMemory(string& dramTechIni, string& dramSystemIni, string& outputDir, string& traceName,
+        uint32_t capacityMB, uint64_t cpuFreqHz, uint32_t _minLatency, uint32_t _domain, const g_string& _name)
+{
+    panic("Cannot use DRAMSimMemory, zsim was not compiled with DRAMSim");
+}
+
+void DRAMSimMemory::initStats(AggregateStat* parentStat) { panic("???"); }
+uint64_t DRAMSimMemory::access(MemReq& req) { panic("???"); return 0; }
+uint32_t DRAMSimMemory::tick(uint64_t cycle) { panic("???"); return 0; }
+void DRAMSimMemory::enqueue(DRAMSimAccEvent* ev, uint64_t cycle) { panic("???"); }
+void DRAMSimMemory::DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t memCycle) { panic("???"); }
+void DRAMSimMemory::DRAM_write_return_cb(uint32_t id, uint64_t addr, uint64_t memCycle) { panic("???"); }
+
+#endif
+

@@ -1,0 +1,2 @@
+#define ZSIM_BUILDDATE "Mon May 29 19:05:04 EDT 2023"
+#define ZSIM_BUILDVERSION ""

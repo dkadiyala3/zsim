@@ -1,0 +1,27 @@
+How to run a single sweeper experiment:
+
+in the example_sweeper directory: ./zsim_512 sweeper_example.cfg
+
+Note that both the herd and zsim executables used in this config file have been compiled with a 512B packet size.
+If you want to run with 1024B packet size, use zsim_1024 and change the herd executable in the config file to herd_1024.
+
+This configuration file will create an experiment with 24 threads (over 24 cores) running the herd server with 100.000 keys (see the "command" argument in process2). 
+
+The system uses plain DDIO, with 2 llc ways allocated to incoming traffic.
+
+Important simulation parameters can be found in the "sim" section of the config file:
+
+packet_count: total packets to send
+num_cores_serving_nw: cores sunning the server. Should be equal to the num_threads specified in the command section
+load_dist: the key distribution in the generated load (0: uniform, 1: zipf)
+arrival_dist arrival distribution (0: uniform, 1: poison)
+load_balance: the load balancing policy (0: round-robin, 1: random)
+forced_packet_size: packet size in bytes
+recv_buf_pool_size: total receive buffer size per core in bytes
+
+packet_injection_rate: injection rate in packets per zsim bound phase 
+num_keys: should be equal to the num_keys specified in the command section
+update_fraction: percentage of requests that are writes
+assoc_cores: should be equal to the num_threads specified in the command section
+
+Make sure that the parameters num_cores_serving_nw, assoc_cores, --qps-to-create and --num-threads always have the same value.
