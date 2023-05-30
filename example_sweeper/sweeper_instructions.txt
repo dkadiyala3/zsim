@@ -5,13 +5,15 @@ How to run a single sweeper experiment:
 3. to make the herd app:
     1. clone the herd-sonuma-zsim repository (https://github.com/gatech-comparch/herd-sonuma-zsim.git) and switch to the indie branch
     2. in CMakeLists.txt, change LIBZSIMNIC in line 55 to point to rou zsim path
-    3.  mkdir build 
+    3. in herd/worker.c, change the zsim path in line 7
+    4.  mkdir build 
         cd build
         cmake -DBUILD_ZSIM=1 -DBUILD_1024=1 -DOPT_MEASUREMENT=1 ..
         cmake --build .
         cp herd /path/to/zsim/example_sweeper/
-        
-3. to run: cd example_sweeper && ../build/opt/zsim sweeper_example.cfg
+
+4. to run: cd example_sweeper && ../build/opt/zsim sweeper_example.cfg
+5. stats will be in zsim.out after completion
 
 This configuration file will create an experiment with 12 threads (over 12 cores) running the herd server (see the "command" argument in process2). 
 
