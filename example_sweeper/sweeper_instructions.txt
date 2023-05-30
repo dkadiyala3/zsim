@@ -1,20 +1,28 @@
 How to run a single sweeper experiment:
 
-in the example_sweeper directory: ./zsim_512 sweeper_example.cfg
+1. set PINPATH to the pin directory: /path/to/zsim/pin-2.14-71313-gcc.4.4.7-linux
+2. run scons -j48 in the zsim directory to compile zsim
+3. to make the herd app:
+    1. clone the herd-sonuma-zsim repository (https://github.com/gatech-comparch/herd-sonuma-zsim.git) and switch to the indie branch
+    2. in CMakeLists.txt, change LIBZSIMNIC in line 55 to point to rou zsim path
+    3.  mkdir build 
+        cd build
+        cmake -DBUILD_ZSIM=1 -DBUILD_1024=1 -DOPT_MEASUREMENT=1 ..
+        cmake --build .
+        cp herd /path/to/zsim/example_sweeper/
+        
+3. to run: cd example_sweeper && ../build/opt/zsim sweeper_example.cfg
 
-Note that both the herd and zsim executables used in this config file have been compiled with a 512B packet size.
-If you want to run with 1024B packet size, use zsim_1024 and change the herd executable in the config file to herd_1024.
+This configuration file will create an experiment with 12 threads (over 12 cores) running the herd server (see the "command" argument in process2). 
 
-This configuration file will create an experiment with 24 threads (over 24 cores) running the herd server with 100.000 keys (see the "command" argument in process2). 
-
-The system uses plain DDIO, with 2 llc ways allocated to incoming traffic.
+The system uses plain DDIO, with 2 llc ways allocated to network traffic.
 
 Important simulation parameters can be found in the "sim" section of the config file:
 
 packet_count: total packets to send
 num_cores_serving_nw: cores sunning the server. Should be equal to the num_threads specified in the command section
 load_dist: the key distribution in the generated load (0: uniform, 1: zipf)
-arrival_dist arrival distribution (0: uniform, 1: poison)
+arrival_dist arrival distribution (0: uniform, 1: poison, 2: burst-and-rest, 3:maintain constant queue depth)
 load_balance: the load balancing policy (0: round-robin, 1: random)
 forced_packet_size: packet size in bytes
 recv_buf_pool_size: total receive buffer size per core in bytes
