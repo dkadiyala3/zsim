@@ -1289,6 +1289,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 			}
 
 
+            //this is the NIC egress pipeline
 			if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done) && nicInfo->ready_for_inj==0xabcd) {
 				//uint32_t srcId = getCid(tid);
 				//assert(srcId == 0);

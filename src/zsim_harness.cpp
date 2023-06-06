@@ -383,6 +383,18 @@ void generate_raw_timestamp_files(bool run_success){
 	}
 
     
+    std::ofstream f_nic_in("nic_ingress_bandwidth.txt");
+    f_nic_in << "# in Gbps" << std::endl;
+    for (int it=0; it<zinfo->nic_stat_len; it++) 
+        f_nic_in << zinfo->nic_ingress_bwdth[it] << std::endl;
+    f_nic_in.close();
+    
+    std::ofstream f_nic_eg("nic_egress_bandwidth.txt");
+    f_nic_eg << "# in Gbps" << std::endl;
+    for (int it=0; it<zinfo->nic_stat_len; it++) 
+        f_nic_eg << zinfo->nic_egress_bwdth[it] << std::endl;
+    f_nic_eg.close();
+
     for(int i=0; i<MAX_NUM_CORES; i++) {
         if(nicInfo->nic_elem[i].ts_nic_idx) {
 			if(run_success){

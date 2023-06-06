@@ -83,7 +83,8 @@ class DRAMSimMemory : public MemObject { //one DRAMSim controller
         uint32_t tick(uint64_t cycle);
         void enqueue(DRAMSimAccEvent* ev, uint64_t cycle);
 
-        virtual void EstimateBandwidth();
+        //virtual void EstimateBandwidth();
+        void EstimateBandwidth();
         float mem_bwdth[200000];
         int midx = 0;
 

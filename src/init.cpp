@@ -545,7 +545,9 @@ static void InitSystem(Config& config) {
     zinfo->mem_bwdth = gm_calloc<float*>(memControllers);
     //zinfo->mem_bwdth = new g_vector<float*>(memControllers);
     //zinfo->mem_bwdth.resize(memControllers);
-
+    zinfo->nic_ingress_bwdth = gm_calloc<float>(1000000);
+    zinfo->nic_egress_bwdth = gm_calloc<float>(1000000);
+    zinfo->nic_stat_len = 0;
 
     for (uint32_t i = 0; i < memControllers; i++) {
         stringstream ss;

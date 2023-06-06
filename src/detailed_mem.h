@@ -265,7 +265,8 @@ class MemControllerBase : public MemObject {
         virtual uint64_t ReturnChannel(Address addr);
         virtual uint64_t LatencySimulate(Address lineAddr, uint64_t sysCycle, MemAccessType type);
         virtual void UpdateCmdCounters(void);
-        virtual void EstimatePowers(uint64_t sysCycle, bool finish = false);
+        //virtual void EstimatePowers(uint64_t sysCycle, bool finish = false);
+        void EstimatePowers(uint64_t sysCycle, bool finish = false);
         virtual void EstimateBandwidth(uint64_t realTime, uint64_t lastTime, bool finish = false);
         virtual uint64_t CalcDQTermCur(uint64_t acc_dq, uint64_t last_dq, uint64_t instCycle, uint64_t memCycle, uint64_t lastMemCycle);
         virtual uint64_t CalcDQTermAcc(uint64_t acc_dq, uint64_t memCycle, uint64_t lastMemCycle);

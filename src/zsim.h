@@ -194,6 +194,10 @@ struct GlobSimInfo {
     float** mem_bwdth;
     uint32_t mem_bw_len;
 
+    float* nic_ingress_bwdth;
+    float* nic_egress_bwdth;
+    uint32_t nic_stat_len;
+
 };
 
 

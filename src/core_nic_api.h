@@ -15,6 +15,12 @@
 /// RRPP functions
 /////////////////////
 
+uint64_t lastPhaseIn = 0;
+uint64_t lastPhaseEg = 0;
+uint64_t bytesInjected = 0;
+uint64_t bytesEjected = 0;
+int phaseGranularity = 1000;
+
 bool cq_wr_event_ready(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint64_t core_id)
 {
 /*
@@ -674,7 +680,8 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 	//info("allocate_recv_buf - rb_head = %d", rb_head);
 
 	futex_unlock(&nicInfo->nic_elem[core_id].rb_lock);
-	if (rb_head > RECV_BUF_POOL_SIZE) {
+
+    if (rb_head > RECV_BUF_POOL_SIZE) {
 		//panic("core %d out of recv buffer, cycle %lu", core_id, cur_cycle);
 		/* Try graceful exit */
 		//if(nicInfo->out_of_rbuf==false){
@@ -710,6 +717,21 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 	// write message to recv buffer via load generator/RPCGen
 	int size = ((load_generator*) lg_p)->lgs[lg_i].RPCGen->generatePackedRPC((char*)(&(nicInfo->nic_elem[core_id].recv_buf[rb_head].line_seg[0])), packet_size);
 	update_loadgen(lg_p, cur_cycle, lg_i);
+
+    //bandwidth statistics
+    bytesInjected += size;
+    //info("Injecting %d worth of packets", size);
+    while (zinfo->numPhases-lastPhaseIn > phaseGranularity) {
+        float phase_bw = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) * (bytesInjected * 8) / (zinfo->phaseLength*phaseGranularity); //Gbits per second 
+        //info("Recording an RX bandwidth of %f Gbps for phase %d (%d cycles)", phase_bw, lastPhaseIn, zinfo->phaseLength*phaseGranularity);
+        //info("Injected %d bytes in %d cycles", bytesInjected, zinfo->phaseLength*phaseGranularity);
+        zinfo->nic_ingress_bwdth[lastPhaseIn/phaseGranularity] = phase_bw;
+        zinfo->nic_stat_len++;
+        if (zinfo->nic_stat_len == 1000000) panic("Ran out of stat space for NIC BW recording");
+        bytesInjected = 0;
+        lastPhaseIn += phaseGranularity;
+    }
+    /////////////////////
 
 	uint64_t reqSatisfiedCycle = cur_cycle;
 	uint64_t temp;
@@ -1047,6 +1069,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 
 			// GETS to LLC
 
+            uint64_t tx_size = 0;
 			//info("starting deq_dpq at cycle %lld", core_cycle);
 			uint64_t reqSatisfiedCycle;
 			if (level == 42) {
@@ -1054,6 +1077,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			} else if (level == 1 && inval == 1) { 	// non-ddio config of modern intel cpus: they snoop the cache for a packet, but also invalidate, so use a GETX and inval the LLC
 				uint64_t addr = dp->lbuf_addr;
 				uint64_t lsize = dp->len;
+                tx_size = lsize;
 				//lsize is in bytes, convert to number of cachelines
 				//lsize = lsize / 64;
 				//info("lsize: %d", lsize);
@@ -1066,6 +1090,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			} else {// ddio: we snoop the cache for the data, but don't invalidate (GETS) + all other cases
 				uint64_t addr = dp->lbuf_addr;
 				uint64_t lsize = dp->len;
+                tx_size = lsize;
 				//info("lsize: %d", lsize);
 				//lsize is in bytes, convert to number of cachelines
 				//lsize = lsize / 64;
@@ -1076,6 +1101,22 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 					addr += 64;
 				}
 			}
+
+            //bandwidth statistics
+            bytesEjected += tx_size*64;
+            //info("Injecting %d worth of packets", size);
+            while (zinfo->numPhases-lastPhaseEg > phaseGranularity) {
+                float phase_bw = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) * (bytesEjected * 8) / (zinfo->phaseLength*phaseGranularity); //Gbits per second 
+                //info("Recording a TX bandwidth of %f Gbps for phase %d (%d cycles)", phase_bw, lastPhaseEg, zinfo->phaseLength*phaseGranularity);
+                //info("Ejected %d bytes in %d cycles", bytesEjected, zinfo->phaseLength*phaseGranularity);
+                zinfo->nic_egress_bwdth[lastPhaseEg/phaseGranularity] = phase_bw;
+                if (zinfo->nic_stat_len == 1000000) panic("Ran out of stat space for NIC BW recording");
+                bytesEjected = 0;
+                lastPhaseEg += phaseGranularity;
+            }
+            /////////////////////
+
+ 
 			
 			//////// get packet latency info from tag-starttime map //////
 			uint64_t ptag = dp->tag;

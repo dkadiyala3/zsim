@@ -293,7 +293,8 @@ class DDRMemory : public MemObject {
         void recycleEvent(SchedEvent* ev);
 
         inline uint64_t sysToMicroSec(uint64_t sysCycle) { return sysCycle*1000/sysFreqKHz; }
-        virtual void EstimateBandwidth();
+        //virtual void EstimateBandwidth();
+        void EstimateBandwidth();
 
         //void setChildrenMem(g_vector<BaseCache*>& children, Network* network);
 
