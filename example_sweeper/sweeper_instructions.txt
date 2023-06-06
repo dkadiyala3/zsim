@@ -35,3 +35,22 @@ update_fraction: percentage of requests that are writes
 assoc_cores: should be equal to the num_threads specified in the command section
 
 Make sure that the parameters num_cores_serving_nw, assoc_cores, --qps-to-create and --num-threads always have the same value.
+
+
+Processing scripts:
+
+1. process_zsim_out.py
+In order to remove stats related to the init/warmup phase, the application uses a magic inst to dump its stats twice: once after init is done,
+and once after the roi is completed. This script produces zsim_final.out, which has the difference between the two. 
+
+2. process_timestamps.py
+Takes the raw timestamp files and creates 1 .csv per core with the cycle difference between stages in the packet processing pipeline (it has titles per column explaining what the number is).
+It also creates stat_summary.txt, which has avg/tail info for the service time and e2e latency.
+
+3. get_mem_lat.py
+To be run after process_zsim_out.py. The name is deceiving: it uses zsim_final.out to dump into stat_summary.txt a number of useful stats accumulated across cores, 
+such as network-only cache accesses/misses/evictions etc. It also dumps avg memory access stats.
+
+4. get_avg_mbw.py
+Takes in the memory_controller files and dumps in stat_summary.txt the avg mem bw per controller. Be careful, as it assumes the simulation output has been redirected in 
+a file named res.txt. That is because the simulation prints the phase at which warmup is complete, and we need this phase to discard the mem bw entries that correspond to warmup.
