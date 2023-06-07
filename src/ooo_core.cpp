@@ -60,7 +60,7 @@
 #define RF_READS_PER_CYCLE 3
 
 //OOOCore::OOOCore(FilterCache* _l1i, FilterCache* _l1d, int _core_id, uint32_t _domain, g_string& _name) : Core(_name), l1i(_l1i), l1d(_l1d), cRec(_domain, _name) {
-OOOCore::OOOCore(FilterCache* _l1i, FilterCache* _l1d, uint32_t _domain, g_string& _name, uint32_t _coreIdx, string ingr, string egr) 
+OOOCore::OOOCore(FilterCache* _l1i, FilterCache* _l1d, uint32_t _domain, g_string& _name, uint32_t _coreIdx, string ingr, string egr)
 	: Core(_name), l1i(_l1i), l1d(_l1d), core_id(_coreIdx), cRec(_domain, _name) {
 
 		core_id = _coreIdx;
@@ -396,7 +396,7 @@ inline void OOOCore::bbl(Address bblAddr, BblInfo* bblInfo) {
 				lastStoreAddrCommitCycle = MAX(lastStoreAddrCommitCycle, commitCycle);
 				break;
 			case UOP_NIC_MAGIC:
-				{                        
+				{
 					uint64_t m_core_id = magic_core_ids[magicOpIdx];
 					OOOCore* m_core = magic_cores[magicOpIdx];
 					ADDRINT val = magic_vals[magicOpIdx];
@@ -576,7 +576,7 @@ inline void OOOCore::bbl(Address bblAddr, BblInfo* bblInfo) {
 
 		}
 		fetchCycle += fetchLat;
-	} 
+	}
 
 	// If fetch rules, take into account delay between fetch and decode;
 	// If decode rules, different BBLs make the decoders skip a cycle
@@ -704,7 +704,7 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
 					break;
 				}
 			}
-			
+
 		}
 	}
 
@@ -715,7 +715,7 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
 		//info("while loop for phase sync in bbl");
 		core->phaseEndCycle += zinfo->phaseLength;
 
-		//RESIDUE of batch injection per phase. 
+		//RESIDUE of batch injection per phase.
 		//  Keeping code until we get confidence with per-cycle injection
 		// if (core->curCycle <= core->phaseEndCycle) {
 		//     /* Do the nic remote packet injection routine once a phase */
@@ -755,7 +755,7 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
 		if (newCid != cid){
 			info("newCid!=cid");
 			break;
-		} 
+		}
 		if (temp) {
 			//info("core %d in bbl while loop for %d times",newCid,temp);
 		}
@@ -996,7 +996,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 				uint32_t total_q_size = cq_size + nicInfo->nic_elem[core_id_l].ceq_size;
 				if ((total_q_size) < lg_p->lgs[lg_i].q_depth) {
 					//there is a core with q_depth smaller than target.
-					lg_p->lgs[lg_i].next_cycle=injection_cycle;			
+					lg_p->lgs[lg_i].next_cycle=injection_cycle;
 					return true;
 
 				}
@@ -1011,7 +1011,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 		}
 		//all cores are at wanted q_depth. set next_cycle far
 		// (this function will reset it to cur_cycle when needed)
-		lg_p->lgs[lg_i].next_cycle=injection_cycle+1000;	
+		lg_p->lgs[lg_i].next_cycle=injection_cycle+1000;
 		return false;
 
 
@@ -1145,7 +1145,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 				}
 			}
 			else if (!(lg_p->all_packets_sent) && nicInfo->ready_for_inj==0xabcd){
-				//Inject packets if next packet is due according to loadgen->next_cycle            
+				//Inject packets if next packet is due according to loadgen->next_cycle
 				if (lg_p->num_loadgen > 0) {
 					if (lg_p->lgs[0].next_cycle == 0) {
 						for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
@@ -1170,15 +1170,17 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 					uint64_t injection_cycle = core->curCycle;
 					for(int ii=3; ii<(nicInfo->registered_core_count+3); ii++){
 						if(!(nicInfo->nic_elem[ii].packet_pending)){
-							futex_lock(&nicInfo->nic_elem[ii].packet_pending_lock);
-							nicInfo->nic_elem[ii].packet_pending = true;
-							futex_unlock(&nicInfo->nic_elem[ii].packet_pending_lock);
 							int inj_attempt;
 							if (core->ingr_type < 2) {
 								inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, ii, srcId, core, &(core->cRec), core->l1d, core->ingr_type, 0);
 							}
 							else {
 								inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, ii, srcId, core, &(core->cRec), l1d_caches[ii], core->ingr_type, 0);
+							}
+							if (inj_attempt!=-1) {
+								futex_lock(&nicInfo->nic_elem[ii].packet_pending_lock);
+								nicInfo->nic_elem[ii].packet_pending = true;
+								futex_unlock(&nicInfo->nic_elem[ii].packet_pending_lock);
 							}
 						}
 					}
@@ -1190,20 +1192,22 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 							for (int jj = 0; jj < lg_p->lgs[ii].num_cores; jj++) {
 								uint32_t core_id = lg_p->lgs[ii].core_ids[jj];
 								if (!(nicInfo->nic_elem[core_id].packet_pending) && arr[core_id] < 1000) {
-									futex_lock(&nicInfo->nic_elem[core_id].packet_pending_lock);
-									nicInfo->nic_elem[core_id].packet_pending = true;
-									futex_unlock(&nicInfo->nic_elem[core_id].packet_pending_lock);
 									int inj_attempt;
-									arr[core_id]++;
 									if (core->ingr_type < 2) {
 										inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_id, srcId, core, &(core->cRec), core->l1d, core->ingr_type, ii);
 									}
 									else {
 										inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_id, srcId, core, &(core->cRec), l1d_caches[core_id], core->ingr_type, ii);
 									}
-									nicInfo->first_injection++;
-									for(uint32_t mm=0; mm<lg_p->num_loadgen;mm++){
-										lg_p->lgs[mm].next_cycle = injection_cycle;
+                  if (inj_attempt != -1) {
+										arr[core_id]++;
+										futex_lock(&nicInfo->nic_elem[core_id].packet_pending_lock);
+										nicInfo->nic_elem[core_id].packet_pending = true;
+										futex_unlock(&nicInfo->nic_elem[core_id].packet_pending_lock);
+										nicInfo->first_injection++;
+										for(uint32_t mm=0; mm<lg_p->num_loadgen;mm++){
+											lg_p->lgs[mm].next_cycle = injection_cycle;
+										}
 									}
 								}
 							}
@@ -1256,7 +1260,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 
 						}
 					}
-				}    
+				}
 			}
 
 			return 0;
@@ -1274,7 +1278,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 
 			/* if statement is for preventing crash at the end of simulation */
 			if (core_id > ((zinfo->numCores) - 1)) {
-				return;  
+				return;
 			}
 
 
@@ -1314,7 +1318,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 			//info("returning from cycle_increment routine");
 				nicInfo->pd_flag=false;
 			}
-			
+
 			return;
 
 

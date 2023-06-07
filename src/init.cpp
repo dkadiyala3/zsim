@@ -1220,6 +1220,9 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
     uint32_t burst_len = config.get<uint32_t>("sim.burst_len", 0);
 
+    zinfo->nic_bw_gbps = config.get<uint32_t>("sim.nic_bw", 100);
+    zinfo->nic_bw_BpC = (zinfo->nic_bw_gbps * (1ul<<30)) / (8 * zinfo->freqMHz * 1000000.0); 
+    info("Instantiating NIC with bandwidth %d Gbps (%f Bytes per cycle)", zinfo->nic_bw_gbps, zinfo->nic_bw_BpC);
 
     // Build the load generators
     vector<const char*> loadGenNames;

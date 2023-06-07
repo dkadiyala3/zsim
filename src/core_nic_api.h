@@ -20,6 +20,9 @@ uint64_t lastPhaseEg = 0;
 uint64_t bytesInjected = 0;
 uint64_t bytesEjected = 0;
 int phaseGranularity = 1000;
+uint64_t cycleLastInjection = 0; //cycle when last packet was injected
+uint64_t injectionTimeout = 0;  //timeout before new packet can be injected
+
 
 bool cq_wr_event_ready(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint64_t core_id)
 {
@@ -65,14 +68,14 @@ int tc_map_insert(uint64_t in_ptag, uint64_t issue_cycle, uint64_t core_id) {
 	uint16_t ptag = (uint16_t) in_ptag;
 	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
 	futex_lock(&lg_p->ptc_lock);
-	
+
 	/*
 	if((lg_p->tc_map[ptag].core_id) != 0){
 		info("duplicate ptag found");
 		glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 		uint64_t sent_p = lg_p->sent_packets;
 		uint64_t done_p = nicInfo->latencies_size;
-		
+
 		info("sent: %d, completed: %d",sent_p, done_p)
 		info("already have %lld", ptag);
 		info("remining rb on current core: %d", nicInfo->remaining_rb[nicInfo->sampling_phase_index-1]);
@@ -87,11 +90,11 @@ int tc_map_insert(uint64_t in_ptag, uint64_t issue_cycle, uint64_t core_id) {
 		for(int iii=0; iii<1000;iii++){
 			info("delta_dpq_sizes[%d]: %d",iii, nicInfo->delta_dpq_sizes[iii]);
 		}
-		
+
 		panic("already have %lld", ptag);
 	}
 	*/
-	
+
 	uint16_t orig_ptag = ptag;
 
 	while((lg_p->tc_map[ptag].core_id) != 0){
@@ -173,7 +176,7 @@ int put_cq_entry(cq_entry_t ncq_entry, glob_nic_elements* nicInfo, uint64_t core
 int process_cq_wr_event(cq_wr_event* cq_wr, glob_nic_elements* nicInfo, uint64_t core_id)
 {
 /*
-* process_cq_wr_event - takes popped CEQ entry as input. 
+* process_cq_wr_event - takes popped CEQ entry as input.
 *		processes it by writing to CQ, and frees CEQ entry
 */
 	assert(cq_wr != NULL);
@@ -211,7 +214,7 @@ int core_ceq_routine(uint64_t cur_cycle, glob_nic_elements * nicInfo, uint64_t c
 * core_ceq_routine - put all required action in one function to keep core.cpp files simpler
 *		checks CEQ for event due and processes entry if necessary
 */
-	
+
 	//TODO check if cq entry is available
 	rmc_cq_t* cq = nicInfo->nic_elem[core_id].cq;
 	uint64_t cq_head = nicInfo->nic_elem[core_id].cq_head;
@@ -224,7 +227,7 @@ int core_ceq_routine(uint64_t cur_cycle, glob_nic_elements * nicInfo, uint64_t c
 	if (cq_wr_event_ready(cur_cycle, nicInfo, core_id))
 	{
 		//std::cout << std::dec << "wr_event ready @ cycle      :" << cur_cycle << std::endl;
-		
+
 		cq_wr_event* cqwrev = deq_cq_wr_event(nicInfo, core_id);
 		//dbgprint
 		//info("CEQ_size:%d", nicInfo->nic_elem[core_id].ceq_size);
@@ -272,7 +275,7 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0, bool pack
 			interval = lg_p->lgs[lg_i].interval;
 			break;
 		case 1:	//poissson arrival rate
-		{	
+		{
 			/*
 			if(!lg_p->do_burst) {
 				if (rand()%1000 == 0)
@@ -340,7 +343,7 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0, bool pack
 //		interval = (uint64_t) floor(-log(U) * lambda) + 1;
 //	}
 
-	
+
 	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 
 
@@ -356,7 +359,7 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0, bool pack
 		//can do same thing for normal sends
 		//lg_p->sum_interval = lg_p->sum_interval + (cur_cycle-(lg_p->prev_cycle));
 		//lg_p->lgs[lg_i].sum_interval = lg_p->lgs[lg_i].sum_interval + (cur_cycle-(lg_p->lgs[lg_i].prev_cycle));
-		
+
 		if(!(lg_p->prev_cycle==0)){
 
 			lg_p->sum_interval = lg_p->sum_interval + (cur_cycle-(lg_p->prev_cycle));
@@ -402,20 +405,20 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0, bool pack
 		((load_generator*)lg_p)->all_packets_sent = true;
 		info("all packets sent at sampling phase %d, mem_bw_len: %d", nicInfo->sampling_phase_index, zinfo->mem_bw_len);
 	}
-	
+
 
 	//((load_generator*)lg_p)->prev_cycle = cur_cycle;
 	//((load_generator*)lg_p)->lgs[lg_i].prev_cycle = cur_cycle;
-	
+
 	return 0;
 }
 
-uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t core_id, bool wrap_around=false) { 
+uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t core_id, bool wrap_around=false) {
 /*
 * allocate_recv_buf - finds free recv buffer from buffer pool and returns head index
 *				returns the index of allocated recv buffer, not the address!
 */
-	
+
 	//uint32_t head = 0;
 	uint32_t head = nicInfo->nic_elem[core_id].rb_iterator;
 	while (head < RECV_BUF_POOL_SIZE)
@@ -514,7 +517,7 @@ void cq_event_enqueue(uint64_t q_cycle, cq_entry_t cqe, glob_nic_elements* nicIn
 	cq_wr_e->cqe = cqe;
 	cq_wr_e->q_cycle = q_cycle;
 	cq_wr_e->next = NULL;
-	
+
 	futex_lock(&nicInfo->nic_elem[core_id].ceq_lock);
 	if (nicInfo->nic_elem[core_id].cq_wr_event_q == NULL)
 	{
@@ -540,13 +543,13 @@ int create_CEQ_entry(uint64_t recv_buf_addr, uint32_t success, uint64_t cur_cycl
 * create_CEQ_entry - wrapper to generate cq entry, and enq corresponding CEQ entry
 */
 	load_generator* lg_p = (load_generator * )gm_get_lg_ptr();
-	
+
 	if (core_id > ((zinfo->numCores) - 1)) {
 		//info("create_ceq_entry - core_id out of bound: %d", core_id);
 	}
 
 	uint64_t ceq_delay = nicInfo->ceq_delay; //TODO: make this programmable
-	
+
 	uint32_t tid = lg_p->ptag; //put tid=lg_p->ptag for packet latency tracking. For now, no issues using tid for ptag
 
 
@@ -593,7 +596,7 @@ void get_IRSR_stat(uint64_t cur_cycle, load_generator* lg_p, glob_nic_elements* 
 		nicInfo->last_zsim_pahse = zinfo->numPhases;
 
 		//put 0 data for index 0. To sync phases with mem bw
-		nicInfo->sampling_phase_index++; 
+		nicInfo->sampling_phase_index++;
 		nicInfo->IR_per_phase[0]=0;
 		nicInfo->SR_per_phase[0]=0;
 
@@ -619,7 +622,7 @@ void get_IRSR_stat(uint64_t cur_cycle, load_generator* lg_p, glob_nic_elements* 
 		if(zinfo->mem_bw_len>0){
 			nicInfo->mem_bw_sampled[ii]=zinfo->mem_bwdth[0][zinfo->mem_bw_len-1];
 		}
-		
+
 		//dbg
 		if (cur_cycle > lg_p->lgs[0].next_cycle) {
 			nicInfo->lg_clk_slack[ii] = (cur_cycle) - (lg_p->lgs[0].next_cycle);
@@ -640,6 +643,21 @@ void get_IRSR_stat(uint64_t cur_cycle, load_generator* lg_p, glob_nic_elements* 
 
 }
 
+//this function rate limits the ingress based on configured NIC BW
+bool canInject(uint64_t cur_cycle) {
+
+    if (cur_cycle < cycleLastInjection + injectionTimeout) return false;
+
+    return true;
+}
+
+void updateNicIngressOccupancy(uint64_t cur_cycle, uint32_t packet_size) {
+
+    cycleLastInjection = cur_cycle;
+    injectionTimeout = packet_size/zinfo->nic_bw_BpC;
+    //info("Cycle %d: injecting a %d-byte packet - setting a %d-cycle timeout", cur_cycle, packet_size, injectionTimeout);
+}
+
 int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void* lg_p_in, uint32_t core_id, uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d, uint16_t level, uint32_t lg_i) {
 /*
 * inject_incoming_packet - takes necessary architectural AND microarchitectural actions to inject packet
@@ -649,6 +667,9 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 *				creates ceq entry (architectural)
 */
 	//TODO: passing on l1d for now, to use getParent method. Will have to be updated with the correct Memory Direct access method
+
+    if (!canInject(cur_cycle)) return -1;
+
 	if (core_id > ((zinfo->numCores) - 1)) {
 		info("inject_incoming_packet - core_id out of bound: %d", core_id);
 	}
@@ -658,23 +679,24 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 
 	uint32_t core_i = lg_p->lgs[lg_i].last_core;
 	uint32_t cq_size = get_cq_size(core_i);
-	if(nicInfo->sampling_phase_index < 100000 ){ 
+	if(nicInfo->sampling_phase_index < 100000 ){
 		get_IRSR_stat(cur_cycle, lg_p, nicInfo, core_i, cq_size);
 	}
 
 	uint32_t herd_msg_size = 512;
 	uint32_t packet_size = herd_msg_size;
-	
+
 	if(nicInfo->forced_packet_size!=0){
 		packet_size = nicInfo->forced_packet_size;
 	}
+
 
 	//if (packet_size % herd_msg_size != 0) {
 	//	info("WARNING: packet size is not a multiple of msg size!");
 	//}
 
 	futex_lock(&nicInfo->nic_elem[core_id].rb_lock);
-	uint32_t rb_head = allocate_recv_buf(packet_size, nicInfo, core_id);		// for mica, allocate 512B 
+	uint32_t rb_head = allocate_recv_buf(packet_size, nicInfo, core_id);		// for mica, allocate 512B
 	nicInfo->nic_elem[core_id].rb_left--;
 	//dbgprint
 	//info("allocate_recv_buf - rb_head = %d", rb_head);
@@ -691,7 +713,7 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 		if(nicInfo->allow_packet_drop){
 			//increment drop counter
 			//update loadgen to count packet as sent and set next injection time
-			//timestamps are added 
+			//timestamps are added
 			//assertions for timestamp count at zsim_harness dump timestamp may need suppression?
 			nicInfo->dropped_packets++;
 			nicInfo->pd_flag = true; //for printing.. debug
@@ -718,16 +740,19 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 	int size = ((load_generator*) lg_p)->lgs[lg_i].RPCGen->generatePackedRPC((char*)(&(nicInfo->nic_elem[core_id].recv_buf[rb_head].line_seg[0])), packet_size);
 	update_loadgen(lg_p, cur_cycle, lg_i);
 
+    updateNicIngressOccupancy(cur_cycle, size);
+
     //bandwidth statistics
     bytesInjected += size;
     //info("Injecting %d worth of packets", size);
     while (zinfo->numPhases-lastPhaseIn > phaseGranularity) {
-        float phase_bw = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) * (bytesInjected * 8) / (zinfo->phaseLength*phaseGranularity); //Gbits per second 
-        //info("Recording an RX bandwidth of %f Gbps for phase %d (%d cycles)", phase_bw, lastPhaseIn, zinfo->phaseLength*phaseGranularity);
+        float phase_bw = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) * (bytesInjected * 8) / (zinfo->phaseLength*phaseGranularity); //Gbits per second
+        info("Recording an RX bandwidth of %f Gbps for phase %d (%d cycles)", phase_bw, lastPhaseIn, zinfo->phaseLength*phaseGranularity);
         //info("Injected %d bytes in %d cycles", bytesInjected, zinfo->phaseLength*phaseGranularity);
         zinfo->nic_ingress_bwdth[lastPhaseIn/phaseGranularity] = phase_bw;
         zinfo->nic_stat_len++;
         if (zinfo->nic_stat_len == 1000000) panic("Ran out of stat space for NIC BW recording");
+        if (phase_bw > 1.01*zinfo->nic_bw_gbps) warn("RX NIC bw of %f Gbps exceeded intended peak bw of %d Gbps in the last phase of %d cycles", phase_bw, zinfo->nic_bw_gbps, zinfo->phaseLength*phaseGranularity);
         bytesInjected = 0;
         lastPhaseIn += phaseGranularity;
     }
@@ -752,7 +777,7 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 			cRec->record(cur_cycle+i, cur_cycle+i, temp);
 			lsize--;
 			addr += 64;
-			
+
 			reqSatisfiedCycle = max(temp, reqSatisfiedCycle);
 			//i++;
 		}
@@ -776,10 +801,10 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 /////////////////////
 
 bool check_rcp_eq(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint32_t core_id) {
-/* 
+/*
 * check rcp_eq head. similar to checking CEQ head
 */
-	
+
 	if (RCP_EQ == NULL) {
 		return false;
 	}
@@ -792,7 +817,7 @@ bool check_rcp_eq(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint32_t core_
 
 
 rcp_event* deq_rcp_eq(glob_nic_elements* nicInfo, uint32_t core_id) {
-/* 
+/*
 * similar to deq_cq_wr_event
 */
 	futex_lock(&nicInfo->nic_elem[core_id].rcp_lock);
@@ -805,7 +830,7 @@ rcp_event* deq_rcp_eq(glob_nic_elements* nicInfo, uint32_t core_id) {
 
 void process_rcp_event(rcp_event* nrcp_event, glob_nic_elements* nicInfo, uint32_t core_id, uint64_t cur_cycle) {
 /*
-* process_rcp_event - takes in dequeued rcp_event. 
+* process_rcp_event - takes in dequeued rcp_event.
 *			writes response to local buffer and create cq write event
 */
 	//write response to local buffer
@@ -814,7 +839,7 @@ void process_rcp_event(rcp_event* nrcp_event, glob_nic_elements* nicInfo, uint32
 	*((uint64_t*)(nrcp_event->lbuf_addr)) = response;
 	//access lbuf microarchitecturally
 	uint64_t lbuf_addr = nrcp_event->lbuf_addr;
-	
+
 	gm_free(nrcp_event);
 
 	//create cq entry (CEQ entry)
@@ -836,7 +861,7 @@ void RCP_routine(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint32_t core_i
 
 /// RGP functions
 // acho: Moved to zsim.cpp due to linking issues. May want to figure out a more elegant way later
-// NIC RGP functions 
+// NIC RGP functions
 
 bool check_wq(uint64_t core_id, glob_nic_elements* nicInfo) {
 
@@ -861,7 +886,7 @@ wq_entry_t deq_wq_entry(uint64_t core_id, glob_nic_elements* nicInfo) {
 
 	rmc_wq_t* wq = NICELEM.wq;
 
-	//FIXME: invalidating WQ at NIC for now. 
+	//FIXME: invalidating WQ at NIC for now.
 	//must be updated s.t. app does this when getting cq entry
 	wq->q[NICELEM.wq_tail].valid = 0;
 	NICELEM.wq_tail = NICELEM.wq_tail + 1;
@@ -966,7 +991,7 @@ int resize_latencies_arr() {
 
 	nicInfo->latencies = new_latencies;
 	nicInfo->latencies_capa = new_capa;
-	
+
 	return 0;
 }
 
@@ -1020,7 +1045,7 @@ int enq_dpq(uint64_t lbuf_addr, uint64_t end_time, uint64_t ptag, uint64_t lengt
 	nicInfo->dpq_size++;
 	//info("dpq_size = %d", nicInfo->dpq_size);
 	futex_unlock(&(nicInfo->dpq_lock));
-	
+
 	///debug count
 	futex_lock(&(nicInfo->ptag_dbug_lock));
 	nicInfo->enq_dpq_count++;
@@ -1030,7 +1055,7 @@ int enq_dpq(uint64_t lbuf_addr, uint64_t end_time, uint64_t ptag, uint64_t lengt
 }
 
 int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d/*MemObject* dest*/, uint64_t core_cycle, uint16_t level, uint16_t inval = 0) {
-	
+
 	/*
 	* deq_dpq - run by nic_core in bbl(). gets the packet latency info from tc_map
 	*			uarch access to memobject and record
@@ -1038,7 +1063,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
 
-	//debug 
+	//debug
 	nicInfo->delta_dpq_size = nicInfo->dpq_size - nicInfo->last_dpq_size;
 	nicInfo->last_dpq_size = nicInfo->dpq_size;
 	nicInfo->delta_dpq_sizes[((nicInfo->delta_dpq_index++) % 1000)]=nicInfo->delta_dpq_size;
@@ -1061,7 +1086,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			////debug counters
 			nicInfo->last_deq_dpq_call_valid=true;
 			nicInfo->conseq_valid_deq_dpq_count++;
-				
+
 			uint64_t end_cycle = dp->end_cycle;
 
 			/// handle done packet - uarch mem access, lookup map to match ptag and log latency
@@ -1106,30 +1131,31 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
             bytesEjected += tx_size*64;
             //info("Injecting %d worth of packets", size);
             while (zinfo->numPhases-lastPhaseEg > phaseGranularity) {
-                float phase_bw = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) * (bytesEjected * 8) / (zinfo->phaseLength*phaseGranularity); //Gbits per second 
+                float phase_bw = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) * (bytesEjected * 8) / (zinfo->phaseLength*phaseGranularity); //Gbits per second
                 //info("Recording a TX bandwidth of %f Gbps for phase %d (%d cycles)", phase_bw, lastPhaseEg, zinfo->phaseLength*phaseGranularity);
                 //info("Ejected %d bytes in %d cycles", bytesEjected, zinfo->phaseLength*phaseGranularity);
                 zinfo->nic_egress_bwdth[lastPhaseEg/phaseGranularity] = phase_bw;
                 if (zinfo->nic_stat_len == 1000000) panic("Ran out of stat space for NIC BW recording");
+                if (phase_bw > zinfo->nic_bw_gbps) info("Warning: phase TX NIC bw of %f Gbps exceeded intended peak bw of %d Gbps", phase_bw, zinfo->nic_bw_gbps);
                 bytesEjected = 0;
                 lastPhaseEg += phaseGranularity;
             }
             /////////////////////
 
- 
-			
+
+
 			//////// get packet latency info from tag-starttime map //////
 			uint64_t ptag = dp->tag;
 			uint32_t ending_phase = dp->ending_phase;
 			gm_free(dp);
-			
+
 			futex_lock(&lg_p->ptc_lock);
 
 			//assert(lg_p->tc_map->count(ptag) > 0);
 
 			timestamp tmstmp = lg_p->tc_map[ptag];
 			uint64_t start_cycle = tmstmp.nic_enq_cycle;
-			
+
 			uint64_t core_id = tmstmp.core_id;
 			uint32_t start_phase = tmstmp.phase;
 			//uint32_t start_bbl = (*(lg_p->tc_map))[ptag].bbl;
@@ -1166,8 +1192,8 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			//nicInfo->nic_elem[core_id].bbl_queue[nicInfo->nic_elem[core_id].bbl_idx++] = end_bbl;
 
 			//uint64_t access_latency = reqSatisfiedCycle - core_cycle;
-			//uint64_t p_latency = end_cycle + access_latency - start_cycle;	
-		
+			//uint64_t p_latency = end_cycle + access_latency - start_cycle;
+
 			uint64_t p_latency = end_cycle - start_cycle;
 			insert_latency_stat(p_latency);
 
@@ -1180,7 +1206,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 				info("all packets received");
 			}
 		//std::cout << "Packet Tag: " << ptag << ", core "<<core_id << ", start_cycle: " << start_cycle << ", end_cycle: " << end_cycle << ", p_latency: " << p_latency << std::endl;
-		
+
 		}
 		else {
 			futex_unlock(&(nicInfo->dpq_lock));
@@ -1210,12 +1236,12 @@ void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elemen
 			nicInfo->nic_elem[core_id].packet_pending=false;
 			futex_unlock(&nicInfo->nic_elem[core_id].packet_pending_lock);
 		}
-		
+
 		return;
 	}
 
 	if (cur_wq_entry.op == RMC_SEND)
-	{	
+	{
 		//debug count
 		futex_lock(&(nicInfo->ptag_dbug_lock));
 		nicInfo->rmc_send_count++;
@@ -1271,4 +1297,3 @@ int nic_rgp_action(uint64_t core_id, glob_nic_elements* nicInfo)
 ////////////////////////////////////////////////////////////////////
 
 #endif
-

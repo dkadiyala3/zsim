@@ -198,6 +198,8 @@ struct GlobSimInfo {
     float* nic_egress_bwdth;
     uint32_t nic_stat_len;
 
+    uint32_t nic_bw_gbps;
+    float nic_bw_BpC;
 };
 
 
