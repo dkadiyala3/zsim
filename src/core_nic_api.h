@@ -22,7 +22,10 @@ uint64_t bytesEjected = 0;
 int phaseGranularity = 1000;
 uint64_t cycleLastInjection = 0; //cycle when last packet was injected
 uint64_t injectionTimeout = 0;  //timeout before new packet can be injected
+uint64_t cycleLastEjection = 0; //cycle when last packet was ejected
+uint64_t ejectionTimeout = 0;  //timeout before new packet can be ejected
 
+uint64_t totalCacheBlockReads = 0;
 
 bool cq_wr_event_ready(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint64_t core_id)
 {
@@ -1054,12 +1057,29 @@ int enq_dpq(uint64_t lbuf_addr, uint64_t end_time, uint64_t ptag, uint64_t lengt
 	return 0;
 }
 
+bool canEject(uint64_t cur_cycle) {
+
+    if (cur_cycle < cycleLastEjection + ejectionTimeout) return false;
+
+    return true;
+}
+
+void updateNicEgressOccupancy(uint64_t cur_cycle, uint32_t packet_size) {
+
+    cycleLastEjection = cur_cycle;
+    ejectionTimeout = packet_size/zinfo->nic_bw_BpC;
+    //info("Cycle %d: ejecting a %d-byte packet - setting a %d-cycle timeout", cur_cycle, packet_size, ejectionTimeout);
+}
+
 int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d/*MemObject* dest*/, uint64_t core_cycle, uint16_t level, uint16_t inval = 0) {
 
 	/*
 	* deq_dpq - run by nic_core in bbl(). gets the packet latency info from tc_map
 	*			uarch access to memobject and record
 	*/
+
+	if (!canEject(core_cycle)) return -1;
+
 	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
 
@@ -1094,7 +1114,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 
 			// GETS to LLC
 
-            uint64_t tx_size = 0;
+      uint64_t tx_size = 0;
 			//info("starting deq_dpq at cycle %lld", core_cycle);
 			uint64_t reqSatisfiedCycle;
 			if (level == 42) {
@@ -1102,7 +1122,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			} else if (level == 1 && inval == 1) { 	// non-ddio config of modern intel cpus: they snoop the cache for a packet, but also invalidate, so use a GETX and inval the LLC
 				uint64_t addr = dp->lbuf_addr;
 				uint64_t lsize = dp->len;
-                tx_size = lsize;
+        tx_size = lsize;
 				//lsize is in bytes, convert to number of cachelines
 				//lsize = lsize / 64;
 				//info("lsize: %d", lsize);
@@ -1115,7 +1135,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			} else {// ddio: we snoop the cache for the data, but don't invalidate (GETS) + all other cases
 				uint64_t addr = dp->lbuf_addr;
 				uint64_t lsize = dp->len;
-                tx_size = lsize;
+        tx_size = lsize;
 				//info("lsize: %d", lsize);
 				//lsize is in bytes, convert to number of cachelines
 				//lsize = lsize / 64;
@@ -1127,20 +1147,24 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 				}
 			}
 
-            //bandwidth statistics
-            bytesEjected += tx_size*64;
-            //info("Injecting %d worth of packets", size);
-            while (zinfo->numPhases-lastPhaseEg > phaseGranularity) {
-                float phase_bw = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) * (bytesEjected * 8) / (zinfo->phaseLength*phaseGranularity); //Gbits per second
-                //info("Recording a TX bandwidth of %f Gbps for phase %d (%d cycles)", phase_bw, lastPhaseEg, zinfo->phaseLength*phaseGranularity);
-                //info("Ejected %d bytes in %d cycles", bytesEjected, zinfo->phaseLength*phaseGranularity);
-                zinfo->nic_egress_bwdth[lastPhaseEg/phaseGranularity] = phase_bw;
-                if (zinfo->nic_stat_len == 1000000) panic("Ran out of stat space for NIC BW recording");
-                if (phase_bw > zinfo->nic_bw_gbps) info("Warning: phase TX NIC bw of %f Gbps exceeded intended peak bw of %d Gbps", phase_bw, zinfo->nic_bw_gbps);
-                bytesEjected = 0;
-                lastPhaseEg += phaseGranularity;
-            }
-            /////////////////////
+			bytesEjected += tx_size*64;
+			totalCacheBlockReads += tx_size;
+			updateNicEgressOccupancy(core_cycle, tx_size*64);
+
+      //bandwidth statistics
+      //info("Injecting %d worth of packets", size);
+      while (zinfo->numPhases-lastPhaseEg > phaseGranularity) {
+          float phase_bw = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) * (bytesEjected * 8) / (zinfo->phaseLength*phaseGranularity); //Gbits per second
+          info("Recording a TX bandwidth of %f Gbps for phase %d (%d cycles)", phase_bw, lastPhaseEg, zinfo->phaseLength*phaseGranularity);
+					//info("Total Cache block reads for TX path: %d", totalCacheBlockReads);
+          //info("Ejected %d bytes in %d cycles", bytesEjected, zinfo->phaseLength*phaseGranularity);
+          zinfo->nic_egress_bwdth[lastPhaseEg/phaseGranularity] = phase_bw;
+          if (zinfo->nic_stat_len == 1000000) panic("Ran out of stat space for NIC BW recording");
+          if (phase_bw > 1.01*zinfo->nic_bw_gbps) info("Warning: phase TX NIC bw of %f Gbps exceeded intended peak bw of %d Gbps", phase_bw, zinfo->nic_bw_gbps);
+          bytesEjected = 0;
+          lastPhaseEg += phaseGranularity;
+      }
+      /////////////////////
 
 
 
