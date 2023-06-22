@@ -744,6 +744,7 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 	update_loadgen(lg_p, cur_cycle, lg_i);
 
     updateNicIngressOccupancy(cur_cycle, size);
+		if (nicInfo->interface != nullptr) nicInfo->interface->accessRX(size);
 
     //bandwidth statistics
     bytesInjected += size;
@@ -1150,6 +1151,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			bytesEjected += tx_size*64;
 			totalCacheBlockReads += tx_size;
 			updateNicEgressOccupancy(core_cycle, tx_size*64);
+			if (nicInfo->interface != nullptr) nicInfo->interface->accessTX(tx_size*64);
 
       //bandwidth statistics
       //info("Injecting %d worth of packets", size);

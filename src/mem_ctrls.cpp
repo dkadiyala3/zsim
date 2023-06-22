@@ -57,7 +57,116 @@ uint64_t SimpleMemory::access(MemReq& req) {
     return respCycle;
 }
 
+OffchipInterface::OffchipInterface(uint32_t bandwidth, uint32_t latency, g_string& _name)
+    : name(_name)
+{
+  lastTXPhase = 0;
+  lastRXPhase = 0;
 
+  double bytesPerCycle = ((double)bandwidth*(1ull<<30))/((double)zinfo->freqMHz*1000000);
+
+  assert(bytesPerCycle > 0.0);
+
+  zeroLoadLatency = latency * zinfo->freqMHz / 1000; //convert ns to cycles
+  info("%s initiated with zero load latency of %d cycles.", name.c_str(), zeroLoadLatency);
+
+  smoothedBytesTXed = 0;
+  smoothedBytesRXed = 0;
+  curPhaseTXBytes.set(0);
+  curPhaseRXBytes.set(0);
+  curLatencyTX = zeroLoadLatency;
+  curLatencyRX = zeroLoadLatency;
+
+  futex_init(&updateTXLock);
+  futex_init(&updateRXLock);
+}
+
+void OffchipInterface::updateTXLatency() {
+  uint32_t phaseCycles = (zinfo->numPhases - lastTXPhase)*(zinfo->phaseLength);
+  if (phaseCycles < 100) return; //Skip with short phases
+
+  smoothedBytesTXed =  (curPhaseTXBytes.get()*0.5) + (smoothedBytesTXed*0.5);
+  double demand = smoothedBytesTXed/((double)phaseCycles);
+  double load = demand/bandwidth;
+
+  //Clamp load
+  if (load > 0.95) {
+      //warn("MC: Load exceeds limit, %f, clamping, curPhaseAccesses %d, smoothed %f, phase %ld", load, curPhaseAccesses, smoothedPhaseAccesses, zinfo->numPhases);
+      load = 0.95;
+      profClampedLoadsTX.inc();
+  }
+
+  double latMultiplier = 1.0 + 0.5*load/(1.0 - load); //See Pollancek-Khinchine formula
+  curLatencyTX = (uint32_t)(latMultiplier*zeroLoadLatency);
+
+  //info("%s: Load %.2f, latency multiplier %.2f, latency %d", name.c_str(), load, latMultiplier, curLatency);
+  uint32_t intLoad = (uint32_t)(load*100.0);
+  profLoadTX.inc(intLoad);
+  profUpdatesTX.inc();
+
+  curPhaseTXBytes.set(0);
+  __sync_synchronize();
+  lastTXPhase = zinfo->numPhases;
+}
+
+void OffchipInterface::updateRXLatency() {
+  uint32_t phaseCycles = (zinfo->numPhases - lastRXPhase)*(zinfo->phaseLength);
+  if (phaseCycles < 100) return; //Skip with short phases
+
+  smoothedBytesRXed =  (curPhaseRXBytes.get()*0.5) + (smoothedBytesRXed*0.5);
+  double demand = smoothedBytesRXed/((double)phaseCycles);
+  double load = demand/bandwidth;
+
+  //Clamp load
+  if (load > 0.95) {
+      //warn("MC: Load exceeds limit, %f, clamping, curPhaseAccesses %d, smoothed %f, phase %ld", load, curPhaseAccesses, smoothedPhaseAccesses, zinfo->numPhases);
+      load = 0.95;
+      profClampedLoadsRX.inc();
+  }
+
+  double latMultiplier = 1.0 + 0.5*load/(1.0 - load); //See Pollancek-Khinchine formula
+  curLatencyRX = (uint32_t)(latMultiplier*zeroLoadLatency);
+
+  //info("%s: Load %.2f, latency multiplier %.2f, latency %d", name.c_str(), load, latMultiplier, curLatency);
+  uint32_t intLoad = (uint32_t)(load*100.0);
+  profLoadRX.inc(intLoad);
+  profUpdatesRX.inc();
+
+  curPhaseRXBytes.set(0);
+  __sync_synchronize();
+  lastRXPhase = zinfo->numPhases;
+}
+
+uint64_t OffchipInterface::accessTX(uint32_t bytes) {
+
+  if (zinfo->numPhases > lastTXPhase) {
+      futex_lock(&updateTXLock);
+      //Recheck, someone may have updated already
+      if (zinfo->numPhases > lastTXPhase) {
+          updateTXLatency();
+      }
+      futex_unlock(&updateTXLock);
+  }
+  curPhaseTXBytes.atomicInc(bytes);
+  //TODO - add statistics
+  return curLatencyTX;
+}
+
+uint64_t OffchipInterface::accessRX(uint32_t bytes) {
+
+  if (zinfo->numPhases > lastRXPhase) {
+      futex_lock(&updateRXLock);
+      //Recheck, someone may have updated already
+      if (zinfo->numPhases > lastRXPhase) {
+          updateRXLatency();
+      }
+      futex_unlock(&updateRXLock);
+  }
+
+  curPhaseRXBytes.atomicInc(bytes);
+  //TODO - add statistics
+  return curLatencyRX;
+}
 
 
 MD1Memory::MD1Memory(uint32_t requestSize, uint32_t megacyclesPerSecond, uint32_t megabytesPerSecond, uint32_t _zeroLoadLatency, g_string& _name)
@@ -144,4 +253,3 @@ uint64_t MD1Memory::access(MemReq& req) {
     }
     return req.cycle + ((req.type == PUTS)? 0 /*PUTS is not a real access*/ : curLatency);
 }
-

@@ -15,6 +15,7 @@
 #include "g_std/g_list.h"
 #include <chrono>
 #include "g_std/g_unordered_map.h"
+#include "mem_ctrls.h"
 
 #ifndef _NIC_DEFINES_H_
 #define _NIC_DEFINES_H_
@@ -222,6 +223,8 @@ struct glob_nic_elements {
 	uint64_t nic_egress_pid;
 	void* nicCore_ingress;
 	void* nicCore_egress;
+	OffchipInterface* interface;
+
 	//RPCGenerator* RPCGen;
 	done_packet_info* done_packet_q_head;
 	done_packet_info* done_packet_q_tail;
@@ -267,7 +270,7 @@ struct glob_nic_elements {
 	bool allow_packet_drop = false;
 	bool pd_flag = false;
 	uint64_t dropped_packets=0;
-	
+
 	bool closed_loop_done=false;
 	uint32_t load_balance=0;
 	uint32_t forced_packet_size=0;
@@ -277,8 +280,8 @@ struct glob_nic_elements {
 	//for stat printing
 	uint32_t IR_per_phase[100000]; //for plotting IR vs SR
 	uint32_t SR_per_phase[100000]; //Service rate
-	uint32_t cq_size_per_phase[100000]; 
-	uint32_t ceq_size_per_phase[100000]; 
+	uint32_t cq_size_per_phase[100000];
+	uint32_t ceq_size_per_phase[100000];
 	float 	 mem_bw_sampled[100000];
 	int		 remaining_rb[100000];
 	uint32_t next_phase_sampling_cycle=0;
@@ -335,7 +338,7 @@ typedef struct load_gen_mod {
 	uint32_t interval;
 	uint32_t burst_count=0;
 	uint32_t burst_len=0;
-	
+
 	uint32_t arrival_dist=0;
 	uint32_t q_depth=1; //for arrival dist==3, sustain q_depth
 	uint64_t sum_interval;

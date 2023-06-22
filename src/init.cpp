@@ -195,7 +195,7 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
                 }
             }
             pm = new DDIOPartMapper(zinfo->numProcs,num_partitions,partMap);
-        } 
+        }
         else {
             panic("Invalid repl.partMapper %s on %s", partMapper.c_str(), name.c_str());
         }
@@ -321,7 +321,7 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
 }
 
 // NOTE: frequency is SYSTEM frequency; mem freq specified in tech
-DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency, uint32_t domain, g_string name, const string& prefix) {
+DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency, uint32_t domain, g_string name, const string& prefix, OffchipInterface* interface) {
     uint32_t ranksPerChannel = config.get<uint32_t>(prefix + "ranksPerChannel", 4);
     uint32_t banksPerRank = config.get<uint32_t>(prefix + "banksPerRank", 8);  // DDR3 std is 8
     uint32_t pageSize = config.get<uint32_t>(prefix + "pageSize", 8*1024);  // 1Kb cols, x4 devices
@@ -344,11 +344,11 @@ DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency,
     bool no_bw = config.get<bool>(prefix + "no_bw", false);
 
     auto mem = new DDRMemory(zinfo->lineSize, pageSize, ranksPerChannel, banksPerRank, frequency, tech,
-            addrMapping, controllerLatency, queueDepth, maxRowHits, deferWrites, closedPage, no_latency, no_bw, domain, name);
+            addrMapping, controllerLatency, queueDepth, maxRowHits, deferWrites, closedPage, no_latency, no_bw, domain, name, interface);
     return mem;
 }
 
-MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t frequency, uint32_t domain, g_string& name) {
+MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t frequency, uint32_t domain, g_string& name, OffchipInterface* interface) {
     //Type
     string type = config.get<const char*>("sys.mem.type", "Simple");
 
@@ -375,7 +375,7 @@ MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t fre
         uint32_t boundLatency = config.get<uint32_t>("sys.mem.boundLatency", 100);
         mem = new WeaveSimpleMemory(latency, boundLatency, domain, name);
     } else if (type == "DDR") {
-        mem = BuildDDRMemory(config, lineSize, frequency, domain, name, "sys.mem.");
+        mem = BuildDDRMemory(config, lineSize, frequency, domain, name, "sys.mem.", interface);
     } else if (type == "DRAMSim") {
         uint64_t cpuFreqHz = 1000000 * frequency;
         uint32_t capacity = config.get<uint32_t>("sys.mem.capacityMB", 16384);
@@ -444,7 +444,7 @@ CacheGroup* BuildCacheGroup(Config& config, const string& name, bool isTerminal,
     return cgp;
 }
 
-static void InitSystem(Config& config) {
+static void InitSystem(Config& config, OffchipInterface *interface) {
     unordered_map<string, string> parentMap; //child -> parent
     unordered_map<string, vector<vector<string>>> childMap; //parent -> children (a parent may have multiple children)
 
@@ -506,7 +506,7 @@ static void InitSystem(Config& config) {
     list<int> lvls;
     lvls.push_back(1);
     int level;
-    
+
     /*
     auto fringe_front = fringe.begin();
     std::cout << "fringe size:"<< fringe.size() << std::endl;
@@ -555,7 +555,13 @@ static void InitSystem(Config& config) {
         g_string name(ss.str().c_str());
         //uint32_t domain = nextDomain(); //i*zinfo->numDomains/memControllers;
         uint32_t domain = i*zinfo->numDomains/memControllers;
-        mems[i] = BuildMemoryController(config, zinfo->lineSize, zinfo->freqMHz, domain, name);
+        if ( interface != nullptr && std::find(interface->interfaceCtrls.begin(), interface->interfaceCtrls.end(), i) != interface->interfaceCtrls.end() ) {
+          mems[i] = BuildMemoryController(config, zinfo->lineSize, zinfo->freqMHz, domain, name, interface);
+          info("Attaching memory controller %d to shared CXL interface.",i);
+        } else {
+          mems[i] = BuildMemoryController(config, zinfo->lineSize, zinfo->freqMHz, domain, name, nullptr);
+          info("Memory controller %d is NOT connected to shared CXL interface.",i);
+        }
         zinfo->mem_bwdth[i] = ((DDRMemory*)mems[i])->mem_bwdth;
         //zinfo->mem_bwdth->push_back(((DDRMemory*)mems[i])->mem_bwdth);
     }
@@ -886,7 +892,7 @@ static void InitSystem(Config& config) {
     nicInfo->load_balance = load_balance;
 	uint32_t forced_packet_size = config.get<uint32_t>("sim.forced_packet_size",512);
 	nicInfo->forced_packet_size = forced_packet_size;
-	
+
     uint32_t inval_read_rb = config.get<uint32_t>("sim.inval_read_rb",0);
     nicInfo->inval_read_rb = inval_read_rb;
 
@@ -910,7 +916,7 @@ static void InitSystem(Config& config) {
 
  //   //uint32_t num_keys = config.get<uint32_t>("sim.num_keys", 100);
  //   //lgp->RPCGen->set_num_keys(num_keys);
- //   
+ //
  //   //uint32_t update_fraction = config.get<uint32_t>("sim.update_fraction", 10);
  //   //lgp->RPCGen->set_update_fraction(update_fraction);
  //   //lgp->interval = (zinfo->phaseLength) / (nicInfo->packet_injection_rate);
@@ -1080,8 +1086,9 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
     nicInfo->done_packet_q_head = NULL;
     nicInfo->done_packet_q_tail = NULL;
+
     futex_init(&(nicInfo->nic_lock));
-    
+
     for (uint64_t i = 0; i < zinfo->numCores; i++) {
         nicInfo->nic_elem[i].wq =  gm_memalign<rmc_wq_t>(CACHE_LINE_BYTES); //gm_calloc<rmc_wq_t>();//
         nicInfo->nic_elem[i].cq = gm_memalign<rmc_cq_t>(CACHE_LINE_BYTES); //gm_calloc<rmc_cq_t>();//
@@ -1102,11 +1109,8 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
 
     //nicInfo->latencies = gm_calloc<uint64_t>(LAT_ARR_SIZE);
-
-
-
     nicInfo->clean_recv = config.get<uint32_t>("sim.clean_recv", 0);
-
+    nicInfo->interface = nullptr;
 
     zinfo->numDomains = config.get<uint32_t>("sim.domains", 1);
     uint32_t numSimThreads = config.get<uint32_t>("sim.contentionThreads", MAX((uint32_t)1, zinfo->numDomains/2)); //gives a bit of parallelism, TODO tune
@@ -1165,6 +1169,34 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         warn("sim.blockingSyscalls = True, will likely deadlock with multi-threaded apps!");
     }
 
+    stringstream ss;
+    ss << "CXL";
+    g_string name(ss.str().c_str());
+    uint32_t iface_bw = config.get<uint32_t>("sim.cxl_bw", 128); //GB/s
+    uint32_t iface_lat = config.get<uint32_t>("sim.cxl_lat", 50); //ns
+    bool use_cxl = config.get<bool>("sim.use_cxl", false);
+    string linkedCtrls = config.get<const char*>("sim.controllers_to_cxl", "");
+    OffchipInterface *interface = nullptr;
+
+    if (use_cxl) {
+      info("\nInstantiating a CXL interface with %d GB/s bandwidth and %d ns unloaded latency PER DIRECTION.\n", iface_bw, iface_lat);
+      interface = new OffchipInterface(iface_bw, iface_lat, name);
+
+      interface->interfaceCtrls = ParseList<uint32_t>(linkedCtrls, ",");
+
+      if (!interface->interfaceCtrls.size()) {
+          info("None of the MCs is connected to the CXL interface.");
+      } else {
+        info("\nAttaching memory controllers to same single CXL interface - see below on which ones.");
+        warn("Currently only DDRMemory support for CXL attachment has been implemented.\n") //should be easy to add support in other types of mem controllers
+        for( auto iter = interface->interfaceCtrls.begin(); iter != interface->interfaceCtrls.end(); iter++) {
+            info("MC %d is connected.", *iter);
+        }
+      }
+
+      nicInfo->interface = interface;
+    }
+
     InitGlobalStats();
 
     //Core stats (initialized here for cosmetic reasons, to be above cache stats)
@@ -1221,7 +1253,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     uint32_t burst_len = config.get<uint32_t>("sim.burst_len", 0);
 
     zinfo->nic_bw_gbps = config.get<uint32_t>("sim.nic_bw", 100);
-    zinfo->nic_bw_BpC = (zinfo->nic_bw_gbps * (1ul<<30)) / (8 * zinfo->freqMHz * 1000000.0); 
+    zinfo->nic_bw_BpC = (zinfo->nic_bw_gbps * (1ul<<30)) / (8 * zinfo->freqMHz * 1000000.0);
     info("Instantiating NIC with bandwidth %d Gbps (%f Bytes per cycle)", zinfo->nic_bw_gbps, zinfo->nic_bw_BpC);
 
     // Build the load generators
@@ -1240,7 +1272,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         uint32_t IR = config.get<uint32_t>(lg_prefix + lgi + ".packet_injection_rate", 10);
         uint32_t update_fraction = config.get<uint32_t>(lg_prefix + lgi + ".update_fraction", 25);
         uint32_t assoc_cores = config.get<uint32_t>(lg_prefix + lgi + ".assoc_cores", 16);
-        uint32_t q_depth = config.get<uint32_t>(lg_prefix + lgi + ".q_depth", 1); 
+        uint32_t q_depth = config.get<uint32_t>(lg_prefix + lgi + ".q_depth", 1);
         uint32_t arrival_dist_mod = config.get<uint32_t>(lg_prefix + lgi + ".arrival_dist", 100); //100 for not given
         if(arrival_dist_mod==100){
             lgp->lgs[tmp].arrival_dist=lgp->arrival_dist;
@@ -1272,7 +1304,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
 
     //Caches, cores, memory controllers
-    InitSystem(config);
+    InitSystem(config, interface);
 
     //Sched stats (deferred because of circular deps)
     if (zinfo->sched) zinfo->sched->initStats(zinfo->rootStat);
@@ -1317,13 +1349,12 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
 
     gm_set_nic_ptr(nicInfo);
-  
-   
+
+
 
 
 	info("Initialization complete");
-    
+
 	//Causes every other process to wake up
     gm_set_glob_ptr(zinfo);
 }
-

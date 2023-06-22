@@ -36,6 +36,7 @@
 #include "coherence_ctrls.h"
 #include "breakdown_stats.h"
 #include <fstream>
+#include "mem_ctrls.h"
 
 /* Helper data structures */
 
@@ -232,6 +233,8 @@ class DDRMemory : public MemObject {
         uint32_t minWrLatency;
         uint32_t preDelay, postDelayRd, postDelayWr;
 
+        uint32_t minInterfaceLat;
+
         RequestQueue<Request> rdQueue, wrQueue;
         std::deque<Request> overflowQueue;
 
@@ -272,11 +275,13 @@ class DDRMemory : public MemObject {
             return (2*memCycle-1)*sysFreqKHz/memFreqKHz/2;
         }
 
+        OffchipInterface *interface;
+
     public:
         DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerChannel, uint32_t _banksPerRank,
             uint32_t _sysFreqMHz, const char* tech, const char* addrMapping, uint32_t _controllerSysLatency,
             uint32_t _queueDepth, uint32_t _rowHitLimit, bool _deferredWrites, bool _closedPage, bool _no_latency, bool _no_bw,
-            uint32_t _domain, g_string& _name);
+            uint32_t _domain, g_string& _name, OffchipInterface* _interface);
 
         void initStats(AggregateStat* parentStat);
         const char* getName() {return name.c_str();}
@@ -295,6 +300,8 @@ class DDRMemory : public MemObject {
         inline uint64_t sysToMicroSec(uint64_t sysCycle) { return sysCycle*1000/sysFreqKHz; }
         //virtual void EstimateBandwidth();
         void EstimateBandwidth();
+
+        void SetOffchipInterface(OffchipInterface* iface) { interface = iface;};
 
         //void setChildrenMem(g_vector<BaseCache*>& children, Network* network);
 
