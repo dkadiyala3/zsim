@@ -744,7 +744,9 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 	update_loadgen(lg_p, cur_cycle, lg_i);
 
     updateNicIngressOccupancy(cur_cycle, size);
-		if (nicInfo->interface != nullptr) nicInfo->interface->accessRX(size, "io");
+		if (nicInfo->interface != nullptr) {
+			nicInfo->interface->accessRX(size+8, "io");
+		}
 
     //bandwidth statistics
     bytesInjected += size;
@@ -1151,12 +1153,14 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			bytesEjected += tx_size*64;
 			totalCacheBlockReads += tx_size;
 			updateNicEgressOccupancy(core_cycle, tx_size*64);
-			if (nicInfo->interface != nullptr) nicInfo->interface->accessTX(tx_size*64, "io");
+			if (nicInfo->interface != nullptr) {
+				nicInfo->interface->accessTX(tx_size*64, "io");
+			}
 
       //bandwidth statistics
       //info("Injecting %d worth of packets", size);
       while (zinfo->numPhases-lastPhaseEg > phaseGranularity) {
-          float phase_bw = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) * (bytesEjected * 8) / (zinfo->phaseLength*phaseGranularity); //Gbits per second          
+          float phase_bw = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) * (bytesEjected * 8) / (zinfo->phaseLength*phaseGranularity); //Gbits per second
 					info("Phase %d: NIC TX bandwidth of %f Gbps (%d cycles)", zinfo->numPhases, phase_bw, zinfo->phaseLength*phaseGranularity);
 
 					//info("Total Cache block reads for TX path: %d", totalCacheBlockReads);

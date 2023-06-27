@@ -275,13 +275,13 @@ class DDRMemory : public MemObject {
             return (2*memCycle-1)*sysFreqKHz/memFreqKHz/2;
         }
 
-        OffchipInterface *interface;
+        CXLInterface *interface;
 
     public:
         DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerChannel, uint32_t _banksPerRank,
             uint32_t _sysFreqMHz, const char* tech, const char* addrMapping, uint32_t _controllerSysLatency,
             uint32_t _queueDepth, uint32_t _rowHitLimit, bool _deferredWrites, bool _closedPage, bool _no_latency, bool _no_bw,
-            uint32_t _domain, g_string& _name, OffchipInterface* _interface);
+            uint32_t _domain, g_string& _name, CXLInterface* _interface);
 
         void initStats(AggregateStat* parentStat);
         const char* getName() {return name.c_str();}
@@ -301,7 +301,7 @@ class DDRMemory : public MemObject {
         //virtual void EstimateBandwidth();
         void EstimateBandwidth();
 
-        void SetOffchipInterface(OffchipInterface* iface) { interface = iface;};
+        void SetCXLInterface(CXLInterface* iface) { interface = iface;};
 
         //void setChildrenMem(g_vector<BaseCache*>& children, Network* network);
 

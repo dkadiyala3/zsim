@@ -321,7 +321,7 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
 }
 
 // NOTE: frequency is SYSTEM frequency; mem freq specified in tech
-DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency, uint32_t domain, g_string name, const string& prefix, OffchipInterface* interface) {
+DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency, uint32_t domain, g_string name, const string& prefix, CXLInterface* interface) {
     uint32_t ranksPerChannel = config.get<uint32_t>(prefix + "ranksPerChannel", 4);
     uint32_t banksPerRank = config.get<uint32_t>(prefix + "banksPerRank", 8);  // DDR3 std is 8
     uint32_t pageSize = config.get<uint32_t>(prefix + "pageSize", 8*1024);  // 1Kb cols, x4 devices
@@ -348,7 +348,7 @@ DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency,
     return mem;
 }
 
-MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t frequency, uint32_t domain, g_string& name, OffchipInterface* interface) {
+MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t frequency, uint32_t domain, g_string& name, CXLInterface* interface) {
     //Type
     string type = config.get<const char*>("sys.mem.type", "Simple");
 
@@ -444,7 +444,7 @@ CacheGroup* BuildCacheGroup(Config& config, const string& name, bool isTerminal,
     return cgp;
 }
 
-static void InitSystem(Config& config, OffchipInterface *interface) {
+static void InitSystem(Config& config, CXLInterface *interface) {
     unordered_map<string, string> parentMap; //child -> parent
     unordered_map<string, vector<vector<string>>> childMap; //parent -> children (a parent may have multiple children)
 
@@ -1188,7 +1188,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
     if (use_cxl) {
       info("\nInstantiating a CXL interface with %d GB/s bandwidth and %d ns unloaded latency PER DIRECTION.\n", iface_bw, iface_lat);
-      nicInfo->interface = new OffchipInterface(iface_bw, iface_lat, name);
+      nicInfo->interface = new CXLInterface(iface_bw, iface_lat, name);
 
       nicInfo->interface->interfaceCtrls = ParseList<uint32_t>(linkedCtrls, ",");
 

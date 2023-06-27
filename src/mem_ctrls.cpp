@@ -57,18 +57,32 @@ uint64_t SimpleMemory::access(MemReq& req) {
     return respCycle;
 }
 
-OffchipInterface::OffchipInterface(uint32_t bandwidth, uint32_t latency, g_string& _name)
+/*
+    Flit formatting in CXL-3.0 LO mode: 256B flit, split into two sub-flits of 128B
+    236B + 20B of overhead
+
+    Manage interface as x16, with 16B slots. Only 15/16 slots are useful data, rest are metadata (CRC, FEC, ..)
+    Each 16B slots is either a Data slot or a Header slot
+    A header slot carries addresses, and is either a DRS (Data response) or an NDR (non-data response)
+    Addresses can be batched together into a single header slot - apparently supported batches are DRS+NDR, 2DRS, 2NDR, 3DRS, maybe more possible combos
+    For simplicity, assume that packing of 2 headers per slot is achieved. Emulate this by incurring 8B of data transfer per header
+    Currently this is done by having the caller of accessTX(), accessRX() include these additional bytes
+*/
+
+CXLInterface::CXLInterface(uint32_t bandwidth, uint32_t latency, g_string& _name)
     : name(_name)
 {
   lastTXPhase = 0;
   lastRXPhase = 0;
 
-  double bytesPerCycle = ((double)bandwidth*(1ull<<30))/((double)zinfo->freqMHz*1000000);
+  double effective_bandwidth = bandwidth * 15.0/16.0; //read above why
+
+  double bytesPerCycle = ((double)effective_bandwidth*(1ull<<30))/((double)zinfo->freqMHz*1000000);
 
   assert(bytesPerCycle > 0.0);
 
   zeroLoadLatency = latency * zinfo->freqMHz / 1000; //convert ns to cycles
-  info("%s initiated with zero load latency of %d cycles.", name.c_str(), zeroLoadLatency);
+  info("%s initiated with zero load latency of %d cycles and effective bandwidth of %f GB/s.", name.c_str(), zeroLoadLatency, effective_bandwidth);
 
   smoothedBytesTXed = 0;
   smoothedBytesRXed = 0;
@@ -88,7 +102,7 @@ OffchipInterface::OffchipInterface(uint32_t bandwidth, uint32_t latency, g_strin
   futex_init(&printLock);
 }
 
-void OffchipInterface::printBandwidth() {
+void CXLInterface::printBandwidth() {
 
   futex_lock(&printLock);
   bool print = false;
@@ -111,7 +125,7 @@ void OffchipInterface::printBandwidth() {
   curPhaseRXBytesIO.set(0);
 }
 
-void OffchipInterface::updateTXLatency() {
+void CXLInterface::updateTXLatency() {
   uint32_t phaseCycles = (zinfo->numPhases - lastTXPhase)*(zinfo->phaseLength);
   if (phaseCycles < 1000) return; //Skip with short phases
 
@@ -140,7 +154,7 @@ void OffchipInterface::updateTXLatency() {
   lastTXPhase = zinfo->numPhases;
 }
 
-void OffchipInterface::updateRXLatency() {
+void CXLInterface::updateRXLatency() {
   uint32_t phaseCycles = (zinfo->numPhases - lastRXPhase)*(zinfo->phaseLength);
   if (phaseCycles < 1000) return; //Skip with short phases
 
@@ -168,7 +182,7 @@ void OffchipInterface::updateRXLatency() {
   lastRXPhase = zinfo->numPhases;
 }
 
-uint64_t OffchipInterface::accessTX(uint32_t bytes, std::string source) {
+uint64_t CXLInterface::accessTX(uint32_t bytes, std::string source) {
 
   //printBandwidth();
   if (zinfo->numPhases > lastTXPhase) {
@@ -194,7 +208,7 @@ uint64_t OffchipInterface::accessTX(uint32_t bytes, std::string source) {
   return curLatencyTX;
 }
 
-uint64_t OffchipInterface::accessRX(uint32_t bytes, std::string source) {
+uint64_t CXLInterface::accessRX(uint32_t bytes, std::string source) {
 
   printBandwidth();
   if (zinfo->numPhases > lastRXPhase) {

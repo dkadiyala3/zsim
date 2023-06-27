@@ -45,7 +45,7 @@ class SimpleMemory : public MemObject {
         SimpleMemory(uint32_t _latency, g_string& _name) : name(_name), latency(_latency) {}
 };
 
-class OffchipInterface  : public GlobAlloc {
+class CXLInterface  : public GlobAlloc {
   private:
     uint64_t lastTXPhase;
     uint64_t lastRXPhase;
@@ -79,7 +79,7 @@ class OffchipInterface  : public GlobAlloc {
   public:
     std::vector<uint32_t> interfaceCtrls;
 
-    OffchipInterface(uint32_t bandwidth, uint32_t latency, g_string& _name);    
+    CXLInterface(uint32_t bandwidth, uint32_t latency, g_string& _name);
 
     void initStats(AggregateStat* parentStat) {
         AggregateStat* interfaceStats = new AggregateStat();

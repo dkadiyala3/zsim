@@ -156,7 +156,7 @@ class SchedEvent : public TimingEvent, public GlobAlloc {
 DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerChannel, uint32_t _banksPerRank,
         uint32_t _sysFreqMHz, const char* tech, const char* addrMapping, uint32_t _controllerSysLatency,
         uint32_t _queueDepth, uint32_t _rowHitLimit, bool _deferredWrites, bool _closedPage, bool _no_latency, bool _no_bw,
-        uint32_t _domain, g_string& _name, OffchipInterface* _interface)
+        uint32_t _domain, g_string& _name, CXLInterface* _interface)
     : lineSize(_lineSize), ranksPerChannel(_ranksPerChannel), banksPerRank(_banksPerRank),
       controllerSysLatency(_controllerSysLatency), queueDepth(_queueDepth), rowHitLimit(_rowHitLimit),
       deferredWrites(_deferredWrites), closedPage(_closedPage), no_latency(_no_latency), no_bw(_no_bw), domain(_domain), name(_name), interface(_interface)
@@ -404,6 +404,7 @@ uint64_t DDRMemory::access(MemReq& req) {
         if (interface != nullptr) {
           if (isWrite) {
             extraLat += interface->accessTX(64+8, "mem"); //extra time to get to device
+            interface->accessRX(8, "mem"); //ack returning from memory
             //interface->accessRX(64); //extra time to return from device
             //info("Interface added %d cycles to write memory access latency.", extraLat);
           } else {
