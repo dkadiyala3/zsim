@@ -74,16 +74,46 @@ OffchipInterface::OffchipInterface(uint32_t bandwidth, uint32_t latency, g_strin
   smoothedBytesRXed = 0;
   curPhaseTXBytes.set(0);
   curPhaseRXBytes.set(0);
+  curPhaseTXBytesMem.set(0);
+  curPhaseTXBytesIO.set(0);
+  curPhaseRXBytesMem.set(0);
+  curPhaseRXBytesIO.set(0);
+
   curLatencyTX = zeroLoadLatency;
   curLatencyRX = zeroLoadLatency;
+  lastPrintPhase = 0;
 
   futex_init(&updateTXLock);
   futex_init(&updateRXLock);
+  futex_init(&printLock);
+}
+
+void OffchipInterface::printBandwidth() {
+
+  futex_lock(&printLock);
+  bool print = false;
+  uint64_t cycles = (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
+  if (cycles >= 1000000) {
+    print = true;
+    lastPrintPhase = zinfo->numPhases;
+  }
+  futex_unlock(&printLock);
+  if (!print) return;
+
+  float conversion = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) / cycles;
+  info("Cycles passed: %d, TX bytes IO: %d, RX bytes IO: %d", cycles, curPhaseTXBytesIO.get(), curPhaseRXBytesIO.get());
+  //info("Phase %d CXL interface (BYTES PER KILO-CYCLE) -\n TX usage: %f GB/s mem, %f GB/s IO\n RX usage: %f GB/s mem, %f GB/s IO", zinfo->numPhases, curPhaseTXBytesMem.get() * 1000.0 / cycles, curPhaseTXBytesIO.get() * 1000.0 / cycles, curPhaseRXBytesMem.get() * 1000.0 / cycles, curPhaseRXBytesIO.get() * 1000.0 / cycles);
+  info("Phase %d CXL interface -\n TX usage: %f GB/s mem, %f GB/s IO\n RX usage: %f GB/s mem, %f GB/s IO", zinfo->numPhases, curPhaseTXBytesMem.get() * conversion, curPhaseTXBytesIO.get() * conversion, curPhaseRXBytesMem.get() * conversion, curPhaseRXBytesIO.get() * conversion);
+
+  curPhaseTXBytesMem.set(0);
+  curPhaseTXBytesIO.set(0);
+  curPhaseRXBytesMem.set(0);
+  curPhaseRXBytesIO.set(0);
 }
 
 void OffchipInterface::updateTXLatency() {
   uint32_t phaseCycles = (zinfo->numPhases - lastTXPhase)*(zinfo->phaseLength);
-  if (phaseCycles < 100) return; //Skip with short phases
+  if (phaseCycles < 1000) return; //Skip with short phases
 
   smoothedBytesTXed =  (curPhaseTXBytes.get()*0.5) + (smoothedBytesTXed*0.5);
   double demand = smoothedBytesTXed/((double)phaseCycles);
@@ -105,13 +135,14 @@ void OffchipInterface::updateTXLatency() {
   profUpdatesTX.inc();
 
   curPhaseTXBytes.set(0);
+
   __sync_synchronize();
   lastTXPhase = zinfo->numPhases;
 }
 
 void OffchipInterface::updateRXLatency() {
   uint32_t phaseCycles = (zinfo->numPhases - lastRXPhase)*(zinfo->phaseLength);
-  if (phaseCycles < 100) return; //Skip with short phases
+  if (phaseCycles < 1000) return; //Skip with short phases
 
   smoothedBytesRXed =  (curPhaseRXBytes.get()*0.5) + (smoothedBytesRXed*0.5);
   double demand = smoothedBytesRXed/((double)phaseCycles);
@@ -137,8 +168,9 @@ void OffchipInterface::updateRXLatency() {
   lastRXPhase = zinfo->numPhases;
 }
 
-uint64_t OffchipInterface::accessTX(uint32_t bytes) {
+uint64_t OffchipInterface::accessTX(uint32_t bytes, std::string source) {
 
+  //printBandwidth();
   if (zinfo->numPhases > lastTXPhase) {
       futex_lock(&updateTXLock);
       //Recheck, someone may have updated already
@@ -148,12 +180,23 @@ uint64_t OffchipInterface::accessTX(uint32_t bytes) {
       futex_unlock(&updateTXLock);
   }
   curPhaseTXBytes.atomicInc(bytes);
+
+  if (source.compare("io") == 0) {
+    curPhaseTXBytesIO.atomicInc(bytes);
+    //info("Interface received %d bytes on TX - bytes received so far: %d\n RX path received %d bytes. Dummy counter: %d", bytes, curPhaseTXBytesIO.get(), curPhaseRXBytesIO.get(), dummy_counter);
+  } else if (source.compare("mem") == 0) {
+    curPhaseTXBytesMem.atomicInc(bytes);
+    //info("Interface received %d bytes of memory traffic on TX - bytes received so far: %d", bytes, curPhaseTXBytesMem.get());
+  } else {
+    panic("Unknown source of interface TX traffic");
+  }
   //TODO - add statistics
   return curLatencyTX;
 }
 
-uint64_t OffchipInterface::accessRX(uint32_t bytes) {
+uint64_t OffchipInterface::accessRX(uint32_t bytes, std::string source) {
 
+  printBandwidth();
   if (zinfo->numPhases > lastRXPhase) {
       futex_lock(&updateRXLock);
       //Recheck, someone may have updated already
@@ -164,6 +207,16 @@ uint64_t OffchipInterface::accessRX(uint32_t bytes) {
   }
 
   curPhaseRXBytes.atomicInc(bytes);
+
+  if (source.compare("io") == 0) {
+    curPhaseRXBytesIO.atomicInc(bytes);
+    //info("Interface received %d bytes on RX - bytes received so far: %d\n TX path received %d bytes. Dummy counter: %d", bytes, curPhaseRXBytesIO.get(), curPhaseTXBytesIO.get(), dummy_counter);
+  } else if (source.compare("mem") == 0) {
+    curPhaseRXBytesMem.atomicInc(bytes);
+    //info("Interface received %d bytes of memory traffic on RX - bytes received so far: %d", bytes, curPhaseRXBytesMem.get());
+  } else {
+    panic("Unknown source of interface RX traffic");
+  }
   //TODO - add statistics
   return curLatencyRX;
 }

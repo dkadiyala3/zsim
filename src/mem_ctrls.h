@@ -45,10 +45,11 @@ class SimpleMemory : public MemObject {
         SimpleMemory(uint32_t _latency, g_string& _name) : name(_name), latency(_latency) {}
 };
 
-class OffchipInterface {
+class OffchipInterface  : public GlobAlloc {
   private:
     uint64_t lastTXPhase;
     uint64_t lastRXPhase;
+    uint64_t lastPrintPhase;
     double bandwidth;
     double smoothedBytesTXed;
     double smoothedBytesRXed;
@@ -58,10 +59,6 @@ class OffchipInterface {
 
     PAD();
 
-    Counter profReads;
-    Counter profWrites;
-    Counter profTotalRdLat;
-    Counter profTotalWrLat;
     Counter profLoadTX;
     Counter profLoadRX;
     Counter profUpdatesTX;
@@ -70,35 +67,42 @@ class OffchipInterface {
     Counter profClampedLoadsTX;
     Counter curPhaseTXBytes;
     Counter curPhaseRXBytes;
+    Counter curPhaseTXBytesMem;
+    Counter curPhaseRXBytesMem;
+    Counter curPhaseTXBytesIO;
+    Counter curPhaseRXBytesIO;
 
     g_string name; //barely used
-    lock_t updateTXLock, updateRXLock;
+    lock_t updateTXLock, updateRXLock, printLock;
     PAD();
 
   public:
     std::vector<uint32_t> interfaceCtrls;
 
-    OffchipInterface(uint32_t bandwidth, uint32_t latency, g_string& _name);
+    OffchipInterface(uint32_t bandwidth, uint32_t latency, g_string& _name);    
 
     void initStats(AggregateStat* parentStat) {
         AggregateStat* interfaceStats = new AggregateStat();
         interfaceStats->init(name.c_str(), "Interface stats");
-        profReads.init("rd", "Read requests"); interfaceStats->append(&profReads);
-        profWrites.init("wr", "Write requests"); interfaceStats->append(&profWrites);
-        profTotalRdLat.init("rdlat", "Total latency experienced by read requests"); interfaceStats->append(&profTotalRdLat);
-        profTotalWrLat.init("wrlat", "Total latency experienced by write requests"); interfaceStats->append(&profTotalWrLat);
         profLoadTX.init("load", "Sum of TX load factors (0-100) per update"); interfaceStats->append(&profLoadTX);
         profLoadRX.init("load", "Sum of RX load factors (0-100) per update"); interfaceStats->append(&profLoadRX);
         profUpdatesTX.init("ups", "Number of TX latency updates"); interfaceStats->append(&profUpdatesTX);
         profUpdatesRX.init("ups", "Number of RX latency updates"); interfaceStats->append(&profUpdatesRX);
         profClampedLoadsRX.init("clampedLoadsRX", "Number of updates where the RX load was clamped to 95%"); interfaceStats->append(&profClampedLoadsRX);
         profClampedLoadsTX.init("clampedLoadsTX", "Number of updates where the TX load was clamped to 95%"); interfaceStats->append(&profClampedLoadsTX);
+        curPhaseTXBytes.init("curPhaseTXBytes", "Bytes transmitted this phase"); interfaceStats->append(&curPhaseTXBytes);
+        curPhaseRXBytes.init("curPhaseRXBytes", "Bytes received this phase"); interfaceStats->append(&curPhaseRXBytes);
+        curPhaseTXBytesMem.init("curPhaseTXBytesMem", "Bytes transmitted due to memory traffic this phase"); interfaceStats->append(&curPhaseTXBytesMem);
+        curPhaseRXBytesMem.init("curPhaseRXBytesMem", "Bytes received due to memory traffic this phase"); interfaceStats->append(&curPhaseRXBytesMem);
+        curPhaseTXBytesIO.init("curPhaseTXBytesIO", "Bytes transmitted due to IO traffic this phase"); interfaceStats->append(&curPhaseTXBytesIO);
+        curPhaseRXBytesIO.init("curPhaseRXBytesIO", "Bytes received due to IO traffic this phase"); interfaceStats->append(&curPhaseRXBytesIO);
+
         parentStat->append(interfaceStats);
     }
 
     //uint32_t access(Address lineAddr, AccessType type, uint32_t childId, MESIState* state /*both input and output*/, MESIState initialState, lock_t* childLock);
-    uint64_t accessTX(uint32_t bytes);
-    uint64_t accessRX(uint32_t bytes);
+    uint64_t accessTX(uint32_t bytes, std::string source);
+    uint64_t accessRX(uint32_t bytes, std::string source);
 
     const char* getName() {return name.c_str();}
     uint32_t getUnloadedLat() {return zeroLoadLatency;}
@@ -108,6 +112,7 @@ class OffchipInterface {
   private:
     void updateTXLatency();
     void updateRXLatency();
+    void printBandwidth();
 };
 
 

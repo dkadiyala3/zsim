@@ -403,12 +403,12 @@ uint64_t DDRMemory::access(MemReq& req) {
 
         if (interface != nullptr) {
           if (isWrite) {
-            extraLat += interface->accessTX(64+8); //extra time to get to device
+            extraLat += interface->accessTX(64+8, "mem"); //extra time to get to device
             //interface->accessRX(64); //extra time to return from device
             //info("Interface added %d cycles to write memory access latency.", extraLat);
           } else {
-            extraLat += interface->accessTX(8); //send request to device
-            extraLat += interface->accessRX(64+8); //get cache block back - data plus metadata
+            extraLat += interface->accessTX(8, "mem"); //send request to device
+            extraLat += interface->accessRX(64+8, "mem"); //get cache block back - data plus metadata
             //info("Interface added %d cycles to read memory access latency.", extraLat);
           }
         }
@@ -483,7 +483,7 @@ void DDRMemory::enqueue(DDRMemoryAccEvent* ev, uint64_t sysCycle) {
     if (interface != nullptr) {
       req->arrivalCycle += sysToMemCycle(interface->currentExtraLatencyTX());
       req->startSysCycle += interface->currentExtraLatencyTX();
-    } 
+    }
 
     req->ev = ev;
     ev->hold();

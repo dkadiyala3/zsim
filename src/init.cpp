@@ -848,6 +848,15 @@ static void InitSystem(Config& config, OffchipInterface *interface) {
     for (auto mem : mems) mem->initStats(memStat);
     zinfo->rootStat->append(memStat);
 
+    //alex - can't get this to work...
+    /*if (nicInfo->interface != nullptr) {
+      AggregateStat* ifaceStat = new AggregateStat(true);
+      ifaceStat->init("CXLinterface", "CXL interface stats");
+      nicInfo->interface->initStats(ifaceStat);
+      zinfo->rootStat->append(ifaceStat);
+    }*/
+
+
     //Odds and ends: BuildCacheGroup new'd the cache groups, we need to delete them
     for (pair<string, CacheGroup*> kv : cMap) delete kv.second;
     cMap.clear();
@@ -1176,25 +1185,22 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     uint32_t iface_lat = config.get<uint32_t>("sim.cxl_lat", 50); //ns
     bool use_cxl = config.get<bool>("sim.use_cxl", false);
     string linkedCtrls = config.get<const char*>("sim.controllers_to_cxl", "");
-    OffchipInterface *interface = nullptr;
 
     if (use_cxl) {
       info("\nInstantiating a CXL interface with %d GB/s bandwidth and %d ns unloaded latency PER DIRECTION.\n", iface_bw, iface_lat);
-      interface = new OffchipInterface(iface_bw, iface_lat, name);
+      nicInfo->interface = new OffchipInterface(iface_bw, iface_lat, name);
 
-      interface->interfaceCtrls = ParseList<uint32_t>(linkedCtrls, ",");
+      nicInfo->interface->interfaceCtrls = ParseList<uint32_t>(linkedCtrls, ",");
 
-      if (!interface->interfaceCtrls.size()) {
+      if (!nicInfo->interface->interfaceCtrls.size()) {
           info("None of the MCs is connected to the CXL interface.");
       } else {
         info("\nAttaching memory controllers to same single CXL interface - see below on which ones.");
         warn("Currently only DDRMemory support for CXL attachment has been implemented.\n") //should be easy to add support in other types of mem controllers
-        for( auto iter = interface->interfaceCtrls.begin(); iter != interface->interfaceCtrls.end(); iter++) {
+        for( auto iter = nicInfo->interface->interfaceCtrls.begin(); iter != nicInfo->interface->interfaceCtrls.end(); iter++) {
             info("MC %d is connected.", *iter);
         }
       }
-
-      nicInfo->interface = interface;
     }
 
     InitGlobalStats();
@@ -1304,7 +1310,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
 
     //Caches, cores, memory controllers
-    InitSystem(config, interface);
+    InitSystem(config, nicInfo->interface);
 
     //Sched stats (deferred because of circular deps)
     if (zinfo->sched) zinfo->sched->initStats(zinfo->rootStat);
