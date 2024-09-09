@@ -121,10 +121,10 @@ class PrintExpr {
 #define dmsg(args...) \
 { \
     log_lock(); \
-        printf("DEBUG in %s() at %s:%d:  ", __FUNCTION__, __FILE__, __LINE__); \
-        printf(args); \
-        printf("\n"); \
-        fflush(stdout); \
+        fprintf(logFdOut,"%sDEBUG in %s() at %s:%d:  ", logHeader, __FUNCTION__, __FILE__, __LINE__); \
+        fprintf(logFdOut,args); \
+        fprintf(logFdOut,"\n"); \
+        fflush(logFdOut); \
     log_unlock(); \
 }
 
