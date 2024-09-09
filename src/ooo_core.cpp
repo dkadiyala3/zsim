@@ -794,179 +794,223 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 
 	uint64_t num_cline=0;
 	switch (field) {
-		case 0://WQ
+        case 0://WQ
+        {
+            if (NICELEM.wq_valid == true) {
+                info("duplicate WQ register for core %lu", core_id);
+            }
 
-			if (NICELEM.wq_valid == true) {
-				info("duplicate WQ register for core %lu", core_id);
-			}
+            *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(nicInfo->nic_elem[core_id].wq);
+            NICELEM.wq->head = 0;
+            NICELEM.wq->SR = 1;
+            NICELEM.nwq_SR = 1;
+            for (int i = 0; i < MAX_NUM_WQ; i++) {
+                NICELEM.wq->q[i].SR = 0;
+            }
+            NICELEM.wq_tail = 0;
+            NICELEM.wq_valid = true;
+            info("core %d registered WQ at addrs %lld", core_id, nicInfo->nic_elem[core_id].wq);
+            break;
+        }
+        case 1://CQ
+        {
+            NICELEM.cq->tail = 0;
+            NICELEM.cq->SR = 1;
+            NICELEM.ncq_SR = 1;
+            for (int i = 0; i < MAX_NUM_WQ; i++) {
+                NICELEM.cq->q[i].SR = 0;
+            }
 
-			*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(nicInfo->nic_elem[core_id].wq);
-			NICELEM.wq->head = 0;
-			NICELEM.wq->SR = 1;
-			NICELEM.nwq_SR = 1;
-			for (int i = 0; i < MAX_NUM_WQ; i++) {
-				NICELEM.wq->q[i].SR = 0;
-			}
-			NICELEM.wq_tail = 0;
-			NICELEM.wq_valid = true;
-			info("core %d registered WQ at addrs %lld", core_id, nicInfo->nic_elem[core_id].wq);
-			break;
-		case 1://CQ
+            NICELEM.cq_valid = true;
+            *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(nicInfo->nic_elem[core_id].cq);
 
-			NICELEM.cq->tail = 0;
-			NICELEM.cq->SR = 1;
-			NICELEM.ncq_SR = 1;
-			for (int i = 0; i < MAX_NUM_WQ; i++) {
-				NICELEM.cq->q[i].SR = 0;
-			}
+            info("Registering a network core with NIC");
+            futex_lock(&nicInfo->nic_lock);
+            nicInfo->registered_core_count = nicInfo->registered_core_count + 1;
+            futex_unlock(&nicInfo->nic_lock);
 
-			NICELEM.cq_valid = true;
-			*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(nicInfo->nic_elem[core_id].cq);
-			futex_lock(&nicInfo->nic_lock);
-			nicInfo->registered_core_count = nicInfo->registered_core_count + 1;
-			futex_unlock(&nicInfo->nic_lock);
-			if ((nicInfo->registered_core_count == nicInfo->expected_core_count) && (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count)) {
-				if (nicInfo->nic_ingress_proc_on) {
-					nicInfo->nic_init_done = true;
-					info("nic init completed");
-				}
-			}
-			info("core %d registered CQ at addrs %lld", core_id, nicInfo->nic_elem[core_id].cq);
-			break;
-		case 2: // lbuf
-			*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_elem[core_id].lbuf[0]));
-			info("core %d registered LBUF at addrs %lld", core_id, nicInfo->nic_elem[core_id].lbuf);
-			break;
+            if ((nicInfo->registered_core_count == nicInfo->expected_core_count) &&
+                (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count))
+            {
+                if (nicInfo->nic_ingress_proc_on) {
+                    nicInfo->nic_init_done = true;
+                    info("nic init completed");
+                }
+            }
+            info("core %d registered CQ at addrs %lld", core_id, nicInfo->nic_elem[core_id].cq);
+            break;
+        }
+        case 2: // lbuf
+        {
+            *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(nicInfo->nic_elem[core_id].lbuf[0]));
+            info("core %d registered LBUF at addrs %lld", core_id, nicInfo->nic_elem[core_id].lbuf);
+            break;
+        }
+        case 3: //get buf_size for lbuf. Is called before case 2 (but this was coded later)
+        {
+            num_cline = (((UINT64)(val)) / (sizeof(z_cacheline))); //+1 in case remainder..
+            //num_cline = num_cline * 4;
+            NICELEM.lbuf = gm_calloc<z_cacheline>(num_cline); //gm_memalign<z_cacheline>(CACHE_LINE_BYTES,num_cline);//
+            break;
+        }
+        case NOTIFY_WQ_WRITE://NOTIFY WQ WRITE from application
+        {
+            //info("notify_wq_write")
+            nic_rgp_action(core_id, nicInfo);
+            break;
+        }
+        case 0xB: //indicate app is nic_proxy_process (INGRESS)
+        {
+            *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(nicInfo->nic_ingress_proc_on));
+            nicInfo->nic_ingress_pid = procIdx;
+            nicInfo->nic_ingress_proc_on = true;
+            info("nic ingress pid:%d, cid:%lu", procIdx, core_id);
+            if ((nicInfo->registered_core_count == nicInfo->expected_core_count) &&
+                (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count))
+            {
+                nicInfo->nic_init_done = true;
+            }
+            //nicInfo->nicCore_ingress = (void*) cores[tid];
+            nicInfo->nicCore_ingress = (void *) core;
+            break;
+        }
+        case 0xC: //indicate app is nic_proxy_process (EGRESS)
+        {
+            *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(nicInfo->nic_egress_proc_on));
+            nicInfo->nic_egress_pid = procIdx;
+            nicInfo->nic_egress_proc_on = true;
+            info("nic egress  pid:%d, cid:%lu", procIdx, core_id);
+            if ((nicInfo->registered_core_count == nicInfo->expected_core_count) &&
+                (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count))
+            {
+                nicInfo->nic_init_done = true;
+            }
+            //nicInfo->nicCore_egress = (void*)cores[tid];
+            nicInfo->nicCore_egress = (void *) core;
+            break;
+        }
+        case 0xD: //send all client_done boolean to the server app to monitor for termination condition
+        {
+            *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(lg_p->all_packets_completed));
+            //info("after handling monitor_client_done");
+            futex_lock(&nicInfo->nic_lock);
+            nicInfo->ready_for_inj++;
+            futex_unlock(&nicInfo->nic_lock);
+            start_cnt_phases = zinfo->numPhases;
+            break;
+        }
+        case 0xE: {
+            assert(nicInfo->nic_elem[core_id].service_in_progress == false);
+            nicInfo->nic_elem[core_id].service_in_progress = true;
+            nicInfo->nic_elem[core_id].cur_service_start_time = core->curCycle;
+            break;
+        }
 
-		case 3: //get buf_size for lbuf. Is called before case 2 (but this was coded later)
-			num_cline = (((UINT64)(val)) / (sizeof(z_cacheline))); //+1 in case remainder..
-			//num_cline = num_cline * 4;
-			NICELEM.lbuf = gm_calloc<z_cacheline>(num_cline); //gm_memalign<z_cacheline>(CACHE_LINE_BYTES,num_cline);//
-			break;
-
-		case NOTIFY_WQ_WRITE://NOTIFY WQ WRITE from application
-			//info("notify_wq_write")
-			nic_rgp_action(core_id, nicInfo);
-			break;
-		case 0xB: //indicate app is nic_proxy_process (INGRESS)
-			*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_ingress_proc_on));
-			nicInfo->nic_ingress_pid = procIdx;
-			nicInfo->nic_ingress_proc_on = true;
-			info("nic ingress pid:%d, cid:%lu", procIdx, core_id);
-			if ((nicInfo->registered_core_count == nicInfo->expected_core_count) && (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count)) {
-				nicInfo->nic_init_done = true;
-			}
-			//nicInfo->nicCore_ingress = (void*) cores[tid];
-			nicInfo->nicCore_ingress = (void*) core;
-			break;
-
-		case 0xC: //indicate app is nic_proxy_process (EGRESS)
-			*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(nicInfo->nic_egress_proc_on));
-			nicInfo->nic_egress_pid = procIdx;
-			nicInfo->nic_egress_proc_on = true;
-			info("nic egress  pid:%d, cid:%lu", procIdx, core_id);
-			if ((nicInfo->registered_core_count == nicInfo->expected_core_count) && (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count)) {
-				nicInfo->nic_init_done = true;
-			}
-			//nicInfo->nicCore_egress = (void*)cores[tid];
-			nicInfo->nicCore_egress = (void*)core;
-			break;
-
-		case 0xD: //send all client_done boolean to the server app to monitor for termination condition
-			*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(lg_p->all_packets_completed));
-			//info("after handling monitor_client_done");
-			futex_lock(&nicInfo->nic_lock);
-			nicInfo->ready_for_inj++;
-			futex_unlock(&nicInfo->nic_lock);
-			start_cnt_phases = zinfo->numPhases;
-			break;
-
-		case 0xE:
-			assert(nicInfo->nic_elem[core_id].service_in_progress==false);
-			nicInfo->nic_elem[core_id].service_in_progress=true;
-			nicInfo->nic_elem[core_id].cur_service_start_time=core->curCycle;
-			break;
-		case 0xF:
-			assert(nicInfo->nic_elem[core_id].service_in_progress==true);
-			nicInfo->nic_elem[core_id].service_times[(nicInfo->nic_elem[core_id].st_size)]=
-				(core->curCycle) - (nicInfo->nic_elem[core_id].cur_service_start_time);
-			nicInfo->nic_elem[core_id].st_size = nicInfo->nic_elem[core_id].st_size + 1;
-			nicInfo->nic_elem[core_id].service_in_progress=false;
-			break;
-		case 0x10:
-			nicInfo->nic_elem[core_id].cq_check_inner_loop_count+=(uint64_t)val;
-			break;
-
-		case 0x11:
-			nicInfo->nic_elem[core_id].cq_check_spin_count+=(uint64_t)val;
-			break;
-
-		case 0x12:
-			nicInfo->nic_elem[core_id].cq_check_outer_loop_count += (uint64_t)val;
-			break;
-
+        case 0xF: {
+            assert(nicInfo->nic_elem[core_id].service_in_progress == true);
+            nicInfo->nic_elem[core_id].service_times[(nicInfo->nic_elem[core_id].st_size)] =
+                    (core->curCycle) - (nicInfo->nic_elem[core_id].cur_service_start_time);
+            nicInfo->nic_elem[core_id].st_size = nicInfo->nic_elem[core_id].st_size + 1;
+            nicInfo->nic_elem[core_id].service_in_progress = false;
+            break;
+        }
+        case 0x10: {
+            nicInfo->nic_elem[core_id].cq_check_inner_loop_count += (uint64_t) val;
+            break;
+        }
+        case 0x11: {
+            nicInfo->nic_elem[core_id].cq_check_spin_count += (uint64_t) val;
+            break;
+        }
+		case 0x12: {
+            nicInfo->nic_elem[core_id].cq_check_outer_loop_count += (uint64_t) val;
+            break;
+        }
 		case 0x13:      //timestamp
-			nicInfo->nic_elem[core_id].ts_queue[nicInfo->nic_elem[core_id].ts_idx++] = val;
-			break;
+        {
+            nicInfo->nic_elem[core_id].ts_queue[nicInfo->nic_elem[core_id].ts_idx++] = val;
+            break;
+        }
 		case 0x14:      //closed-loop injection
-			assert(core_id==this->core_id);
-			if(nicInfo->send_in_loop){
-				assert(nicInfo->nic_elem[core_id].packet_pending==true);
-				futex_lock(&nicInfo->nic_elem[core_id].packet_pending_lock);
-				nicInfo->nic_elem[core_id].packet_pending=false;
-				futex_unlock(&nicInfo->nic_elem[core_id].packet_pending_lock);
-			}
-			break;
+        {
+            assert(core_id == this->core_id);
+            if (nicInfo->send_in_loop) {
+                assert(nicInfo->nic_elem[core_id].packet_pending == true);
+                futex_lock(&nicInfo->nic_elem[core_id].packet_pending_lock);
+                nicInfo->nic_elem[core_id].packet_pending = false;
+                futex_unlock(&nicInfo->nic_elem[core_id].packet_pending_lock);
+            }
+            break;
+        }
 		case 0x15:      //registering non-network cores
-			{
-				futex_lock(&nicInfo->nic_lock);
-				nicInfo->registered_non_net_core_count++;
-				futex_unlock(&nicInfo->nic_lock);
-				if ((nicInfo->registered_core_count == nicInfo->expected_core_count) && (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count)) {
-					if (nicInfo->nic_ingress_proc_on) {
-						nicInfo->nic_init_done = true;
-					}
-				}
-				break;
-			}
+        {
+            info("Registering a non-network core with NIC");
+            futex_lock(&nicInfo->nic_lock);
+            nicInfo->registered_non_net_core_count += 1;
+            futex_unlock(&nicInfo->nic_lock);
+            if ((nicInfo->registered_core_count == nicInfo->expected_core_count) &&
+                (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count))
+            {
+                if (nicInfo->nic_ingress_proc_on) {
+                    nicInfo->nic_init_done = true;
+                }
+            }
+            info("core %d is registered", core_id);
+            break;
+        }
 
 		case 0x17: //register all_packets_SENT for l3fwd. used to prevent hang when batching
-			*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(lg_p->all_packets_sent));
+        {
+            *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(lg_p->all_packets_sent));
 
-			break;
+            break;
+        }
 		case 0x18: //register all_packets_done for memhog, to track termination
-			*static_cast<UINT64*>((UINT64*)(val)) = (UINT64)(&(lg_p->all_packets_completed));
-			info("MEMHOG application registered");
+        {
+            *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(lg_p->all_packets_completed));
+            info("MEMHOG application registered");
 
-			break;
+            break;
+        }
+        case 0x30: // de-register non-network cores
+        {
+            assert(nicInfo->registered_non_net_core_count > 0);
+            // Decrement the non-network cores.
+            //futex_lock(&nicInfo->modify_registered_non_net_core_count);
+            nicInfo->registered_non_net_core_count -= 1;
+            //futex_unlock(&nicInfo->modify_registered_non_net_core_count);
+            info("proc %d deregistered with NIC at cycle %ld", procIdx, zinfo->globPhaseCycles);
+            break;
+        }
+        case 0xdead: //invalidate entries after test app terminates
+        {
+            dmsg("Before de-registration: nicInfo->registered_core_count: %d\n",nicInfo->registered_core_count)
+            assert(nicInfo->registered_core_count > 0);
+            nicInfo->registered_core_count = nicInfo->registered_core_count - 1;
+            dmsg("After de-registration: nicInfo->registered_core_count: %d\n",nicInfo->registered_core_count);
+            //nicInfo->nic_elem[core_id].cq_valid = false;
 
-
-
-		case 0xdead: //invalidate entries after test app terminates
-			nicInfo->registered_core_count = nicInfo->registered_core_count - 1;
-
-			//nicInfo->nic_elem[core_id].cq_valid = false;
-
-			//setting cq_valid = false causes occasional crashes
-			//may want to look into debugging it
-			nicInfo->nic_elem[core_id].wq_tail = 0;
-			nicInfo->nic_elem[core_id].cq_head = 0;
-			nicInfo->nic_elem[core_id].wq_valid = false;
-			nicInfo->nic_elem[core_id].cq_valid = false;
-			NICELEM.wq->head = 0;
-			NICELEM.cq->tail = 0;
-			//TODO - iterate for rb_dir len
-			//for (int i = 0; i < 100; i++) {
-			for (int i = 0; i < RECV_BUF_POOL_SIZE; i++) {
-				NICELEM.rb_dir[i].in_use = false;
-				NICELEM.rb_dir[i].is_head = false;
-				NICELEM.rb_dir[i].len = 0;
-			}
-			info("proc %d deregistered with NIC", procIdx);
-			std::cout << "cycle: " << zinfo->globPhaseCycles << std::endl;
-			break;
-		default:
-			break;
+            //setting cq_valid = false causes occasional crashes
+            //may want to look into debugging it
+            nicInfo->nic_elem[core_id].wq_tail = 0;
+            nicInfo->nic_elem[core_id].cq_head = 0;
+            nicInfo->nic_elem[core_id].wq_valid = false;
+            nicInfo->nic_elem[core_id].cq_valid = false;
+            NICELEM.wq->head = 0;
+            NICELEM.cq->tail = 0;
+            //TODO - iterate for rb_dir len
+            //for (int i = 0; i < 100; i++) {
+            for (int i = 0; i < RECV_BUF_POOL_SIZE; i++) {
+                NICELEM.rb_dir[i].in_use = false;
+                NICELEM.rb_dir[i].is_head = false;
+                NICELEM.rb_dir[i].len = 0;
+            }
+            info("proc %d deregistered with NIC at cycle %ld", procIdx, zinfo->globPhaseCycles);
+            break;
+        }
+		default: {
+            break;
+        }
 	}
 	return;
 	}

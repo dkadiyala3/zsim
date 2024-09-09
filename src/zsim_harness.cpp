@@ -680,7 +680,7 @@ int main(int argc, char *argv[]) {
         dmsg("nicInfo->nic_egress_proc_on: %d", nicInfo->nic_egress_proc_on);
         dmsg("nicInfo->nic_ingress_proc_on: %d", nicInfo->nic_ingress_proc_on);
         dmsg("nicInfo->nic_init_done: %d", nicInfo->nic_init_done);
-        dmsg("#reg_core %d, #exp_core %d, #reg_non_net_core %d, #exp_non_net_core %d",
+        dmsg("#reg_net_core %d, #exp_net_core %d, #reg_non_net_core %d, #exp_non_net_core %d",
              nicInfo->registered_core_count,
              nicInfo->expected_core_count,
              nicInfo->registered_non_net_core_count,

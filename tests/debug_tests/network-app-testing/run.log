@@ -1,15 +1,15 @@
-[H] Starting zsim, built Mon Sep  9 13:49:52 EDT 2024 (rev working_nic_dev:297:2bb92c7:2fc 21+ 1- 8c4d28fc)
+[H] Starting zsim, built Mon Sep  9 14:33:16 EDT 2024 (rev working_nic_dev:299:1f1c805:4fc 261+ 217- adb0298b)
 [H] Creating global segment, 20480 MBs
-[H] Global segment shmid = 32801
+[H] Global segment shmid = 32804
 [H] Deadlock detection ON
-[S 2] Started instance
-[S 1] Started instance
 [S 0] Started instance
 [S 0] contention sim init, tid = 0, firstD = 0, supD = 1
 [S 0] Started RR scheduler, quantum=50 phases
 [S 0] Instantiating NIC with bandwidth 80 Gbps (3.344990 Bytes per cycle)
 [S 0] loadGenName: lg1
+[S 1] Started instance
 [S 0] l3-0b0: mshrs 32 domain 0
+[S 2] Started instance
 [S 0] l3-0b1: mshrs 32 domain 0
 [S 0] l3-0b2: mshrs 32 domain 0
 [S 0] l3-0b3: mshrs 32 domain 0
@@ -47,25 +47,25 @@
 [S 0] HDF5 backend: Opening /nethome/dkadiyala3/working_nic_dev/zSim/tests/debug_tests/network-app-testing/zsim-cmp.h5
 [S 0] HDF5 backend: Created table, 13112 bytes/record, 1 records/write
 [S 0] Initialization complete
-[S 0] Started process, PID 30225
+[S 0] Started process, PID 44288
 [S 0] procMask: 0x0
 [S 0] [0] Adjusting clocks, domain 0, de-ffwd 0
 [S 0] vDSO info initialized
 [H] Attached to global heap
-[S 0] FF control Thread TID 30228
+[S 0] FF control Thread TID 44293
 [S 0] Thread 0 starting
-[S 0] Started scheduler watchdog thread
 [S 0] Started contention simulation thread 0
-[S 2] Started process, PID 30224
-[S 1] Started process, PID 30223
+[S 0] Started scheduler watchdog thread
+[S 2] Started process, PID 44290
 [S 2] procMask: 0x800000000000000
-[S 1] procMask: 0x400000000000000
 [S 2] vDSO info initialized
+[S 1] Started process, PID 44289
+[S 1] procMask: 0x400000000000000
 [S 1] vDSO info initialized
 [S 2] Thread 0 starting
+[S 2] FF control Thread TID 44294
 [S 1] Thread 0 starting
-[S 2] FF control Thread TID 30230
-[S 1] FF control Thread TID 30229
+[S 1] FF control Thread TID 44295
 [S 1] [0] Pre-patching SYS_sched_setaffinity size 128 cpuset 0x7fffffffe1b0
 [S 0] [0] Pre-patching SYS_sched_setaffinity size 128 cpuset 0x7fffffffe1c0
 zsim p0: xchg rbx rbx caught!
@@ -98,32 +98,73 @@ nic egress proxy app - terminating
 [S 0] Finished, code 0
 [S 0] Delaying termination until all other processes finish
 [S 1] Finished, code 0
-[H] Child 30221 done
-DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
-DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
-DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 0
-DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_core 0, #exp_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Child 44286 done
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 0, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
 [S 0] Detected possible stall due to fake leaves (1 current)
 [S 0]  [2/2] accept (202) @ 0x7fffe294b50a
 [S 0] Blacklisting from future fake leaves: [2] accept @ 0x7fffe294b50a | arg0 0x7fffe2c088c0 arg1 0x80
 zsim p2: xchg rbx rbx caught!
 zsim p2: xchg rbx rbx caught!
-[S 2] core 4 registered LBUF at addrs 744716644088
-[S 2] core 3 registered LBUF at addrs 744716669696
-[S 2] core 4 registered WQ at addrs 744586598272
+[S 2] core 3 registered LBUF at addrs 744716644296
 [S 2] core 3 registered WQ at addrs 744586561152
-[S 2] core 4 registered CQ at addrs 744586622976
-[S 2] nic init completed
+[S 2] core 4 registered LBUF at addrs 744716672088
+[S 2] Registering a network core with NIC
 [S 2] core 3 registered CQ at addrs 744586585856
-DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
-DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
-DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
-DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_core 2, #exp_core 2, #reg_non_net_core 0, #exp_non_net_core 0
-DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
-DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
-DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
-DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_core 2, #exp_core 2, #reg_non_net_core 0, #exp_non_net_core 0
-DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
-DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
-DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
-DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_core 2, #exp_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[S 2] core 4 registered WQ at addrs 744586598272
+[S 2] Registering a network core with NIC
+[S 2] nic init completed
+[S 2] core 4 registered CQ at addrs 744586622976
+[S 0] Detected possible stall due to fake leaves (1 current)
+[S 0]  [2/2] accept (202) @ 0x7fffe3047f3c
+[S 0] Blacklisting from future fake leaves: [2] accept @ 0x7fffe3047f3c | arg0 0x5555557bd2a4 arg1 0x80
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:680:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:681:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:682:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:687:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
