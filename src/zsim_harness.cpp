@@ -615,6 +615,7 @@ int main(int argc, char *argv[]) {
 
     glob_nic_elements* nicInfo;
 
+
     while (getNumChildren() > 0) {
         if (!gm_isready()) {
             usleep(1000);  // wait till proc idx 0 initializes everyhting
@@ -675,6 +676,15 @@ int main(int argc, char *argv[]) {
         }
 
         nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+
+        dmsg("nicInfo->nic_egress_proc_on: %d", nicInfo->nic_egress_proc_on);
+        dmsg("nicInfo->nic_ingress_proc_on: %d", nicInfo->nic_ingress_proc_on);
+        dmsg("nicInfo->nic_init_done: %d", nicInfo->nic_init_done);
+        dmsg("#reg_core %d, #exp_core %d, #reg_non_net_core %d, #exp_non_net_core %d",
+             nicInfo->registered_core_count,
+             nicInfo->expected_core_count,
+             nicInfo->registered_non_net_core_count,
+             nicInfo->expected_non_net_core_count);
 
         if (!nicInfo->nic_egress_proc_on) {
             assert(nicInfo->registered_core_count == 0);
@@ -742,7 +752,8 @@ int main(int argc, char *argv[]) {
     uint32_t exitCode = 0;
     if (termStatus == OK) {
         info("All children done, exiting");
-    } else {
+    }
+    else {
         info("Graceful termination finished, exiting");
         exitCode = 1;
     }

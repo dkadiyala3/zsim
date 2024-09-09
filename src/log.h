@@ -118,6 +118,15 @@ class PrintExpr {
         template<typename T> const PrintExpr operator =  (T t) const;  // will fail, can't assign in assertion
 };
 
+#define dmsg(args...) \
+{ \
+    log_lock(); \
+        printf("DEBUG in %s() at %s:%d:  ", __FUNCTION__, __FILE__, __LINE__); \
+        printf(args); \
+        printf("\n"); \
+        fflush(stdout); \
+    log_unlock(); \
+}
 
 #define panic(args...) \
 { \
