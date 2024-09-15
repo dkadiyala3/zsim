@@ -972,6 +972,15 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 
             break;
         }
+        case 0x20: // dummy NOP
+        {
+            // just a dummy nop.
+            // This a workaround to a weird bug where the first register_buffer()
+            // instruction is somehow lost in bbl and OOOCore never triggers it.
+            // So, after entering into ROI, use this as the first register_buffer(0x20)
+            // so that rest can execute normally.
+            break;
+        }
         case 0x30: // de-register non-network cores
         {
             assert(nicInfo->registered_non_net_core_count > 0);
@@ -1060,7 +1069,6 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 
 
 	}
-
 	uint32_t assign_core(uint32_t lg_i) {
 
 		glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
@@ -1135,8 +1143,6 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 		return ret_core_id;
 
 	}
-
-
 	uint32_t find_idle_core(uint32_t in_core_iterator=0) {
 		glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 		uint32_t ret_core_id = in_core_iterator;
@@ -1167,7 +1173,6 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 	}
 
 
-
 	//int OOOCore::nic_ingress_routine_per_cycle(THREADID tid) {
 	bool flag_t;
 	int arr[MAX_NUM_CORES];
@@ -1181,10 +1186,25 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 
 		if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) { //only run for nic_core
 			//assert(srcId == 0);
-			if (nicInfo->registered_core_count == 0) { // we're done, don't do anything
+
+            /*
+             * Below is the proper termination condition for NIC Cores.
+             * When all the core, both network and non-network apps are done simulating, then we
+             * turn off the NIC cores to initiate the termination sequence in zsim_harness.cpp.
+             * Currently, there are multiple scenarios
+             * 1. Only NW apps running
+             * 2. Only standalone apps running
+             * 3. Both NW apps and Standalone apps running.
+             * Every NW app (excluding the NIC ingress & egress proxy apps), must register with NIC using case 1
+             * Similarly every non-NW app should register with the NIC using case 0x15
+             * Once the apps are done, they should notify zsim so that the corresponding registered core counts
+             * for network app (0xdead) and non-network app (0x30) can be decremented.
+             */
+
+            if (nicInfo->registered_core_count == 0 &&  nicInfo->registered_non_net_core_count == 0 ) { // we're done, don't do anything
 				if (nicInfo->nic_ingress_proc_on) {
-					//info("ooo_core.cpp - turn off nic proc");
-					//nicInfo->nic_ingress_proc_on = false;
+					info("ooo_core.cpp - turn off nic procs");
+					nicInfo->nic_ingress_proc_on = false;
 					nicInfo->nic_egress_proc_on = false;
 				}
 			}
