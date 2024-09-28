@@ -824,24 +824,26 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
             NICELEM.cq_valid = true;
             *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(nicInfo->nic_elem[core_id].cq);
 
-            info("Registering a network core with NIC");
+
             futex_lock(&nicInfo->nic_lock);
             nicInfo->registered_core_count = nicInfo->registered_core_count + 1;
             futex_unlock(&nicInfo->nic_lock);
+            info("Core %d registered a network core with NIC", core_id);
 
             if ((nicInfo->registered_core_count == nicInfo->expected_core_count) &&
                 (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count))
             {
                 if (nicInfo->nic_ingress_proc_on) {
                     nicInfo->nic_init_done = true;
-                    info("nic init completed");
+                    info("Core %d: NIC initialization done!", core_id);
+                    //info("nic init completed");
                 }
             }
             info("core %d registered CQ at addrs %lld", core_id, nicInfo->nic_elem[core_id].cq);
             break;
         }
         case 2: // lbuf
-        {
+            {
             *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(nicInfo->nic_elem[core_id].lbuf[0]));
             info("core %d registered LBUF at addrs %lld", core_id, nicInfo->nic_elem[core_id].lbuf);
             break;
@@ -861,32 +863,36 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
         }
         case 0xB: //indicate app is nic_proxy_process (INGRESS)
         {
-            *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(nicInfo->nic_ingress_proc_on));
-            nicInfo->nic_ingress_pid = procIdx;
-            nicInfo->nic_ingress_proc_on = true;
-            info("nic ingress pid:%d, cid:%lu", procIdx, core_id);
-            if ((nicInfo->registered_core_count == nicInfo->expected_core_count) &&
-                (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count))
-            {
-                nicInfo->nic_init_done = true;
+            if(nicInfo->expected_core_count>0) {
+                *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(nicInfo->nic_ingress_proc_on));
+                nicInfo->nic_ingress_pid = procIdx;
+                nicInfo->nic_ingress_proc_on = true;
+                info("nic ingress pid:%d, cid:%lu", procIdx, core_id);
+                if ((nicInfo->registered_core_count == nicInfo->expected_core_count) &&
+                    (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count)) {
+                    nicInfo->nic_init_done = true;
+                    info("Core %d: NIC initialization done!", core_id);
+                }
+                //nicInfo->nicCore_ingress = (void*) cores[tid];
+                nicInfo->nicCore_ingress = (void *) core;
             }
-            //nicInfo->nicCore_ingress = (void*) cores[tid];
-            nicInfo->nicCore_ingress = (void *) core;
             break;
         }
         case 0xC: //indicate app is nic_proxy_process (EGRESS)
         {
-            *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(nicInfo->nic_egress_proc_on));
-            nicInfo->nic_egress_pid = procIdx;
-            nicInfo->nic_egress_proc_on = true;
-            info("nic egress  pid:%d, cid:%lu", procIdx, core_id);
-            if ((nicInfo->registered_core_count == nicInfo->expected_core_count) &&
-                (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count))
-            {
-                nicInfo->nic_init_done = true;
+            if(nicInfo->expected_core_count>0) {
+                *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(nicInfo->nic_egress_proc_on));
+                nicInfo->nic_egress_pid = procIdx;
+                nicInfo->nic_egress_proc_on = true;
+                info("nic egress  pid:%d, cid:%lu", procIdx, core_id);
+                if ((nicInfo->registered_core_count == nicInfo->expected_core_count) &&
+                    (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count)) {
+                    nicInfo->nic_init_done = true;
+                    info("Core %d: NIC initialization done!", core_id);
+                }
+                //nicInfo->nicCore_egress = (void*)cores[tid];
+                nicInfo->nicCore_egress = (void *) core;
             }
-            //nicInfo->nicCore_egress = (void*)cores[tid];
-            nicInfo->nicCore_egress = (void *) core;
             break;
         }
         case 0xD: //send all client_done boolean to the server app to monitor for termination condition
@@ -948,14 +954,16 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
             futex_lock(&nicInfo->nic_lock);
             nicInfo->registered_non_net_core_count += 1;
             futex_unlock(&nicInfo->nic_lock);
+            info("Core %d registered a non-network core with NIC", core_id);
+
             if ((nicInfo->registered_core_count == nicInfo->expected_core_count) &&
                 (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count))
             {
                 if (nicInfo->nic_ingress_proc_on) {
                     nicInfo->nic_init_done = true;
+                    info("Core %d: NIC initialization done!", core_id);
                 }
             }
-            info("core %d is registered", core_id);
             break;
         }
 
@@ -1014,7 +1022,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
                 NICELEM.rb_dir[i].is_head = false;
                 NICELEM.rb_dir[i].len = 0;
             }
-            info("proc %d deregistered with NIC at cycle %ld", procIdx, zinfo->globPhaseCycles);
+            info("proc %d network core %ld deregistered with NIC at cycle %ld", procIdx, core_id, zinfo->globPhaseCycles);
             break;
         }
 		default: {
@@ -1201,7 +1209,9 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
              * for network app (0xdead) and non-network app (0x30) can be decremented.
              */
 
-            if (nicInfo->registered_core_count == 0 &&  nicInfo->registered_non_net_core_count == 0 ) { // we're done, don't do anything
+            //if (nicInfo->registered_core_count == 0 &&  nicInfo->registered_non_net_core_count == 0 ) { // we're done, don't do anything
+            if (nicInfo->registered_core_count == 0) {
+                // we're done, don't do anything
 				if (nicInfo->nic_ingress_proc_on) {
 					info("ooo_core.cpp - turn off nic procs");
 					nicInfo->nic_ingress_proc_on = false;

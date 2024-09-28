@@ -685,7 +685,7 @@ int main(int argc, char *argv[]) {
              nicInfo->expected_core_count,
              nicInfo->registered_non_net_core_count,
              nicInfo->expected_non_net_core_count);
-
+        /*
         if (!nicInfo->nic_egress_proc_on) {
             assert(nicInfo->registered_core_count == 0);
             int temp=0;
@@ -718,6 +718,12 @@ int main(int argc, char *argv[]) {
                         kill(cpid, SIGKILL);
                     }
                 }
+            }
+        }*/
+        for (int i = 0; i < MAX_CHILDREN; i++) {
+            if (childInfo[i].status == PS_RUNNING) {
+                //std::cout << i << " " << childInfo[i].pid << std::endl;
+                dmsg(" Proc: %d PID: %d", i, childInfo[i].pid);
             }
         }
     }
