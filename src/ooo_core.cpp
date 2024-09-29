@@ -1210,13 +1210,21 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
          * for network app (0xdead) and non-network app (0x30) can be decremented.
          */
 
+        /*
+         Don't use this condition. This puts the zsim execution in an infinite loop.
+         This happens if the network app completes its execution before the non-network apps finish execution.
+         Remember, all this core registration business is only to make the nic work and execute nw apps smoothly.
+         Therefore, as soon as the network app is done executing and de-registers its cores, then turn-off the
+         nic_ingress and egress proxy processes to let the non-network apps to progress.
         //if (nicInfo->registered_core_count == 0 &&  nicInfo->registered_non_net_core_count == 0 ) { // we're done, don't do anything
+        */
         if (nicInfo->registered_core_count == 0) {
             // we're done, don't do anything
             if (nicInfo->nic_ingress_proc_on) {
                 info("ooo_core.cpp - turn off nic procs");
                 nicInfo->nic_ingress_proc_on = false;
                 nicInfo->nic_egress_proc_on = false;
+                nicInfo->nic_init_done = false;
             }
         }
         else if (!(lg_p->all_packets_sent) && nicInfo->ready_for_inj==0xabcd){
@@ -1274,7 +1282,7 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                                 else {
                                     inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_id, srcId, core, &(core->cRec), l1d_caches[core_id], core->ingr_type, ii);
                                 }
-              if (inj_attempt != -1) {
+                                if (inj_attempt != -1) {
                                     arr[core_id]++;
                                     futex_lock(&nicInfo->nic_elem[core_id].packet_pending_lock);
                                     nicInfo->nic_elem[core_id].packet_pending = true;
@@ -1336,9 +1344,9 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                     }
                 }
             }
-        }
+    }
 
-        return 0;
+    return 0;
 }
 
 void cycle_increment_routine(uint64_t& curCycle, int core_id) {

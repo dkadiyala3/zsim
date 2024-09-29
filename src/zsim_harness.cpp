@@ -185,7 +185,7 @@ void exitHandler() {
     uint32_t children = getNumChildren();
     if (children) {
         warn("Hard death at exit (%d children running), killing the whole process tree", children);
-        kill(-getpid(), SIGKILL);
+        kill(-getpid(), SIGKILL); // negative getpid() gives process group ID.
     }
 }
 
@@ -205,6 +205,7 @@ static time_t startTime;
 static time_t lastHeartbeatTime;
 static uint64_t lastCycles = 0;
 
+// Dumps the simulation information
 static void printHeartbeat(GlobSimInfo* zinfo) {
     uint64_t cycles = zinfo->numPhases*zinfo->phaseLength;
     time_t curTime = time(nullptr);
@@ -236,11 +237,14 @@ static void printHeartbeat(GlobSimInfo* zinfo) {
 
 
 void LaunchProcess(uint32_t procIdx) {
-    int cpid = fork();
+    int cpid = fork();// Uses Linux forking() mechanism
+    // From here on both child and parent run the same code below.
+
     if (cpid) { //parent
         assert(cpid > 0);
         childInfo[procIdx].pid = cpid;
         childInfo[procIdx].status = PS_RUNNING;
+
     } else { //child
         // Set the child's vars and get the command
         // NOTE: We set the vars first so that, when parsing the command, wordexp takes those vars into account
@@ -519,12 +523,17 @@ int main(int argc, char *argv[]) {
      * @comment: Explain briefly what happens in this main function
      * Read the input arguments and initialize the log.
     */
+
+    // Display the ZSIM_BUILDVERSION
     if (argc == 2 && std::string(argv[1]) == "-v") {
         printf("%s\n", ZSIM_BUILDVERSION);
         exit(0);
     }
 
+    // Initialize the log from zsim_harness.cpp to stdout.
+    // Each log statement fom zsim_harness starts with [H]
     InitLog("[H] ", nullptr /*log to stdout/err*/);
+
     info("Starting zsim, built %s (rev %s)", ZSIM_BUILDDATE, ZSIM_BUILDVERSION);
     startTime = time(nullptr);
 
@@ -540,8 +549,10 @@ int main(int argc, char *argv[]) {
     // Parse the input config file here.
     Config conf(configFile);
 
+    // --- Register the extihandler() func to be called whenever `exit` is called.
     if (atexit(exitHandler)) panic("Could not register exit handler");
 
+    // --- Handle the signals using user defined sigHandler() function.
     signal(SIGSEGV, sigHandler);
     signal(SIGINT,  sigHandler);
     signal(SIGABRT, sigHandler);
@@ -569,8 +580,9 @@ int main(int argc, char *argv[]) {
     }
     if (removedLogfiles) info("Removed %d old logfiles", removedLogfiles);
 
-    uint32_t gmSize = conf.get<uint32_t>("sim.gmMBytes", (1<<14) /*default 1024MB*/);
-    info("Creating global segment, %d MBs", gmSize);
+    // --- Get the global shared memory segment(in MB) from the config file. default is 1024MiB or 1GiB
+    uint32_t gmSize = conf.get<uint32_t>("sim.gmMiBytes", (1<<14) /*default 1024MB*/);
+    info("Creating global segment, %d MiBs", gmSize);
     int shmid = gm_init(((size_t)gmSize) << 20 /*MB to Bytes*/);
     info("Global segment shmid = %d", shmid);
     //fprintf(stderr, "%sGlobal segment shmid = %d\n", logHeader, shmid); //hack to print shmid on both streams
@@ -578,7 +590,7 @@ int main(int argc, char *argv[]) {
 
     trace(Harness, "Created global segment, starting pin processes, shmid = %d", shmid);
 
-    //Do we need per-process direcories?
+    //Do we need per-process directories?
     perProcessDir = conf.get<bool>("sim.perProcessDir", false);
 
     if (perProcessDir) {
@@ -601,10 +613,11 @@ int main(int argc, char *argv[]) {
     if (aslr) info("Not disabling ASLR, multiprocess runs will fail");
 
 
-    //Create children processes
-    pinCmd = new PinCmd(&conf, configFile, outputDir, shmid);
-    uint32_t numProcs = pinCmd->getNumCmdProcs();
+    // ---  Launch processes specified in the config file using PinCmd
+    pinCmd = new PinCmd(&conf, configFile, outputDir, shmid); // Initializes the Pin cmd with processes.
+    uint32_t numProcs = pinCmd->getNumCmdProcs(); // Get the processes to be launched
 
+    // Launch each process specified in the config file.
     for (uint32_t procIdx = 0; procIdx < numProcs; procIdx++) {
         LaunchProcess(procIdx);
     }
@@ -615,30 +628,33 @@ int main(int argc, char *argv[]) {
     int sleepLength = 10;
     GlobSimInfo* zinfo = nullptr;
     int32_t secsStalled = 0;
-
     int64_t lastNumPhases = 0;
-
     glob_nic_elements* nicInfo;
 
-
+    // Poll on this until all the processes finish and terminate.
+    // If you launch nic_proxy_apps, make sure they are terminated properly
     while (getNumChildren() > 0) {
-        if (!gm_isready()) {
-            usleep(1000);  // wait till proc idx 0 initializes everyhting
+
+        if (!gm_isready()) {        //  check if the global memory segment is ready
+            usleep(1000);  // wait till proc idx 0 initializes everything
             continue;
         }
 
+        // Attach the global memory heap to the zinfo pointer.
         if (zinfo == nullptr) {
             zinfo = static_cast<GlobSimInfo*>(gm_get_glob_ptr());
             globzinfo = zinfo;
             info("Attached to global heap");
         }
 
+        info("Printing the Heatbeat information");
         printHeartbeat(zinfo);  // ensure we dump hostname etc on early crashes
 
         int left = sleep(sleepLength);
         int secsSlept = sleepLength - left;
-        //info("Waking up, secs elapsed %d", secsSlept);
+        info(" [%s] Waking up, secs elapsed %d", __FILE__, secsSlept);
 
+        // synchronizes all the threads
         __sync_synchronize();
 
         uint32_t activeProcs = zinfo->globalActiveProcs;
@@ -731,6 +747,7 @@ int main(int argc, char *argv[]) {
                 dmsg(" Proc: %d PID: %d", i, childInfo[i].pid);
             }
         }
+        info("----------------------------------------------------------------------");
     }
 
 

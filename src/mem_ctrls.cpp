@@ -57,6 +57,7 @@ uint64_t SimpleMemory::access(MemReq& req) {
     return respCycle;
 }
 
+
 /*
     Flit formatting in CXL-3.0 LO mode: 256B flit, split into two sub-flits of 128B
     236B + 20B of overhead
@@ -68,21 +69,16 @@ uint64_t SimpleMemory::access(MemReq& req) {
     For simplicity, assume that packing of 2 headers per slot is achieved. Emulate this by incurring 8B of data transfer per header
     Currently this is done by having the caller of accessTX(), accessRX() include these additional bytes
 */
-
-CXLInterface::CXLInterface(uint32_t bandwidth, uint32_t latency, g_string& _name)
-    : name(_name)
-{
+CXLInterface::CXLInterface(uint32_t bandwidth, uint32_t latency, g_string& _name): name(_name){
   lastTXPhase = 0;
   lastRXPhase = 0;
 
-  double effective_bandwidth = bandwidth * 15.0/16.0; //read above why
-
-  double bytesPerCycle = ((double)effective_bandwidth*(1ull<<30))/((double)zinfo->freqMHz*1000000);
-
+  double effectiveBandwidth = bandwidth * 15.0 / 16.0; //read above why
+  double bytesPerCycle = ((double)effectiveBandwidth * (1ull << 30)) / ((double)zinfo->freqMHz * 1000000);
   assert(bytesPerCycle > 0.0);
 
   zeroLoadLatency = latency * zinfo->freqMHz / 1000; //convert ns to cycles
-  info("%s initiated with zero load latency of %d cycles and effective bandwidth of %f GB/s.", name.c_str(), zeroLoadLatency, effective_bandwidth);
+  info("%s initiated with zero load latency of %d cycles and effective bandwidth of %f GB/s.", name.c_str(), zeroLoadLatency, effectiveBandwidth);
 
   smoothedBytesTXed = 0;
   smoothedBytesRXed = 0;
@@ -207,7 +203,6 @@ uint64_t CXLInterface::accessTX(uint32_t bytes, std::string source) {
   //TODO - add statistics
   return curLatencyTX;
 }
-
 uint64_t CXLInterface::accessRX(uint32_t bytes, std::string source) {
 
   printBandwidth();
@@ -236,9 +231,12 @@ uint64_t CXLInterface::accessRX(uint32_t bytes, std::string source) {
 }
 
 
-MD1Memory::MD1Memory(uint32_t requestSize, uint32_t megacyclesPerSecond, uint32_t megabytesPerSecond, uint32_t _zeroLoadLatency, g_string& _name)
-    : zeroLoadLatency(_zeroLoadLatency), name(_name)
-{
+MD1Memory::MD1Memory(uint32_t requestSize, uint32_t megacyclesPerSecond,
+                     uint32_t megabytesPerSecond, uint32_t _zeroLoadLatency,
+                     g_string& _name
+                     ):
+                     zeroLoadLatency(_zeroLoadLatency), name(_name){
+
     lastPhase = 0;
 
     double bytesPerCycle = ((double)megabytesPerSecond)/((double)megacyclesPerSecond);
