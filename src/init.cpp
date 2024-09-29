@@ -859,12 +859,12 @@ static void InitSystem(Config& config, CXLInterface *interface) {
     zinfo->rootStat->append(memStat);
 
     //alex - can't get this to work...
-    /*if (nicInfo->interface != nullptr) {
+    if (nicInfo->interface != nullptr) {
       AggregateStat* ifaceStat = new AggregateStat(true);
       ifaceStat->init("CXLinterface", "CXL interface stats");
       nicInfo->interface->initStats(ifaceStat);
       zinfo->rootStat->append(ifaceStat);
-    }*/
+    }
 
 
     //Odds and ends: BuildCacheGroup new'd the cache groups, we need to delete them
