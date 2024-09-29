@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "city.h"
 #include <random>
+#include <immintrin.h>
 
 #define MICA_OP_GET 111
 #define MICA_OP_PUT 112

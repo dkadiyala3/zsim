@@ -515,6 +515,10 @@ void generate_raw_timestamp_files(bool run_success){
 
 
 int main(int argc, char *argv[]) {
+    /*
+     * @comment: Explain briefly what happens in this main function
+     * Read the input arguments and initialize the log.
+    */
     if (argc == 2 && std::string(argv[1]) == "-v") {
         printf("%s\n", ZSIM_BUILDVERSION);
         exit(0);
@@ -533,6 +537,7 @@ int main(int argc, char *argv[]) {
     const char* configFile = realpath(argv[1], nullptr);
     const char* outputDir = getcwd(nullptr, 0); //already absolute
 
+    // Parse the input config file here.
     Config conf(configFile);
 
     if (atexit(exitHandler)) panic("Could not register exit handler");

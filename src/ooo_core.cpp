@@ -1030,10 +1030,8 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
         }
 	}
 	return;
-	}
-
-
-	bool check_cq_depth(uint32_t lg_i, uint64_t injection_cycle){
+}
+bool check_cq_depth(uint32_t lg_i, uint64_t injection_cycle){
 		//check if cq_depth is shorter than depth specified to maintain
 		//if shorter, schedule incoming packet for this cycle
 		//(will hang if target depth is smaller than batchsize of the app)
@@ -1076,8 +1074,8 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 		return false;
 
 
-	}
-	uint32_t assign_core(uint32_t lg_i) {
+}
+uint32_t assign_core(uint32_t lg_i) {
 
 		glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 		void* lg_p_vp = static_cast<void*>(gm_get_lg_ptr());
@@ -1150,8 +1148,8 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 		lg_p->lgs[lg_i].last_core = core_iterator;
 		return ret_core_id;
 
-	}
-	uint32_t find_idle_core(uint32_t in_core_iterator=0) {
+}
+uint32_t find_idle_core(uint32_t in_core_iterator=0) {
 		glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 		uint32_t ret_core_id = in_core_iterator;
 		uint32_t core_iterator = in_core_iterator;
@@ -1178,260 +1176,257 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 		//info("ret_core_id: %d, min_ceq_size: %lu", ret_core_id, min_ceq_size);
 		return ret_core_id;
 
-	}
+}
 
+//int OOOCore::nic_ingress_routine_per_cycle(THREADID tid) {
+bool flag_t;
+int arr[MAX_NUM_CORES];
 
-	//int OOOCore::nic_ingress_routine_per_cycle(THREADID tid) {
-	bool flag_t;
-	int arr[MAX_NUM_CORES];
+int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
+    //OOOCore* core = static_cast<OOOCore*>(cores[tid]);
+    glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+    void* lg_p_vp = static_cast<void*>(gm_get_lg_ptr());
+    load_generator* lg_p = (load_generator*) lg_p_vp;
+    OOOCore* core = static_cast<OOOCore*>(nicInfo->nicCore_ingress);
 
-	int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
-		//OOOCore* core = static_cast<OOOCore*>(cores[tid]);
-		glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
-		void* lg_p_vp = static_cast<void*>(gm_get_lg_ptr());
-		load_generator* lg_p = (load_generator*) lg_p_vp;
-		OOOCore* core = static_cast<OOOCore*>(nicInfo->nicCore_ingress);
+    if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) { //only run for nic_core
+        //assert(srcId == 0);
 
-		if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) { //only run for nic_core
-			//assert(srcId == 0);
+        /*
+         * Below is the proper termination condition for NIC Cores.
+         * When all the core, both network and non-network apps are done simulating, then we
+         * turn off the NIC cores to initiate the termination sequence in zsim_harness.cpp.
+         * Currently, there are multiple scenarios
+         * 1. Only NW apps running
+         * 2. Only standalone apps running
+         * 3. Both NW apps and Standalone apps running.
+         * Every NW app (excluding the NIC ingress & egress proxy apps), must register with NIC using case 1
+         * Similarly every non-NW app should register with the NIC using case 0x15
+         * Once the apps are done, they should notify zsim so that the corresponding registered core counts
+         * for network app (0xdead) and non-network app (0x30) can be decremented.
+         */
 
-            /*
-             * Below is the proper termination condition for NIC Cores.
-             * When all the core, both network and non-network apps are done simulating, then we
-             * turn off the NIC cores to initiate the termination sequence in zsim_harness.cpp.
-             * Currently, there are multiple scenarios
-             * 1. Only NW apps running
-             * 2. Only standalone apps running
-             * 3. Both NW apps and Standalone apps running.
-             * Every NW app (excluding the NIC ingress & egress proxy apps), must register with NIC using case 1
-             * Similarly every non-NW app should register with the NIC using case 0x15
-             * Once the apps are done, they should notify zsim so that the corresponding registered core counts
-             * for network app (0xdead) and non-network app (0x30) can be decremented.
-             */
+        //if (nicInfo->registered_core_count == 0 &&  nicInfo->registered_non_net_core_count == 0 ) { // we're done, don't do anything
+        if (nicInfo->registered_core_count == 0) {
+            // we're done, don't do anything
+            if (nicInfo->nic_ingress_proc_on) {
+                info("ooo_core.cpp - turn off nic procs");
+                nicInfo->nic_ingress_proc_on = false;
+                nicInfo->nic_egress_proc_on = false;
+            }
+        }
+        else if (!(lg_p->all_packets_sent) && nicInfo->ready_for_inj==0xabcd){
+            //Inject packets if next packet is due according to loadgen->next_cycle
+            if (lg_p->num_loadgen > 0) {
+                if (lg_p->lgs[0].next_cycle == 0) {
+                    for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
+                        lg_p->lgs[ii].next_cycle = core->curCycle + ii;
+                    }
+                    nicInfo->sim_start_time = std::chrono::system_clock::now();
+                    info("starting sim time count");
+                    core->start_cnt_phases = zinfo->numPhases;
+                }
+            }
+            if(lg_p->sent_packets==0){
+                for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
+                    lg_p->lgs[ii].next_cycle = core->curCycle + ii;
+                }
+            }
+            if(nicInfo->send_in_loop){
+                //assumed we'll only use send_in_loop with 1 loadgen
+                if (lg_p->num_loadgen > 1) {
+                    panic("don't support send_in_loop with multiple Load Gen");
+                }
+                //info("if send_in_loop: ooo_core.cpp line 973");
+                uint64_t injection_cycle = core->curCycle;
+                for(int ii=3; ii<(nicInfo->registered_core_count+3); ii++){
+                    if(!(nicInfo->nic_elem[ii].packet_pending)){
+                        int inj_attempt;
+                        if (core->ingr_type < 2) {
+                            inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, ii, srcId, core, &(core->cRec), core->l1d, core->ingr_type, 0);
+                        }
+                        else {
+                            inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, ii, srcId, core, &(core->cRec), l1d_caches[ii], core->ingr_type, 0);
+                        }
+                        if (inj_attempt!=-1) {
+                            futex_lock(&nicInfo->nic_elem[ii].packet_pending_lock);
+                            nicInfo->nic_elem[ii].packet_pending = true;
+                            futex_unlock(&nicInfo->nic_elem[ii].packet_pending_lock);
+                        }
+                    }
+                }
+            }
+            else{
+                if(nicInfo->first_injection<1000*nicInfo->registered_core_count) {
+                    uint64_t injection_cycle = core->curCycle;
+                    for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
+                        for (int jj = 0; jj < lg_p->lgs[ii].num_cores; jj++) {
+                            uint32_t core_id = lg_p->lgs[ii].core_ids[jj];
+                            if (!(nicInfo->nic_elem[core_id].packet_pending) && arr[core_id] < 1000) {
+                                int inj_attempt;
+                                if (core->ingr_type < 2) {
+                                    inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_id, srcId, core, &(core->cRec), core->l1d, core->ingr_type, ii);
+                                }
+                                else {
+                                    inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_id, srcId, core, &(core->cRec), l1d_caches[core_id], core->ingr_type, ii);
+                                }
+              if (inj_attempt != -1) {
+                                    arr[core_id]++;
+                                    futex_lock(&nicInfo->nic_elem[core_id].packet_pending_lock);
+                                    nicInfo->nic_elem[core_id].packet_pending = true;
+                                    futex_unlock(&nicInfo->nic_elem[core_id].packet_pending_lock);
+                                    nicInfo->first_injection++;
+                                    for(uint32_t mm=0; mm<lg_p->num_loadgen;mm++){
+                                        lg_p->lgs[mm].next_cycle = injection_cycle;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if(nicInfo->first_injection==(1000*nicInfo->registered_core_count)) {
+                        flag_t = true;
+                    }
+                }
+                else {
+                    uint64_t injection_cycle = core->curCycle;
+                    for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
+                        if(flag_t){
+                            info("done with closed loop warmup!, sampling phase: %d", nicInfo->sampling_phase_index);
+                            lg_p->lgs[ii].next_cycle = core->curCycle + 1;
+                            flag_t=false;
+                            /*
+                               if(nicInfo->closed_loop_done==false){
+                               uint32_t cycle_diff = injection_cycle- (lg_p->lgs[0].next_cycle);
+                               info("loadgen behind by %d cycles afte warmup\n",cycle_diff);
+                               for(uint32_t mm=0; mm<lg_p->num_loadgen;mm++){
+                               lg_p->lgs[mm].next_cycle = injection_cycle;
+                               }
 
-            //if (nicInfo->registered_core_count == 0 &&  nicInfo->registered_non_net_core_count == 0 ) { // we're done, don't do anything
-            if (nicInfo->registered_core_count == 0) {
-                // we're done, don't do anything
-				if (nicInfo->nic_ingress_proc_on) {
-					info("ooo_core.cpp - turn off nic procs");
-					nicInfo->nic_ingress_proc_on = false;
-					nicInfo->nic_egress_proc_on = false;
-				}
-			}
-			else if (!(lg_p->all_packets_sent) && nicInfo->ready_for_inj==0xabcd){
-				//Inject packets if next packet is due according to loadgen->next_cycle
-				if (lg_p->num_loadgen > 0) {
-					if (lg_p->lgs[0].next_cycle == 0) {
-						for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
-							lg_p->lgs[ii].next_cycle = core->curCycle + ii;
-						}
-						nicInfo->sim_start_time = std::chrono::system_clock::now();
-						info("starting sim time count");
-						core->start_cnt_phases = zinfo->numPhases;
-					}
-				}
-				if(lg_p->sent_packets==0){
-					for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
-						lg_p->lgs[ii].next_cycle = core->curCycle + ii;
-					}
-				}
-				if(nicInfo->send_in_loop){
-					//assumed we'll only use send_in_loop with 1 loadgen
-					if (lg_p->num_loadgen > 1) {
-						panic("don't support send_in_loop with multiple Load Gen");
-					}
-					//info("if send_in_loop: ooo_core.cpp line 973");
-					uint64_t injection_cycle = core->curCycle;
-					for(int ii=3; ii<(nicInfo->registered_core_count+3); ii++){
-						if(!(nicInfo->nic_elem[ii].packet_pending)){
-							int inj_attempt;
-							if (core->ingr_type < 2) {
-								inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, ii, srcId, core, &(core->cRec), core->l1d, core->ingr_type, 0);
-							}
-							else {
-								inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, ii, srcId, core, &(core->cRec), l1d_caches[ii], core->ingr_type, 0);
-							}
-							if (inj_attempt!=-1) {
-								futex_lock(&nicInfo->nic_elem[ii].packet_pending_lock);
-								nicInfo->nic_elem[ii].packet_pending = true;
-								futex_unlock(&nicInfo->nic_elem[ii].packet_pending_lock);
-							}
-						}
-					}
-				}
-				else{
-					if(nicInfo->first_injection<1000*nicInfo->registered_core_count) {
-						uint64_t injection_cycle = core->curCycle;
-						for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
-							for (int jj = 0; jj < lg_p->lgs[ii].num_cores; jj++) {
-								uint32_t core_id = lg_p->lgs[ii].core_ids[jj];
-								if (!(nicInfo->nic_elem[core_id].packet_pending) && arr[core_id] < 1000) {
-									int inj_attempt;
-									if (core->ingr_type < 2) {
-										inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_id, srcId, core, &(core->cRec), core->l1d, core->ingr_type, ii);
-									}
-									else {
-										inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_id, srcId, core, &(core->cRec), l1d_caches[core_id], core->ingr_type, ii);
-									}
-                  if (inj_attempt != -1) {
-										arr[core_id]++;
-										futex_lock(&nicInfo->nic_elem[core_id].packet_pending_lock);
-										nicInfo->nic_elem[core_id].packet_pending = true;
-										futex_unlock(&nicInfo->nic_elem[core_id].packet_pending_lock);
-										nicInfo->first_injection++;
-										for(uint32_t mm=0; mm<lg_p->num_loadgen;mm++){
-											lg_p->lgs[mm].next_cycle = injection_cycle;
-										}
-									}
-								}
-							}
-						}
-						if(nicInfo->first_injection==(1000*nicInfo->registered_core_count)) {
-							flag_t = true;
-						}
-					}
-					else {
-						uint64_t injection_cycle = core->curCycle;
-						for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
-							if(flag_t){
-								info("done with closed loop warmup!, sampling phase: %d", nicInfo->sampling_phase_index);
-								lg_p->lgs[ii].next_cycle = core->curCycle + 1;
-								flag_t=false;
-								/*
-								   if(nicInfo->closed_loop_done==false){
-								   uint32_t cycle_diff = injection_cycle- (lg_p->lgs[0].next_cycle);
-								   info("loadgen behind by %d cycles afte warmup\n",cycle_diff);
-								   for(uint32_t mm=0; mm<lg_p->num_loadgen;mm++){
-								   lg_p->lgs[mm].next_cycle = injection_cycle;
-								   }
+                               info("done with closed loop warmup!, sampling phase: %d", nicInfo->sampling_phase_index);
+                               nicInfo->closed_loop_done=true;
+                               */
+                        }
+                        //////// target_cq_len /////////////
+                        // check cq len of target cores, if len < target, set next injection cycle to cur_cycle +1
+                        // how to handle multi cores? - schedule injection if ANY core has len < target,
+                        //  let assign_core prioritize core with len<target
+                        //  @update_loadgen, just set next cycle far away, the above checker will reschedule when needed
+                        if(lg_p->lgs[ii].arrival_dist==3){ //sustain q_depth
+                            check_cq_depth(ii, injection_cycle);
+                        }
+                        if (lg_p->lgs[ii].next_cycle <= injection_cycle /*&& idle_core > 1*/) {
+                            //uint32_t core_iterator = assign_core(core_iterator);
+                            uint32_t core_iterator = assign_core(ii);
+                            if (nicInfo->nic_elem[core_iterator].packet_pending == false) {
+                                //uint32_t srcId = getCid(tid);
+                                int inj_attempt;
+                                if (core->ingr_type < 2)
+                                    inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), core->l1d, core->ingr_type, ii);
+                                else
+                                    inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), l1d_caches[core_iterator], core->ingr_type,ii);
+                                return inj_attempt;
+                            }
+                        }
+                        }
 
-								   info("done with closed loop warmup!, sampling phase: %d", nicInfo->sampling_phase_index);
-								   nicInfo->closed_loop_done=true;
-								   */
-							}
-							//////// target_cq_len /////////////
-							// check cq len of target cores, if len < target, set next injection cycle to cur_cycle +1
-							// how to handle multi cores? - schedule injection if ANY core has len < target,
-							//  let assign_core prioritize core with len<target
-							//  @update_loadgen, just set next cycle far away, the above checker will reschedule when needed
-							if(lg_p->lgs[ii].arrival_dist==3){ //sustain q_depth
-								check_cq_depth(ii, injection_cycle);
-							}
-							if (lg_p->lgs[ii].next_cycle <= injection_cycle /*&& idle_core > 1*/) {
-								//uint32_t core_iterator = assign_core(core_iterator);
-								uint32_t core_iterator = assign_core(ii);
-								if (nicInfo->nic_elem[core_iterator].packet_pending == false) {
-									//uint32_t srcId = getCid(tid);
-									int inj_attempt;
-									if (core->ingr_type < 2)
-										inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), core->l1d, core->ingr_type, ii);
-									else
-										inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, core_iterator, srcId, core, &(core->cRec), l1d_caches[core_iterator], core->ingr_type,ii);
-									return inj_attempt;
-								}
-							}
-							}
+                    }
+                }
+            }
+        }
 
-						}
-					}
-				}
-			}
+        return 0;
+}
 
-			return 0;
-		}
-
-
-		void cycle_increment_routine(uint64_t& curCycle, int core_id) {
+void cycle_increment_routine(uint64_t& curCycle, int core_id) {
 			/*
 			 * cycle_increment_routine
 			 *       checks CEQ and RCP-EQ every cycle
 			 *       Process entries that are due (by creating CQ_entries)
 			 */
 
-			glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+        glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
 
-			/* if statement is for preventing crash at the end of simulation */
-			if (core_id > ((zinfo->numCores) - 1)) {
-				return;
-			}
-
-
-			if(procIdx==nicInfo->nic_ingress_pid){
-				//std::cout<<"procIdx available in cycle_increment routine"<<std::endl;
-				((OOOCore *)(nicInfo->nicCore_ingress))->nic_ingress_routine_per_cycle(core_id);
-				/*void* lg_p_vp = static_cast<void*>(gm_get_lg_ptr());
-				  load_generator* lg_p = (load_generator*)lg_p_vp;
-				  if (lg_p->all_packets_sent && !(lg_p->all_packets_completed)) {
-				  info("outstanding packets to be completed: %d",(lg_p->target_packet_count - nicInfo->latencies_size));
-				  }*/
-			}
+        /* if statement is for preventing crash at the end of simulation */
+        if (core_id > ((zinfo->numCores) - 1)) {
+            return;
+        }
 
 
-            //this is the NIC egress pipeline
-			if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done) && nicInfo->ready_for_inj==0xabcd) {
-				//uint32_t srcId = getCid(tid);
-				//assert(srcId == 0);
-				OOOCore* egcore = (OOOCore*)(nicInfo->nicCore_egress);
-				OOOCoreRecorder* egcRec = egcore->get_cRec_ptr();
-				deq_dpq(1, egcore, egcRec, egcore->l1d/*MemObject* dest*/, curCycle, egcore->egr_type, egcore->egr_inval);
-			}
-
-			if (!(nicInfo->nic_elem[core_id].cq_valid)) {
-				return;
-			}
+        if(procIdx==nicInfo->nic_ingress_pid){
+            //std::cout<<"procIdx available in cycle_increment routine"<<std::endl;
+            ((OOOCore *)(nicInfo->nicCore_ingress))->nic_ingress_routine_per_cycle(core_id);
+            /*void* lg_p_vp = static_cast<void*>(gm_get_lg_ptr());
+              load_generator* lg_p = (load_generator*)lg_p_vp;
+              if (lg_p->all_packets_sent && !(lg_p->all_packets_completed)) {
+              info("outstanding packets to be completed: %d",(lg_p->target_packet_count - nicInfo->latencies_size));
+              }*/
+        }
 
 
-			//nic_ingress_routine_per_cycle(core_id);
+        //this is the NIC egress pipeline
+        if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done) && nicInfo->ready_for_inj==0xabcd) {
+            //uint32_t srcId = getCid(tid);
+            //assert(srcId == 0);
+            OOOCore* egcore = (OOOCore*)(nicInfo->nicCore_egress);
+            OOOCoreRecorder* egcRec = egcore->get_cRec_ptr();
+            deq_dpq(1, egcore, egcRec, egcore->l1d/*MemObject* dest*/, curCycle, egcore->egr_type, egcore->egr_inval);
+        }
 
-			core_ceq_routine(curCycle, nicInfo, core_id);
-
-			RCP_routine(curCycle, nicInfo, core_id);
-
-
-			if(nicInfo->pd_flag){
-			//info("returning from cycle_increment routine");
-				nicInfo->pd_flag=false;
-			}
-
-			return;
-
-
-		}
+        if (!(nicInfo->nic_elem[core_id].cq_valid)) {
+            return;
+        }
 
 
-		//we didn't go with a separate egress nic core, so unused for
-		int OOOCore::nic_egress_routine(THREADID tid) {
-			OOOCore* core = static_cast<OOOCore*>(cores[tid]);
-			glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
-			uint32_t empty_wq_count = 0;
-			uint32_t core_iterator = 0;
+        //nic_ingress_routine_per_cycle(core_id);
 
-			while (empty_wq_count < (nicInfo->registered_core_count)) {
-				if (core->curCycle < ((OOOCore*)(zinfo->cores[core_iterator]))->getCycles_forSynch()) {
-					empty_wq_count++;
-				}
-				else if (nicInfo->nic_elem[core_iterator].wq_valid) {
-					while (check_wq(core_iterator, nicInfo)) {
-						wq_entry_t cur_wq_entry = deq_wq_entry(core_iterator, nicInfo);
-						process_wq_entry(cur_wq_entry, core_iterator, nicInfo);
-						//ISSUE - dequeuing from WQ can have race condition with core. can't use mutex since APP is enqueueing wq?
-						//maybe not, since server and NIC don't WRITE to same structure
-					}
-					//else {
-					//   empty_wq_count++;
-					//}
-					empty_wq_count++;
-				}
-				else {
-					empty_wq_count++;
-				}
+        core_ceq_routine(curCycle, nicInfo, core_id);
 
-				core_iterator++;
-				if (core_iterator >= zinfo->numCores) {
-					core_iterator = 0;
-				}
-			}
+        RCP_routine(curCycle, nicInfo, core_id);
 
-			return 0;
 
-		}
+        if(nicInfo->pd_flag){
+        //info("returning from cycle_increment routine");
+            nicInfo->pd_flag=false;
+        }
+
+        return;
+
+
+}
+
+    //we didn't go with a separate egress nic core, so unused for
+int OOOCore::nic_egress_routine(THREADID tid) {
+        OOOCore* core = static_cast<OOOCore*>(cores[tid]);
+        glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+        uint32_t empty_wq_count = 0;
+        uint32_t core_iterator = 0;
+
+        while (empty_wq_count < (nicInfo->registered_core_count)) {
+            if (core->curCycle < ((OOOCore*)(zinfo->cores[core_iterator]))->getCycles_forSynch()) {
+                empty_wq_count++;
+            }
+            else if (nicInfo->nic_elem[core_iterator].wq_valid) {
+                while (check_wq(core_iterator, nicInfo)) {
+                    wq_entry_t cur_wq_entry = deq_wq_entry(core_iterator, nicInfo);
+                    process_wq_entry(cur_wq_entry, core_iterator, nicInfo);
+                    //ISSUE - dequeuing from WQ can have race condition with core. can't use mutex since APP is enqueueing wq?
+                    //maybe not, since server and NIC don't WRITE to same structure
+                }
+                //else {
+                //   empty_wq_count++;
+                //}
+                empty_wq_count++;
+            }
+            else {
+                empty_wq_count++;
+            }
+
+            core_iterator++;
+            if (core_iterator >= zinfo->numCores) {
+                core_iterator = 0;
+            }
+        }
+
+        return 0;
+
+}
