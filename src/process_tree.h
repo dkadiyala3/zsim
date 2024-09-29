@@ -42,10 +42,10 @@ enum SyncedFastForwardMode {
 
 class ProcessTreeNode : public GlobAlloc {
     private:
-        g_vector<ProcessTreeNode*> children;
+        g_vector<ProcessTreeNode*> children; // Shared global vector holding all children processes
         const char* patchRoot; //used in syscall patching
-        uint32_t procIdx;
-        const uint32_t groupIdx;
+        uint32_t procIdx; // Index of the current process
+        const uint32_t groupIdx; // Process group ID if there are children.
         volatile uint32_t curChildren;
         volatile uint64_t heartbeats;
         bool started;
@@ -55,18 +55,26 @@ class ProcessTreeNode : public GlobAlloc {
         const SyncedFastForwardMode syncedFastForward;
         const uint32_t clockDomain;
         const uint32_t portDomain;
-        const uint64_t dumpHeartbeats;
+        const uint64_t dumpHeartbeats; // Used as milestone to dump stats whenever called
         const bool dumpsResetHeartbeats;
         const g_vector<bool> mask;
-        const g_vector<uint64_t> ffiPoints;
+        const g_vector<uint64_t> ffiPoints; // Holds the fast-forward points specified for the process
         const g_string syscallBlacklistRegex;
 
     public:
-        ProcessTreeNode(uint32_t _procIdx, uint32_t _groupIdx, bool _inFastForward, bool _inPause, const SyncedFastForwardMode& _syncedFastForward,
-                        uint32_t _clockDomain, uint32_t _portDomain, uint64_t _dumpHeartbeats, bool _dumpsResetHeartbeats, uint32_t _restarts,
-                        const g_vector<bool>& _mask, const g_vector<uint64_t>& _ffiPoints, const g_string& _syscallBlacklistRegex, const char*_patchRoot)
-            : patchRoot(_patchRoot), procIdx(_procIdx), groupIdx(_groupIdx), curChildren(0), heartbeats(0), started(false), inFastForward(_inFastForward),
-              inPause(_inPause), restartsLeft(_restarts), syncedFastForward(_syncedFastForward), clockDomain(_clockDomain), portDomain(_portDomain), dumpHeartbeats(_dumpHeartbeats), dumpsResetHeartbeats(_dumpsResetHeartbeats), mask(_mask), ffiPoints(_ffiPoints), syscallBlacklistRegex(_syscallBlacklistRegex) {}
+        ProcessTreeNode(uint32_t _procIdx, uint32_t _groupIdx, bool _inFastForward,
+                        bool _inPause, const SyncedFastForwardMode& _syncedFastForward,
+                        uint32_t _clockDomain, uint32_t _portDomain, uint64_t _dumpHeartbeats,
+                        bool _dumpsResetHeartbeats, uint32_t _restarts,
+                        const g_vector<bool>& _mask, const g_vector<uint64_t>& _ffiPoints,
+                        const g_string& _syscallBlacklistRegex, const char*_patchRoot
+                        ):
+                        patchRoot(_patchRoot), procIdx(_procIdx), groupIdx(_groupIdx), curChildren(0),
+                        heartbeats(0), started(false), inFastForward(_inFastForward), inPause(_inPause),
+                        restartsLeft(_restarts), syncedFastForward(_syncedFastForward), clockDomain(_clockDomain),
+                        portDomain(_portDomain), dumpHeartbeats(_dumpHeartbeats),
+                        dumpsResetHeartbeats(_dumpsResetHeartbeats), mask(_mask),
+                        ffiPoints(_ffiPoints), syscallBlacklistRegex(_syscallBlacklistRegex) {}
 
         void addChild(ProcessTreeNode* child) {
             children.push_back(child);
