@@ -371,7 +371,7 @@ class CycleQueue {
 
 struct BblInfo;
 
-typedef vector<vector<BaseCache*>> CacheGroup;
+typedef std::vector<std::vector<BaseCache*>> CacheGroup;
 
 class OOOCore : public Core {
     private:
@@ -468,7 +468,7 @@ class OOOCore : public Core {
         OOOCoreRecorder cRec;
 
     public:
-        OOOCore(FilterCache* _l1i, FilterCache* _l1d, uint32_t _domain, g_string& _name, uint32_t _coreIdx, string ingr, string egr);
+        OOOCore(FilterCache* _l1i, FilterCache* _l1d, uint32_t _domain, g_string& _name, uint32_t _coreIdx, std::string ingr, std::string egr);
 
         FilterCache* l1d;
 

@@ -48,8 +48,10 @@ class DDRMemoryAccEvent : public TimingEvent {
         bool write;
 
     public:
-        DDRMemoryAccEvent(DDRMemory* _mem, bool _isWrite, Address _addr, int32_t domain, uint32_t preDelay, uint32_t postDelay)
-            : TimingEvent(preDelay, postDelay, domain), mem(_mem), addr(_addr), write(_isWrite) {}
+        DDRMemoryAccEvent(DDRMemory* _mem, bool _isWrite, Address _addr,
+                          int32_t domain, uint32_t preDelay, uint32_t postDelay):
+                          TimingEvent(preDelay, postDelay, domain),
+                          mem(_mem), addr(_addr), write(_isWrite) {}
 
         Address getAddr() const {return addr;}
         bool isWrite() const {return write;}
@@ -152,14 +154,16 @@ class SchedEvent : public TimingEvent, public GlobAlloc {
 
 
 /* Init & bound phase functionality */
-
-DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerChannel, uint32_t _banksPerRank,
-        uint32_t _sysFreqMHz, const char* tech, const char* addrMapping, uint32_t _controllerSysLatency,
-        uint32_t _queueDepth, uint32_t _rowHitLimit, bool _deferredWrites, bool _closedPage, bool _no_latency, bool _no_bw,
-        uint32_t _domain, g_string& _name, CXLInterface* _interface)
-    : lineSize(_lineSize), ranksPerChannel(_ranksPerChannel), banksPerRank(_banksPerRank),
-      controllerSysLatency(_controllerSysLatency), queueDepth(_queueDepth), rowHitLimit(_rowHitLimit),
-      deferredWrites(_deferredWrites), closedPage(_closedPage), no_latency(_no_latency), no_bw(_no_bw), domain(_domain), name(_name), interface(_interface)
+DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerChannel,
+                     uint32_t _banksPerRank, uint32_t _sysFreqMHz, const char* tech,
+                     const char* addrMapping, uint32_t _controllerSysLatency, uint32_t _queueDepth,
+                     uint32_t _rowHitLimit, bool _deferredWrites, bool _closedPage, bool _no_latency,
+                     bool _no_bw, uint32_t _domain, g_string& _name, CXLInterface* _interface
+                     ):
+                     lineSize(_lineSize), ranksPerChannel(_ranksPerChannel), banksPerRank(_banksPerRank),
+                     controllerSysLatency(_controllerSysLatency), queueDepth(_queueDepth), rowHitLimit(_rowHitLimit),
+                     deferredWrites(_deferredWrites), closedPage(_closedPage), no_latency(_no_latency),
+                     no_bw(_no_bw), domain(_domain), name(_name), interface(_interface)
 {
     sysFreqKHz = 1000 * _sysFreqMHz;
     initTech(tech);  // sets all tXX and memFreqKHz
@@ -169,7 +173,9 @@ DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerCh
     }
 
     minInterfaceLat = 0;
-    if (interface != nullptr) {minInterfaceLat = interface->getUnloadedLat();}
+    if (interface != nullptr) {
+        minInterfaceLat = interface->getUnloadedLat();
+    }
 
     minRdLatency = no_latency? 0 : controllerSysLatency + memToSysCycle(tCL+tBL-1) + 2*minInterfaceLat;
     minWrLatency = no_latency? 0 : controllerSysLatency + minInterfaceLat;

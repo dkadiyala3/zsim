@@ -60,8 +60,12 @@
 #define RF_READS_PER_CYCLE 3
 
 //OOOCore::OOOCore(FilterCache* _l1i, FilterCache* _l1d, int _core_id, uint32_t _domain, g_string& _name) : Core(_name), l1i(_l1i), l1d(_l1d), cRec(_domain, _name) {
-OOOCore::OOOCore(FilterCache* _l1i, FilterCache* _l1d, uint32_t _domain, g_string& _name, uint32_t _coreIdx, string ingr, string egr)
-	: Core(_name), l1i(_l1i), l1d(_l1d), core_id(_coreIdx), cRec(_domain, _name) {
+OOOCore::OOOCore(FilterCache* _l1i, FilterCache* _l1d, uint32_t _domain,
+                 g_string& _name, uint32_t _coreIdx, std::string ingr,
+                 std::string egr
+                 ):
+                 Core(_name), l1i(_l1i), l1d(_l1d), core_id(_coreIdx),
+                 cRec(_domain, _name) {
 
 		core_id = _coreIdx;
 
@@ -426,7 +430,7 @@ inline void OOOCore::bbl(Address bblAddr, BblInfo* bblInfo) {
 							uint64_t reqSatisfiedCycle = dispatchCycle;
 
 							while (size) {
-								reqSatisfiedCycle = max(l1d->clean(addr, dispatchCycle, nicInfo->clean_recv) + L1D_LAT, reqSatisfiedCycle);
+								reqSatisfiedCycle = std::max(l1d->clean(addr, dispatchCycle, nicInfo->clean_recv) + L1D_LAT, reqSatisfiedCycle);
 								cRec.record(curCycle, dispatchCycle, reqSatisfiedCycle);
 								addr += 64;
 								size--;

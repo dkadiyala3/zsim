@@ -81,8 +81,10 @@ extern void EndOfPhaseActions(); //in zsim.cpp
  * follow the layout of zinfo, top-down.
  */
 
-BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, uint32_t bankSize, bool isTerminal, uint32_t domain, int level) {
-    string type = config.get<const char*>(prefix + "type", "Simple");
+BaseCache* BuildCacheBank(Config& config, const std::string& prefix, g_string& name,
+                          uint32_t bankSize, bool isTerminal, uint32_t domain, int level){
+
+    std::string type = config.get<const char*>(prefix + "type", "Simple");
     // Shortcut for TraceDriven type
     if (type == "TraceDriven") {
         assert(zinfo->traceDriven);
@@ -99,7 +101,7 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
     //Array
     uint32_t numHashes = 1;
     uint32_t ways = config.get<uint32_t>(prefix + "array.ways", 4);
-    string arrayType = config.get<const char*>(prefix + "array.type", "SetAssoc");
+    std::string arrayType = config.get<const char*>(prefix + "array.type", "SetAssoc");
     uint32_t candidates = (arrayType == "Z")? config.get<uint32_t>(prefix + "array.candidates", 16) : ways;
 
     //Need to know number of hash functions before instantiating array
@@ -122,7 +124,7 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
 
     //Hash function
     HashFamily* hf = nullptr;
-    string hashType = config.get<const char*>(prefix + "array.hash", (arrayType == "Z")? "H3" : "None"); //zcaches must be hashed by default
+    std::string hashType = config.get<const char*>(prefix + "array.hash", (arrayType == "Z")? "H3" : "None"); //zcaches must be hashed by default
     if (numHashes) {
         if (hashType == "None") {
             if (arrayType == "Z") panic("ZCaches must be hashed!"); //double check for stupid user
@@ -141,7 +143,7 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
     }
 
     //Replacement policy
-    string replType = config.get<const char*>(prefix + "repl.type", (arrayType == "IdealLRUPart")? "IdealLRUPart" : "LRU");
+    std::string replType = config.get<const char*>(prefix + "repl.type", (arrayType == "IdealLRUPart")? "IdealLRUPart" : "LRU");
     ReplPolicy* rp = nullptr;
 
     if (replType == "LRU" || replType == "LRUNoSh") {
@@ -168,7 +170,7 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
 
         //Partition mapper
         // TODO: One partition mapper per cache (not bank).
-        string partMapper = config.get<const char*>(prefix + "repl.partMapper", "Core");
+        std::string partMapper = config.get<const char*>(prefix + "repl.partMapper", "Core");
         PartMapper* pm = nullptr;
         if (partMapper == "Core") {
             pm = new CorePartMapper(zinfo->numCores); //NOTE: If the cache is not fully shared, trhis will be inefficient...
@@ -183,15 +185,15 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
         } else if (partMapper == "ProcessGroup") {
             pm = new ProcessGroupPartMapper();
         } else if (partMapper == "DDIO") {
-            unordered_map<int, vector<string>> partMap;
+            std::unordered_map<int, std::vector<std::string>> partMap;
             uint32_t num_partitions = config.get<uint32_t>(prefix + "repl.num_partitions", 0);
             for (int i=0; i<zinfo->numProcs; i++) {
-                string ways = config.get<const char*>(prefix + "repl.mapping.process" + to_string(i), "");
+                std::string ways = config.get<const char*>(prefix + "repl.mapping.process" + std::to_string(i), "");
                 if(ways == "") {
                     partMap[i] = {"all"};
                 }
                 else {
-                    partMap[i] = ParseList<string>(ways,",");
+                    partMap[i] = ParseList<std::string>(ways,",");
                 }
             }
             pm = new DDIOPartMapper(zinfo->numProcs,num_partitions,partMap);
@@ -321,7 +323,9 @@ BaseCache* BuildCacheBank(Config& config, const string& prefix, g_string& name, 
 }
 
 // NOTE: frequency is SYSTEM frequency; mem freq specified in tech
-DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency, uint32_t domain, g_string name, const string& prefix, CXLInterface* interface) {
+DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency,
+                          uint32_t domain, g_string name, const std::string& prefix,
+                          CXLInterface* interface) {
     uint32_t ranksPerChannel = config.get<uint32_t>(prefix + "ranksPerChannel", 4);
     uint32_t banksPerRank = config.get<uint32_t>(prefix + "banksPerRank", 8);  // DDR3 std is 8
     uint32_t pageSize = config.get<uint32_t>(prefix + "pageSize", 8*1024);  // 1Kb cols, x4 devices
@@ -350,7 +354,7 @@ DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency,
 
 MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t frequency, uint32_t domain, g_string& name, CXLInterface* interface) {
     //Type
-    string type = config.get<const char*>("sys.mem.type", "Simple");
+    std::string type = config.get<const char*>("sys.mem.type", "Simple");
 
     //Latency
     uint32_t latency = (type == "DDR")? -1 : config.get<uint32_t>("sys.mem.latency", 100);
@@ -379,10 +383,10 @@ MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t fre
     } else if (type == "DRAMSim") {
         uint64_t cpuFreqHz = 1000000 * frequency;
         uint32_t capacity = config.get<uint32_t>("sys.mem.capacityMB", 16384);
-        string dramTechIni = config.get<const char*>("sys.mem.techIni");
-        string dramSystemIni = config.get<const char*>("sys.mem.systemIni");
-        string outputDir = config.get<const char*>("sys.mem.outputDir");
-        string traceName = config.get<const char*>("sys.mem.traceName");
+        std::string dramTechIni = config.get<const char*>("sys.mem.techIni");
+        std::string dramSystemIni = config.get<const char*>("sys.mem.systemIni");
+        std::string outputDir = config.get<const char*>("sys.mem.outputDir");
+        std::string traceName = config.get<const char*>("sys.mem.traceName");
         mem = new DRAMSimMemory(dramTechIni, dramSystemIni, outputDir, traceName, capacity, cpuFreqHz, latency, domain, name);
     } else if (type == "Detailed") {
         // FIXME(dsm): Don't use a separate config file... see DDRMemory
@@ -394,21 +398,21 @@ MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t fre
     return mem;
 }
 
-typedef vector<vector<BaseCache*>> CacheGroup;
+typedef std::vector<std::vector<BaseCache*>> CacheGroup;
 
-CacheGroup* BuildCacheGroup(Config& config, const string& name, bool isTerminal, int level) {
+CacheGroup* BuildCacheGroup(Config& config, const std::string& name, bool isTerminal, int level) {
     CacheGroup* cgp = new CacheGroup;
     CacheGroup& cg = *cgp;
 
-    string prefix = "sys.caches." + name + ".";
+    std::string prefix = "sys.caches." + name + ".";
 
     bool isPrefetcher = config.get<bool>(prefix + "isPrefetcher", false);
     if (isPrefetcher) { //build a prefetcher group
         uint32_t prefetchers = config.get<uint32_t>(prefix + "prefetchers", 1);
         cg.resize(prefetchers);
-        for (vector<BaseCache*>& bg : cg) bg.resize(1);
+        for (std::vector<BaseCache*>& bg : cg) bg.resize(1);
         for (uint32_t i = 0; i < prefetchers; i++) {
-            stringstream ss;
+            std::stringstream ss;
             ss << name << "-" << i;
             g_string pfName(ss.str().c_str());
             cg[i][0] = new StreamPrefetcher(pfName);
@@ -426,11 +430,11 @@ CacheGroup* BuildCacheGroup(Config& config, const string& name, bool isTerminal,
     }
 
     cg.resize(caches);
-    for (vector<BaseCache*>& bg : cg) bg.resize(banks);
+    for (std::vector<BaseCache*>& bg : cg) bg.resize(banks);
 
     for (uint32_t i = 0; i < caches; i++) {
         for (uint32_t j = 0; j < banks; j++) {
-            stringstream ss;
+            std::stringstream ss;
             ss << name << "-" << i;
             if (banks > 1) {
                 ss << "b" << j;
@@ -445,34 +449,34 @@ CacheGroup* BuildCacheGroup(Config& config, const string& name, bool isTerminal,
 }
 
 static void InitSystem(Config& config, CXLInterface *interface) {
-    unordered_map<string, string> parentMap; //child -> parent
-    unordered_map<string, vector<vector<string>>> childMap; //parent -> children (a parent may have multiple children)
+    std::unordered_map<std::string, std::string> parentMap; //child -> parent
+    std::unordered_map<std::string, std::vector<std::vector<std::string>>> childMap; //parent -> children (a parent may have multiple children)
 
-    auto parseChildren = [](string children) {
+    auto parseChildren = [](std::string children) {
         // 1st dim: concatenated caches; 2nd dim: interleaved caches
         // Example: "l2-beefy l1i-wimpy|l1d-wimpy" produces [["l2-beefy"], ["l1i-wimpy", "l1d-wimpy"]]
         // If there are 2 of each cache, the final vector will be l2-beefy-0 l2-beefy-1 l1i-wimpy-0 l1d-wimpy-0 l1i-wimpy-1 l1d-wimpy-1
-        vector<string> concatGroups = ParseList<string>(children);
-        vector<vector<string>> cVec;
-        for (string cg : concatGroups) cVec.push_back(ParseList<string>(cg, "|"));
+        std::vector<std::string> concatGroups = ParseList<std::string>(children);
+        std::vector<std::vector<std::string>> cVec;
+        for (std::string cg : concatGroups) cVec.push_back(ParseList<std::string>(cg, "|"));
         return cVec;
     };
 
     // If a network file is specified, build a Network
-    string networkFile = config.get<const char*>("sys.networkFile", "");
+    std::string networkFile = config.get<const char*>("sys.networkFile", "");
     Network* network = (networkFile != "")? new Network(networkFile.c_str()) : nullptr;
 
     // Build the caches
-    vector<const char*> cacheGroupNames;
+    std::vector<const char*> cacheGroupNames;
     config.subgroups("sys.caches", cacheGroupNames);
-    string prefix = "sys.caches.";
+    std::string prefix = "sys.caches.";
 
     for (const char* grp : cacheGroupNames) {
-        string group(grp);
+        std::string group(grp);
         if (group == "mem") panic("'mem' is an invalid cache group name");
         if (childMap.count(group)) panic("Duplicate cache group %s", (prefix + group).c_str());
 
-        string children = config.get<const char*>(prefix + group + ".children", "");
+        std::string children = config.get<const char*>(prefix + group + ".children", "");
         childMap[group] = parseChildren(children);
         for (auto v : childMap[group]) for (auto child : v) {
             if (parentMap.count(child)) {
@@ -490,20 +494,20 @@ static void InitSystem(Config& config, CXLInterface *interface) {
     }
 
     // Get the (single) LLC
-    vector<string> parentlessCacheGroups;
+    std::vector<std::string> parentlessCacheGroups;
     for (auto& it : childMap) if (!parentMap.count(it.first)) parentlessCacheGroups.push_back(it.first);
     if (parentlessCacheGroups.size() != 1) panic("Only one last-level cache allowed, found: %s", Str(parentlessCacheGroups).c_str());
-    string llc = parentlessCacheGroups[0];
+    std::string llc = parentlessCacheGroups[0];
 
-    auto isTerminal = [&](string group) -> bool {
+    auto isTerminal = [&](std::string group) -> bool {
         return childMap[group].size() == 0;
     };
 
     // Build each of the groups, starting with the LLC
-    unordered_map<string, CacheGroup*> cMap;
-    list<string> fringe;  // FIFO
+    std::unordered_map<std::string, CacheGroup*> cMap;
+    std::list<std::string> fringe;  // FIFO
     fringe.push_back(llc);
-    list<int> lvls;
+    std::list<int> lvls;
     lvls.push_back(1);
     int level;
 
@@ -516,7 +520,7 @@ static void InitSystem(Config& config, CXLInterface *interface) {
     }
     */
     while (!fringe.empty()) {
-        string group = fringe.front();
+        std::string group = fringe.front();
         fringe.pop_front();
         level = lvls.front();
         lvls.pop_front();
@@ -550,7 +554,7 @@ static void InitSystem(Config& config, CXLInterface *interface) {
     zinfo->nic_stat_len = 0;
 
     for (uint32_t i = 0; i < memControllers; i++) {
-        stringstream ss;
+        std::stringstream ss;
         ss << "mem-" << i;
         g_string name(ss.str().c_str());
         //uint32_t domain = nextDomain(); //i*zinfo->numDomains/memControllers;
@@ -608,7 +612,7 @@ static void InitSystem(Config& config, CXLInterface *interface) {
         for (auto childVec : childMap[grp]) {
             if (!childVec.size()) continue;
             size_t vecSize = cMap[childVec[0]]->size();
-            for (string child : childVec) {
+            for (std::string child : childVec) {
                 if (cMap[child]->size() != vecSize) {
                     panic("In interleaved group %s, %s has a different number of caches", Str(childVec).c_str(), child.c_str());
                 }
@@ -647,11 +651,11 @@ static void InitSystem(Config& config, CXLInterface *interface) {
             }
 
             if (printHierarchy) {
-                vector<string> cacheNames;
+                std::vector<std::string> cacheNames;
                 std::transform(childrenVec.begin(), childrenVec.end(), std::back_inserter(cacheNames),
-                        [](BaseCache* c) -> string { string s = c->getName(); return s; });
+                        [](BaseCache* c) -> std::string { std::string s = c->getName(); return s; });
 
-                string parentName = parentCaches[p][0]->getName();
+                std::string parentName = parentCaches[p][0]->getName();
                 if (parentCaches[p].size() > 1) {
                     parentName += "..";
                     parentName += parentCaches[p][parentCaches[p].size()-1]->getName();
@@ -674,26 +678,26 @@ static void InitSystem(Config& config, CXLInterface *interface) {
     }
 
     //Tracks how many terminal caches have been allocated to cores
-    unordered_map<string, uint32_t> assignedCaches;
+    std::unordered_map<std::string, uint32_t> assignedCaches;
     for (const char* grp : cacheGroupNames) if (isTerminal(grp)) assignedCaches[grp] = 0;
 
     int app_cores;
 
     if (!zinfo->traceDriven) {
         //Instantiate the cores
-        vector<const char*> coreGroupNames;
-        unordered_map <string, vector<Core*>> coreMap;
+        std::vector<const char*> coreGroupNames;
+        std::unordered_map <std::string, std::vector<Core*>> coreMap;
         config.subgroups("sys.cores", coreGroupNames);
 
         uint32_t coreIdx = 0;
         for (const char* group : coreGroupNames) {
             if (parentMap.count(group)) panic("Core group name %s is invalid, a cache group already has that name", group);
 
-            coreMap[group] = vector<Core*>();
+            coreMap[group] = std::vector<Core*>();
 
-            string prefix = string("sys.cores.") + group + ".";
+            std::string prefix = std::string("sys.cores.") + group + ".";
             uint32_t cores = config.get<uint32_t>(prefix + "cores", 1);
-            string type = config.get<const char*>(prefix + "type", "Simple");
+            std::string type = config.get<const char*>(prefix + "type", "Simple");
 
             //Build the core group
             union {
@@ -716,14 +720,14 @@ static void InitSystem(Config& config, CXLInterface *interface) {
             }
 
             if (type != "Null") {
-                string icache = config.get<const char*>(prefix + "icache");
-                string dcache = config.get<const char*>(prefix + "dcache");
+                std::string icache = config.get<const char*>(prefix + "icache");
+                std::string dcache = config.get<const char*>(prefix + "dcache");
 
                 if (!assignedCaches.count(icache)) panic("%s: Invalid icache parameter %s", group, icache.c_str());
                 if (!assignedCaches.count(dcache)) panic("%s: Invalid dcache parameter %s", group, dcache.c_str());
 
                 for (uint32_t j = 0; j < cores; j++) {
-                    stringstream ss;
+                    std::stringstream ss;
                     ss << group << "-" << j;
                     g_string name(ss.str().c_str());
                     Core* core;
@@ -765,7 +769,7 @@ static void InitSystem(Config& config, CXLInterface *interface) {
                     } else {
                         assert(type == "OOO");
                         uint32_t domain = j * zinfo->numDomains / cores;
-                        string ingr,egr;
+                        std::string ingr,egr;
                         ingr = config.get<const char*>(prefix + "ingress", "mem");        // choices are: l1, l2, llc, mem, ideal
                         egr = config.get<const char*>(prefix + "egress", "mem");        // choices are: llc, mem, ideal
                         OOOCore* ocore = new (&oooCores[j]) OOOCore(ic, dc, domain, name, coreIdx, ingr, egr);
@@ -779,7 +783,7 @@ static void InitSystem(Config& config, CXLInterface *interface) {
             } else {
                 assert(type == "Null");
                 for (uint32_t j = 0; j < cores; j++) {
-                    stringstream ss;
+                    std::stringstream ss;
                     ss << group << "-" << j;
                     g_string name(ss.str().c_str());
                     Core* core = new (&nullCores[j]) NullCore(name);
@@ -800,7 +804,13 @@ static void InitSystem(Config& config, CXLInterface *interface) {
         assert(zinfo->numCores == coreIdx);
         zinfo->cores = gm_memalign<Core*>(CACHE_LINE_BYTES, zinfo->numCores);
         coreIdx = 0;
-        for (const char* group : coreGroupNames) for (Core* core : coreMap[group]) zinfo->cores[coreIdx++] = core;
+        for (const char* group : coreGroupNames) {
+            for (Core* core : coreMap[group]) {
+                zinfo->cores[coreIdx++] = core;
+                info("CoreGroup: %s  CoreIndex: %d",group,coreIdx-1);
+            }
+        }
+
 
         //Init stats: cores
         for (const char* group : coreGroupNames) {
@@ -810,10 +820,10 @@ static void InitSystem(Config& config, CXLInterface *interface) {
             zinfo->rootStat->append(groupStat);
         }
     } else {  // trace-driven: create trace driver and proxy caches
-        vector<TraceDriverProxyCache*> proxies;
+        std::vector<TraceDriverProxyCache*> proxies;
         for (const char* grp : cacheGroupNames) {
             if (isTerminal(grp)) {
-                for (vector<BaseCache*> cv : *cMap[grp]) {
+                for (std::vector<BaseCache*> cv : *cMap[grp]) {
                     assert(cv.size() == 1);
                     TraceDriverProxyCache* proxy = dynamic_cast<TraceDriverProxyCache*>(cv[0]);
                     assert(proxy);
@@ -823,8 +833,8 @@ static void InitSystem(Config& config, CXLInterface *interface) {
         }
 
         //FIXME: For now, we assume we are driving a single-bank LLC
-        string traceFile = config.get<const char*>("sim.traceFile");
-        string retraceFile = config.get<const char*>("sim.retraceFile", ""); //leave empty to not retrace
+        std::string traceFile = config.get<const char*>("sim.traceFile");
+        std::string retraceFile = config.get<const char*>("sim.retraceFile", ""); //leave empty to not retrace
         zinfo->traceDriver = new TraceDriver(traceFile, retraceFile, proxies,
                 config.get<bool>("sim.useSkews", true), // incorporate skews in to playback and simulator results, not only the output trace
                 config.get<bool>("sim.playPuts", true),
@@ -836,7 +846,7 @@ static void InitSystem(Config& config, CXLInterface *interface) {
     for (const char* group : cacheGroupNames) {
         AggregateStat* groupStat = new AggregateStat(true);
         groupStat->init(gm_strdup(group), "Cache stats");
-        for (vector<BaseCache*>& banks : *cMap[group]) for (BaseCache* bank : banks) bank->initStats(groupStat);
+        for (std::vector<BaseCache*>& banks : *cMap[group]) for (BaseCache* bank : banks) bank->initStats(groupStat);
         zinfo->rootStat->append(groupStat);
     }
 
@@ -858,10 +868,10 @@ static void InitSystem(Config& config, CXLInterface *interface) {
 
 
     //Odds and ends: BuildCacheGroup new'd the cache groups, we need to delete them
-    for (pair<string, CacheGroup*> kv : cMap) delete kv.second;
+    for (std::pair<std::string, CacheGroup*> kv : cMap) delete kv.second;
     cMap.clear();
 
-	string mem_type = config.get<const char*>("sys.mem.type", "Simple");
+	std::string mem_type = config.get<const char*>("sys.mem.type", "Simple");
 	if(mem_type=="Simple"){
 		nicInfo->memtype=0;
 	}
@@ -960,7 +970,7 @@ static void PostInitStats(bool perProcessDir, Config& config) {
     zinfo->rootStat->makeImmutable();
     zinfo->trigger = 15000;
 
-    string pathStr = zinfo->outputDir;
+    std::string pathStr = zinfo->outputDir;
     pathStr += "/";
 
     // Absolute paths for stats files. Note these must be in the global heap.
@@ -1066,10 +1076,10 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         // Get the number of cores
         // TODO: There is some duplication with the core creation code. This should be fixed eventually.
         uint32_t numCores = 0;
-        vector<const char*> groups;
+        std::vector<const char*> groups;
         config.subgroups("sys.cores", groups);
         for (const char* group : groups) {
-            uint32_t cores = config.get<uint32_t>(string("sys.cores.") + group + ".cores", 1);
+            uint32_t cores = config.get<uint32_t>(std::string("sys.cores.") + group + ".cores", 1);
             numCores += cores;
         }
 
@@ -1178,13 +1188,13 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         warn("sim.blockingSyscalls = True, will likely deadlock with multi-threaded apps!");
     }
 
-    stringstream ss;
+    std::stringstream ss;
     ss << "CXL";
     g_string name(ss.str().c_str());
     uint32_t iface_bw = config.get<uint32_t>("sim.cxl_bw", 128); //GB/s
     uint32_t iface_lat = config.get<uint32_t>("sim.cxl_lat", 50); //ns
     bool use_cxl = config.get<bool>("sim.use_cxl", false);
-    string linkedCtrls = config.get<const char*>("sim.controllers_to_cxl", "");
+    std::string linkedCtrls = config.get<const char*>("sim.controllers_to_cxl", "");
 
     if (use_cxl) {
       info("\nInstantiating a CXL interface with %d GB/s bandwidth and %d ns unloaded latency PER DIRECTION.\n", iface_bw, iface_lat);
@@ -1263,9 +1273,9 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     info("Instantiating NIC with bandwidth %d Gbps (%f Bytes per cycle)", zinfo->nic_bw_gbps, zinfo->nic_bw_BpC);
 
     // Build the load generators
-    vector<const char*> loadGenNames;
+    std::vector<const char*> loadGenNames;
     config.subgroups("sim.load_gen", loadGenNames);
-    string lg_prefix = "sim.load_gen.";
+    std::string lg_prefix = "sim.load_gen.";
     uint32_t num_loadgen = loadGenNames.size();
     lgp->num_loadgen = num_loadgen;
     lgp->lgs = (load_gen_mod*)(gm_memalign<load_gen_mod>(CACHE_LINE_BYTES,num_loadgen)); //(gm_calloc<load_gen_mod>(num_loadgen));//
@@ -1348,18 +1358,12 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
     //Write config out
     bool strictConfig = config.get<bool>("sim.strictConfig", true); //if true, panic on unused variables
-    config.writeAndClose((string(zinfo->outputDir) + "/out.cfg").c_str(), strictConfig);
+    config.writeAndClose((std::string(zinfo->outputDir) + "/out.cfg").c_str(), strictConfig);
 
     zinfo->contentionSim->postInit();
-
-
-
     gm_set_nic_ptr(nicInfo);
-
-
-
-
 	info("Initialization complete");
+
 
 	//Causes every other process to wake up
     gm_set_glob_ptr(zinfo);
