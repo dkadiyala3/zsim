@@ -58,6 +58,7 @@ uint64_t SimpleMemory::access(MemReq& req) {
 }
 
 
+// ------ CXL interface implemented as simple MD1 Queue using MD1memory format
 /*
     Flit formatting in CXL-3.0 LO mode: 256B flit, split into two sub-flits of 128B
     236B + 20B of overhead
@@ -69,11 +70,14 @@ uint64_t SimpleMemory::access(MemReq& req) {
     For simplicity, assume that packing of 2 headers per slot is achieved. Emulate this by incurring 8B of data transfer per header
     Currently this is done by having the caller of accessTX(), accessRX() include these additional bytes
 */
-CXLInterface::CXLInterface(uint32_t bandwidth, uint32_t latency, g_string& _name): name(_name){
+CXLInterface::CXLInterface(uint32_t _bandwidth, uint32_t _latency,
+                           g_string& _name
+                           ):
+                           bandwidth(_bandwidth), latency(_latency), name(_name){
   lastTXPhase = 0;
   lastRXPhase = 0;
 
-  double effectiveBandwidth = bandwidth * 15.0 / 16.0; //read above why
+  effectiveBandwidth = bandwidth * 15.0 / 16.0; //read above why
   double bytesPerCycle = ((double)effectiveBandwidth * (1ull << 30)) / ((double)zinfo->freqMHz * 1000000);
   assert(bytesPerCycle > 0.0);
 
@@ -97,7 +101,6 @@ CXLInterface::CXLInterface(uint32_t bandwidth, uint32_t latency, g_string& _name
   futex_init(&updateRXLock);
   futex_init(&printLock);
 }
-
 void CXLInterface::printBandwidth() {
 
   futex_lock(&printLock);
@@ -111,16 +114,21 @@ void CXLInterface::printBandwidth() {
   if (!print) return;
 
   float conversion = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) / cycles;
+  info("Effective CXL Bandwidth in use: %f",this->effectiveBandwidth);
   info("Cycles passed: %d, TX bytes IO: %d, RX bytes IO: %d", cycles, curPhaseTXBytesIO.get(), curPhaseRXBytesIO.get());
   //info("Phase %d CXL interface (BYTES PER KILO-CYCLE) -\n TX usage: %f GB/s mem, %f GB/s IO\n RX usage: %f GB/s mem, %f GB/s IO", zinfo->numPhases, curPhaseTXBytesMem.get() * 1000.0 / cycles, curPhaseTXBytesIO.get() * 1000.0 / cycles, curPhaseRXBytesMem.get() * 1000.0 / cycles, curPhaseRXBytesIO.get() * 1000.0 / cycles);
-  info("Phase %d CXL interface -\n TX usage: %f GB/s mem, %f GB/s IO\n RX usage: %f GB/s mem, %f GB/s IO", zinfo->numPhases, curPhaseTXBytesMem.get() * conversion, curPhaseTXBytesIO.get() * conversion, curPhaseRXBytesMem.get() * conversion, curPhaseRXBytesIO.get() * conversion);
+  //info("Phase %d CXL interface -\n TX usage: %f GB/s mem, %f GB/s IO\n RX usage: %f GB/s mem, %f GB/s IO", zinfo->numPhases, curPhaseTXBytesMem.get() * conversion, curPhaseTXBytesIO.get() * conversion, curPhaseRXBytesMem.get() * conversion, curPhaseRXBytesIO.get() * conversion);
+  info("Phase %d CXL interface -\n TX usage: %f GB/s mem, %f GB/s IO\n RX usage: %f GB/s mem, %f GB/s IO",
+         zinfo->numPhases,
+         curPhaseTXBytesMem.get() * conversion, curPhaseTXBytesIO.get() * conversion,
+         curPhaseRXBytesMem.get() * conversion, curPhaseRXBytesIO.get() * conversion);
+
 
   curPhaseTXBytesMem.set(0);
   curPhaseTXBytesIO.set(0);
   curPhaseRXBytesMem.set(0);
   curPhaseRXBytesIO.set(0);
 }
-
 void CXLInterface::updateTXLatency() {
   uint32_t phaseCycles = (zinfo->numPhases - lastTXPhase)*(zinfo->phaseLength);
   if (phaseCycles < 1000) return; //Skip with short phases
@@ -132,6 +140,8 @@ void CXLInterface::updateTXLatency() {
   //Clamp load
   if (load > 0.95) {
       //warn("MC: Load exceeds limit, %f, clamping, curPhaseAccesses %d, smoothed %f, phase %ld", load, curPhaseAccesses, smoothedPhaseAccesses, zinfo->numPhases);
+      warn("MC: Load exceeds limit, %f, clamping, bandwidth %f, curPhaseAccesses %d, smoothed %f, phase %ld",
+           load, bandwidth, curPhaseTXBytes.get(), smoothedBytesTXed, zinfo->numPhases);
       load = 0.95;
       profClampedLoadsTX.inc();
   }
@@ -149,7 +159,6 @@ void CXLInterface::updateTXLatency() {
   __sync_synchronize();
   lastTXPhase = zinfo->numPhases;
 }
-
 void CXLInterface::updateRXLatency() {
   uint32_t phaseCycles = (zinfo->numPhases - lastRXPhase)*(zinfo->phaseLength);
   if (phaseCycles < 1000) return; //Skip with short phases
@@ -183,7 +192,7 @@ uint64_t CXLInterface::accessTX(uint32_t bytes, std::string source) {
   //printBandwidth();
   if (zinfo->numPhases > lastTXPhase) {
       futex_lock(&updateTXLock);
-      //Recheck, someone may have updated already
+      //Recheck, someone may have updated value of lastTXPhase already
       if (zinfo->numPhases > lastTXPhase) {
           updateTXLatency();
       }
@@ -208,7 +217,7 @@ uint64_t CXLInterface::accessRX(uint32_t bytes, std::string source) {
   printBandwidth();
   if (zinfo->numPhases > lastRXPhase) {
       futex_lock(&updateRXLock);
-      //Recheck, someone may have updated already
+      //Recheck, someone may have updated value of lastTXPhase already
       if (zinfo->numPhases > lastRXPhase) {
           updateRXLatency();
       }
@@ -229,8 +238,29 @@ uint64_t CXLInterface::accessRX(uint32_t bytes, std::string source) {
   //TODO - add statistics
   return curLatencyRX;
 }
+void CXLInterface::initStats(AggregateStat* parentStat) {
+    AggregateStat* interfaceStats = new AggregateStat();
+    interfaceStats->init(name.c_str(), "Interface stats");
+    profLoadTX.init("load", "Sum of TX load factors (0-100) per update"); interfaceStats->append(&profLoadTX);
+    profLoadRX.init("load", "Sum of RX load factors (0-100) per update"); interfaceStats->append(&profLoadRX);
+    profUpdatesTX.init("ups", "Number of TX latency updates"); interfaceStats->append(&profUpdatesTX);
+    profUpdatesRX.init("ups", "Number of RX latency updates"); interfaceStats->append(&profUpdatesRX);
+    profClampedLoadsRX.init("clampedLoadsRX", "Number of updates where the RX load was clamped to 95%"); interfaceStats->append(&profClampedLoadsRX);
+    profClampedLoadsTX.init("clampedLoadsTX", "Number of updates where the TX load was clamped to 95%"); interfaceStats->append(&profClampedLoadsTX);
+    curPhaseTXBytes.init("curPhaseTXBytes", "Bytes transmitted this phase"); interfaceStats->append(&curPhaseTXBytes);
+    curPhaseRXBytes.init("curPhaseRXBytes", "Bytes received this phase"); interfaceStats->append(&curPhaseRXBytes);
+    curPhaseTXBytesMem.init("curPhaseTXBytesMem", "Bytes transmitted due to memory traffic this phase"); interfaceStats->append(&curPhaseTXBytesMem);
+    curPhaseRXBytesMem.init("curPhaseRXBytesMem", "Bytes received due to memory traffic this phase"); interfaceStats->append(&curPhaseRXBytesMem);
+    curPhaseTXBytesIO.init("curPhaseTXBytesIO", "Bytes transmitted due to IO traffic this phase"); interfaceStats->append(&curPhaseTXBytesIO);
+    curPhaseRXBytesIO.init("curPhaseRXBytesIO", "Bytes received due to IO traffic this phase"); interfaceStats->append(&curPhaseRXBytesIO);
+
+    parentStat->append(interfaceStats);
+}
 
 
+
+
+// ---- Below is to deal with a simple MD1Memory
 MD1Memory::MD1Memory(uint32_t requestSize, uint32_t megacyclesPerSecond,
                      uint32_t megabytesPerSecond, uint32_t _zeroLoadLatency,
                      g_string& _name

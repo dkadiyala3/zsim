@@ -51,11 +51,13 @@ class CXLInterface  : public GlobAlloc {
     uint64_t lastRXPhase;
     uint64_t lastPrintPhase;
     double bandwidth;
+    double effectiveBandwidth;
     double smoothedBytesTXed;
     double smoothedBytesRXed;
     uint32_t zeroLoadLatency;
     uint32_t curLatencyTX;
     uint32_t curLatencyRX;
+    uint32_t latency;
 
     PAD();
 
@@ -81,7 +83,8 @@ class CXLInterface  : public GlobAlloc {
 
     CXLInterface(uint32_t bandwidth, uint32_t latency, g_string& _name);
 
-    void initStats(AggregateStat* parentStat) {
+    void initStats(AggregateStat* parentStat);
+    /*void initStats(AggregateStat* parentStat) {
         AggregateStat* interfaceStats = new AggregateStat();
         interfaceStats->init(name.c_str(), "Interface stats");
         profLoadTX.init("load", "Sum of TX load factors (0-100) per update"); interfaceStats->append(&profLoadTX);
@@ -98,7 +101,7 @@ class CXLInterface  : public GlobAlloc {
         curPhaseRXBytesIO.init("curPhaseRXBytesIO", "Bytes received due to IO traffic this phase"); interfaceStats->append(&curPhaseRXBytesIO);
 
         parentStat->append(interfaceStats);
-    }
+    }*/
 
     //uint32_t access(Address lineAddr, AccessType type, uint32_t childId, MESIState* state /*both input and output*/, MESIState initialState, lock_t* childLock);
     uint64_t accessTX(uint32_t bytes, std::string source);
