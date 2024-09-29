@@ -859,6 +859,7 @@ static void InitSystem(Config& config, CXLInterface *interface) {
     zinfo->rootStat->append(memStat);
 
     //alex - can't get this to work...
+    //divya - Got this to Work! Just use unique names for the counters used for CXLInterface stats in mem_cntrls.cpp!
     if (nicInfo->interface != nullptr) {
       AggregateStat* ifaceStat = new AggregateStat(true);
       ifaceStat->init("CXLinterface", "CXL interface stats");

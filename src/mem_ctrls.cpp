@@ -241,10 +241,10 @@ uint64_t CXLInterface::accessRX(uint32_t bytes, std::string source) {
 void CXLInterface::initStats(AggregateStat* parentStat) {
     AggregateStat* interfaceStats = new AggregateStat();
     interfaceStats->init(name.c_str(), "Interface stats");
-    profLoadTX.init("load", "Sum of TX load factors (0-100) per update"); interfaceStats->append(&profLoadTX);
-    profLoadRX.init("load", "Sum of RX load factors (0-100) per update"); interfaceStats->append(&profLoadRX);
-    profUpdatesTX.init("ups", "Number of TX latency updates"); interfaceStats->append(&profUpdatesTX);
-    profUpdatesRX.init("ups", "Number of RX latency updates"); interfaceStats->append(&profUpdatesRX);
+    profLoadTX.init("TXload", "Sum of TX load factors (0-100) per update"); interfaceStats->append(&profLoadTX);
+    profLoadRX.init("RXload", "Sum of RX load factors (0-100) per update"); interfaceStats->append(&profLoadRX);
+    profUpdatesTX.init("TXupdates", "Number of TX latency updates"); interfaceStats->append(&profUpdatesTX);
+    profUpdatesRX.init("RXupdates", "Number of RX latency updates"); interfaceStats->append(&profUpdatesRX);
     profClampedLoadsRX.init("clampedLoadsRX", "Number of updates where the RX load was clamped to 95%"); interfaceStats->append(&profClampedLoadsRX);
     profClampedLoadsTX.init("clampedLoadsTX", "Number of updates where the TX load was clamped to 95%"); interfaceStats->append(&profClampedLoadsTX);
     curPhaseTXBytes.init("curPhaseTXBytes", "Bytes transmitted this phase"); interfaceStats->append(&curPhaseTXBytes);
