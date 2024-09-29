@@ -103,7 +103,6 @@ class SchedEvent : public TimingEvent, public GlobAlloc {
 
     public:
         SchedEvent* next;  // for event freelist
-
         SchedEvent(DDRMemory* _mem, int32_t domain) : TimingEvent(0, 0, domain), mem(_mem) {
             setMinStartCycle(0);
             setRunning();
@@ -111,11 +110,9 @@ class SchedEvent : public TimingEvent, public GlobAlloc {
             state = IDLE;
             next = nullptr;
         }
-
         void parentDone(uint64_t startCycle) {
             panic("This is queued directly");
         }
-
         void simulate(uint64_t startCycle) {
             if (state == QUEUED) {
                 state = RUNNING;
@@ -135,13 +132,11 @@ class SchedEvent : public TimingEvent, public GlobAlloc {
                 mem->recycleEvent(this);
             }
         }
-
         void enqueue(uint64_t cycle) {
             assert(state == IDLE);
             state = QUEUED;
             requeue(cycle);
         }
-
         void annul() {
             assert_msg(state == QUEUED, "sched state %d", state);
             state = ANNULLED;
@@ -163,24 +158,46 @@ DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerCh
                      lineSize(_lineSize), ranksPerChannel(_ranksPerChannel), banksPerRank(_banksPerRank),
                      controllerSysLatency(_controllerSysLatency), queueDepth(_queueDepth), rowHitLimit(_rowHitLimit),
                      deferredWrites(_deferredWrites), closedPage(_closedPage), no_latency(_no_latency),
-                     no_bw(_no_bw), domain(_domain), name(_name), interface(_interface)
-{
+                     no_bw(_no_bw), domain(_domain), name(_name), interface(_interface) {
+
     sysFreqKHz = 1000 * _sysFreqMHz;
     initTech(tech);  // sets all tXX and memFreqKHz
     if (memFreqKHz >= sysFreqKHz/2) {
         panic("You may need to tweak the scheduling code, which works with system cycles." \
             "With these frequencies, events (which run on system cycles) can't hit us every memory cycle.");
     }
+    /*  // In the original vanilla code
+    *     minRdLatency = controllerSysLatency + memToSysCycle(tCL+tBL-1);
+    *     minWrLatency = controllerSysLatency;
+    *     preDelay = controllerSysLatency;
+    *     postDelayRd = minRdLatency - preDelay;
+    *     postDelayWr = 0;
+    */
+
+    /*
+    * We adapt the vanilla code to work with a CXL Interface implementation.
+    */
+
+    // Minimum latency to cross the CXL interface
 
     minInterfaceLat = 0;
     if (interface != nullptr) {
         minInterfaceLat = interface->getUnloadedLat();
     }
 
+    // For read request, add a round-trip minimum interface latency.
     minRdLatency = no_latency? 0 : controllerSysLatency + memToSysCycle(tCL+tBL-1) + 2*minInterfaceLat;
+
+    // For write request, estimate minimum write latency. Add a single minimum interface latency.
     minWrLatency = no_latency? 0 : controllerSysLatency + minInterfaceLat;
+
+    // preDelay is the estimated time to reach upto the memory device (DRAM Media
     preDelay = no_latency? 0 : controllerSysLatency + minInterfaceLat;
+
+    // postDelay is estimated time taken to open a row and read from memory.
     postDelayRd = no_latency? 0 : minRdLatency - preDelay;
+
+    // No Delay to send response for write.
     postDelayWr = 0;
 
     rdQueue.init(queueDepth);
@@ -315,8 +332,6 @@ void DDRMemory::EstimateBandwidth() {
     lastPhase = zinfo->numPhases;
 
 }
-
-
 bool is_rb_addr(Address lineaddr){
     uint64_t num_cores = zinfo->numCores;
     for(int i=0; i<num_cores;i++){
@@ -333,7 +348,6 @@ bool is_rb_addr(Address lineaddr){
     }
     return false;
 }
-
 uint64_t DDRMemory::access(MemReq& req) {
 
     if(req.type == CLEAN) {
@@ -470,7 +484,6 @@ DDRMemory::AddrLoc DDRMemory::mapLineAddr(Address lineAddr) {
 
     return l;
 }
-
 void DDRMemory::enqueue(DDRMemoryAccEvent* ev, uint64_t sysCycle) {
     uint64_t memCycle = sysToMemCycle(sysCycle);
     DEBUG("%ld: enqueue() addr 0x%lx wr %d", memCycle, ev->getAddr(), ev->isWrite());
@@ -487,10 +500,14 @@ void DDRMemory::enqueue(DDRMemoryAccEvent* ev, uint64_t sysCycle) {
 
     req->arrivalCycle = memCycle;
     req->startSysCycle = sysCycle;
+
     if (interface != nullptr) {
-      req->arrivalCycle += sysToMemCycle(interface->currentExtraLatencyTX());
-      req->startSysCycle += interface->currentExtraLatencyTX();
+        memCycle += sysToMemCycle(interface->currentExtraLatencyTX());
+        sysCycle += interface->currentExtraLatencyTX();
     }
+
+    req->arrivalCycle = memCycle;
+    req->startSysCycle = sysCycle;
 
     req->ev = ev;
     ev->hold();
@@ -523,7 +540,6 @@ void DDRMemory::enqueue(DDRMemoryAccEvent* ev, uint64_t sysCycle) {
         }
     }
 }
-
 void DDRMemory::queue(Request* req, uint64_t memCycle) {
     // If it's a write, respond to it immediately
     if (req->write) {
@@ -641,14 +657,12 @@ uint64_t DDRMemory::tick(uint64_t sysCycle) {
         return enqSysCycle;
     }
 }
-
 void DDRMemory::recycleEvent(SchedEvent* ev) {
     assert(ev != nextSchedEvent);
     assert(ev->next == nullptr);
     ev->next = eventFreelist;
     eventFreelist = ev;
 }
-
 uint64_t DDRMemory::findMinCmdCycle(const Request& r) const {
     const Bank& bank = banks[r.loc.rank][r.loc.bank];
     uint64_t minCmdCycle = std::max(r.arrivalCycle, bank.lastCmdCycle + 1);
@@ -669,7 +683,6 @@ uint64_t DDRMemory::findMinCmdCycle(const Request& r) const {
     }
     return minCmdCycle;
 }
-
 uint64_t DDRMemory::trySchedule(uint64_t curCycle, uint64_t sysCycle) {
     /* Implement FR-FCFS scheduling to maximize bus utilization
      *
@@ -787,12 +800,24 @@ uint64_t DDRMemory::trySchedule(uint64_t curCycle, uint64_t sysCycle) {
 
         //uint64_t doneSysCycle = memToSysCycle(minRespCycle) + controllerSysLatency;
         uint64_t doneSysCycle = memToSysCycle(minRespCycle) + controllerSysLatency;
-        if (interface != nullptr) doneSysCycle += interface->currentExtraLatencyRX();
+        if (interface != nullptr) {
+            // For CXL interface, consider the round-trip time to cross the interface in read requests.
+            // currentExtraLatencyRX() is the latency in ingress direction (Mem to Processor).
+            doneSysCycle += 2*minInterfaceLat + interface->currentExtraLatencyRX();
+            //doneSysCycle += interface->currentExtraLatencyRX();
+        }
         assert(doneSysCycle >= sysCycle);
+
+        /*
+         * Note: We subtract the preDelay and postDelayRd to account for timing correctness.
+         * Please check TimingEvent::done(doneCycle) and TimingEvent::parentDone(startCycle), where
+         * we add the preDelay and postDelay to the parent event of this memory event.
+        */
 
         ev->release();
         ev->done(doneSysCycle - preDelay - postDelayRd);
 
+        // stats accounting
         uint32_t scDelay = doneSysCycle - r->startSysCycle;
         profReads.inc();
         profTotalRdLat.inc(scDelay);
@@ -801,6 +826,9 @@ uint64_t DDRMemory::trySchedule(uint64_t curCycle, uint64_t sysCycle) {
         latencyHist.inc(bucket, 1);
     } else {
         uint32_t scDelay = memToSysCycle(minRespCycle) + controllerSysLatency - r->startSysCycle;
+        if (interface != nullptr) {
+            scDelay += minInterfaceLat + interface->currentExtraLatencyTX();
+        }
         profWrites.inc();
         profTotalWrLat.inc(scDelay);
         if (rowHit) profWriteHits.inc();
@@ -814,7 +842,6 @@ uint64_t DDRMemory::trySchedule(uint64_t curCycle, uint64_t sysCycle) {
 
     return (rdQueue.empty() && wrQueue.empty())? -1ul : minRespCycle - tCL;
 }
-
 void DDRMemory::refresh(uint64_t sysCycle) {
     uint64_t memCycle = sysToMemCycle(sysCycle);
     uint64_t minRefreshCycle = memCycle;
