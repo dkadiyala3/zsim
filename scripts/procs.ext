@@ -1,0 +1,288 @@
+
+// OOO-Core-0;
+process2 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "3";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-1;
+process3 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "4";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-2;
+process4 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "5";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-3;
+process5 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "6";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-4;
+process6 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "7";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-5;
+process7 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "8";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-6;
+process8 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "9";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-7;
+process9 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "10";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-8;
+process10 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "11";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-9;
+process11 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "12";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-10;
+process12 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "13";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-11;
+process13 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "14";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-12;
+process14 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "15";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-13;
+process15 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "16";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-14;
+process16 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "17";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-15;
+process17 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "18";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-16;
+process18 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "19";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-17;
+process19 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "20";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-18;
+process20 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "21";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-19;
+process21 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "22";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-20;
+process22 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "23";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-21;
+process23 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "24";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-22;
+process24 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "25";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-23;
+process25 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "26";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-24;
+process26 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "27";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-25;
+process27 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "28";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-26;
+process28 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "29";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-27;
+process29 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "30";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-28;
+process30 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "31";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-29;
+process31 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "32";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-30;
+process32 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "33";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
+
+// OOO-Core-31;
+process33 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "34";
+    ffiPoints = "713400000000 713500000000";
+    command = "./lbm_r_base.specrate_ref_with_bugs_fixed-m64 3000 reference.dat 0 0 100_100_130_ldc.of";
+};
