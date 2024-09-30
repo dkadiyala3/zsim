@@ -1215,8 +1215,12 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
          */
 
         /*
-         Don't use this condition. This puts the zsim execution in an infinite loop.
-         This happens if the network app completes its execution before the non-network apps finish execution.
+         Don't use this condition if you want to decouple the network app execution from the non-network app execution.
+         Enabling this could put the zsim execution in an infinite loop.
+         This happens if the network app completes its execution before the non-network apps finish execution and keeps
+         invoking the nic_proxy_apps in an infinite loop potentially getting into a live lock where the progress of
+         non-network apps is also halted and the non-network apps may never be able to de-register themselves with the nic.
+
          Remember, all this core registration business is only to make the nic work and execute nw apps smoothly.
          Therefore, as soon as the network app is done executing and de-registers its cores, then turn-off the
          nic_ingress and egress proxy processes to let the non-network apps to progress.

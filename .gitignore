@@ -30,6 +30,7 @@ tests/memhog_mt
 pointer_chaser
 run.log
 tests/debug_tests/network-app-testing/pointer_chaser
+tests/debug_tests/network-app-testing/run_success
 tests/debug_tests/network-app-testing/*_app
 tests/debug_tests/network-app-testing/run.log
 tests/debug_tests/network-app-testing/standalone.cfg
