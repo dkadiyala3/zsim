@@ -92,39 +92,30 @@ INT32 Usage() {
 }
 
 /* Global Variables */
-
 GlobSimInfo* zinfo;
-
 glob_nic_elements* nicInfo;
-
 FilterCache** l1d_caches;
 
 
 /* Per-process variables */
-
 uint32_t procIdx;
 uint32_t lineBits; //process-local for performance, but logically global
 Address procMask;
-
 static ProcessTreeNode* procTreeNode;
 
 //tid to cid translation
 #define INVALID_CID ((uint32_t)-1)
 #define UNINITIALIZED_CID ((uint32_t)-2) //Value set at initialization
-
 static uint32_t cids[MAX_THREADS];
 
 // Per TID core pointers (TODO: phase out cid/tid state --- this is enough)
 Core* cores[MAX_THREADS];
-
-
 static inline void clearCid(uint32_t tid) {
     assert(tid < MAX_THREADS);
     assert(cids[tid] != INVALID_CID);
     cids[tid] = INVALID_CID;
     cores[tid] = nullptr;
 }
-
 static inline void setCid(uint32_t tid, uint32_t cid) {
     assert(tid < MAX_THREADS);
     assert(cids[tid] == INVALID_CID);
@@ -132,7 +123,6 @@ static inline void setCid(uint32_t tid, uint32_t cid) {
     cids[tid] = cid;
     cores[tid] = zinfo->cores[cid];
 }
-
 uint32_t getCid(uint32_t tid) {
     //assert(tid < MAX_THREADS); //these assertions are fine, but getCid is called everywhere, so they are expensive!
     uint32_t cid = cids[tid];
@@ -149,16 +139,11 @@ VOID SimThreadFini(THREADID tid);
 VOID SimEnd();
 
 VOID HandleMagicOp(THREADID tid, ADDRINT op);
-
 VOID FakeCPUIDPre(THREADID tid, REG eax, REG ecx);
 VOID FakeCPUIDPost(THREADID tid, ADDRINT* eax, ADDRINT* ebx, ADDRINT* ecx, ADDRINT* edx); //REG* eax, REG* ebx, REG* ecx, REG* edx);
-
 VOID FakeRDTSCPost(THREADID tid, REG* eax, REG* edx);
 
-
 VOID SyscallEnterUnlocked(THREADID tid, CONTEXT *ctxt);
-
-
 VOID VdsoInstrument(INS ins);
 VOID FFThread(VOID* arg);
 
@@ -408,8 +393,6 @@ void EnterFastForward() {
     //NOTE: Does not work well with multiprocess runs
     zinfo->profSimTime->transition(PROF_FF);
 }
-
-
 void ExitFastForward() {
     assert(procTreeNode->isInFastForward());
 
@@ -430,7 +413,6 @@ void ExitFastForward() {
 volatile uint32_t perProcessEndFlag;
 
 VOID SimEnd();
-
 VOID CheckForTermination() {
     assert(zinfo->terminationConditionMet == false);
     if (zinfo->maxPhases && zinfo->numPhases >= zinfo->maxPhases) {
@@ -548,6 +530,21 @@ static void PrintIp(THREADID tid, ADDRINT ip) {
 }
 #endif
 
+VOID PrintRegisters(CONTEXT* ctxt) {
+   info("Register values: \tRAX: %d, RBX: %d, RCX: %d, RDX: %d",
+            PIN_GetContextReg(ctxt, REG_RAX),
+            PIN_GetContextReg(ctxt, REG_RBX),
+            PIN_GetContextReg(ctxt, REG_RCX),
+            PIN_GetContextReg(ctxt, REG_RDX));
+
+    //std::cout << "Register values:\n";
+    //std::cout << "RAX: " << PIN_GetContextReg(ctxt, REG_RAX) << std::endl;
+    //std::cout << "RBX: " << PIN_GetContextReg(ctxt, REG_RBX) << std::endl;
+    //std::cout << "RCX: " << PIN_GetContextReg(ctxt, REG_RCX) << std::endl;
+    //std::cout << "RDX: " << PIN_GetContextReg(ctxt, REG_RDX) << std::endl;
+    // ... repeat for other registers
+    // You can add more registers as needed
+}
 VOID Instruction(INS ins) {
     //Uncomment to print an instruction trace
     //INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR)PrintIp, IARG_THREAD_ID, IARG_REG_VALUE, REG_INST_PTR, IARG_END);
@@ -595,7 +592,9 @@ VOID Instruction(INS ins) {
     }
 
 	if (INS_IsXchg(ins) && INS_OperandReg(ins, 0) == REG_RBX && INS_OperandReg(ins, 1) == REG_RBX) {
-		std::cout<<"zsim p"<<procIdx<<": xchg rbx rbx caught!"<<std::endl;
+		//std::cout<<"zsim p"<<procIdx<<": xchg rbx rbx caught!"<<std::endl;
+        info("Instrumenting nicMagicOp! zsim p%d: xchg rbx, rbx caught!", procIdx);
+        //INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR)PrintRegisters, IARG_CONTEXT, IARG_END);
         INS_InsertCall(ins, IPOINT_BEFORE, NicMagicFuncPtr, IARG_THREAD_ID, IARG_REG_VALUE, REG_RBX, IARG_REG_VALUE, REG_RCX, IARG_END);
 	}
 
@@ -605,7 +604,8 @@ VOID Instruction(INS ins) {
      * instructions or sequences.
      */
     if (INS_IsXchg(ins) && INS_OperandReg(ins, 0) == REG_RCX && INS_OperandReg(ins, 1) == REG_RCX) {
-        //info("Instrumenting magic op");
+        info("Instrumenting zsimMagicOp! zsim p%d: xchg rcx, rcx caught!", procIdx);
+        INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR)PrintRegisters, IARG_CONTEXT, IARG_END);
         INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR) HandleMagicOp, IARG_THREAD_ID, IARG_REG_VALUE, REG_ECX, IARG_END);
     }
 
@@ -629,8 +629,6 @@ VOID Instruction(INS ins) {
     //Must run for every instruction
     VdsoInstrument(ins);
 }
-
-
 VOID Trace(TRACE trace, VOID *v) {
     if (!procTreeNode->isInFastForward() || !zinfo->ffReinstrument) {
         // Visit every basic block in the trace
@@ -1205,7 +1203,7 @@ VOID SimEnd() {
 
         info("Dumping termination stats");
         //zinfo->trigger = 20000;
-        zinfo->trigger = 20001;
+        zinfo->trigger = (20000+procIdx);
         for (StatsBackend* backend : *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
         for (AccessTraceWriter* t : *(zinfo->traceWriters)) t->dump(false);  // flushes trace writer
 
@@ -1227,7 +1225,8 @@ VOID SimEnd() {
 #define ZSIM_MAGIC_OP_ROI_END           (1026)
 #define ZSIM_MAGIC_OP_REGISTER_THREAD   (1027)
 #define ZSIM_MAGIC_OP_HEARTBEAT         (1028)
-
+#define ZSIM_MAGIC_OP_WORK_BEGIN        (1029) //ubik
+#define ZSIM_MAGIC_OP_WORK_END          (1030) //ubi
 
 
 VOID HandleMagicOp(THREADID tid, ADDRINT op) {
@@ -1290,11 +1289,12 @@ VOID HandleMagicOp(THREADID tid, ADDRINT op) {
         // HACK: Ubik magic ops
         case 1029:
         case 1030:
-        case 1031:
-			zinfo->trigger = 20000;
-			for (StatsBackend* backend : *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
-			for (AccessTraceWriter* t : *(zinfo->traceWriters)) t->dump(false); // flushes trace writer
-			return;
+        case 1031:{
+            zinfo->trigger = (70000+procIdx);
+            for ( StatsBackend *backend: *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
+            for (AccessTraceWriter *t: *(zinfo->traceWriters)) t->dump(false); // flushes trace writer
+            return;
+        }
         case 1032:
         case 1033:
             return;

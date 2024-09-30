@@ -48,7 +48,8 @@ static string DefaultMaskStr() {
 static void DumpEventualStats(uint32_t procIdx, const char* reason) {
     uint32_t p = zinfo->procArray[procIdx]->getGroupIdx();
     info("Dumping eventual stats for process GROUP %d (%s)", p, reason);
-    zinfo->trigger = p;
+    //zinfo->trigger = p;
+    zinfo->trigger = 30000 + procIdx;
     //zinfo->eventualStatsBackend->dump(true /*buffered*/);
 
 	for (StatsBackend* backend : *(zinfo->statsBackends)) backend->dump( false /*unbuffered, write out*/);
@@ -145,7 +146,8 @@ void ProcessTreeNode::heartbeat() {
     }
 }
 
-static void PopulateLevel(Config& config, const std::string& prefix, std::vector<ProcessTreeNode*>& globProcVector, ProcessTreeNode* parent, uint32_t& procIdx, uint32_t& groupIdx) {
+static void PopulateLevel(Config& config, const std::string& prefix, std::vector<ProcessTreeNode*>& globProcVector,
+                          ProcessTreeNode* parent, uint32_t& procIdx, uint32_t& groupIdx) {
     uint32_t idx = 0;
     std::vector<ProcessTreeNode*> children;
     while (true) {
