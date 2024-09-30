@@ -1005,10 +1005,10 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
         }
         case 0xdead: //invalidate entries after test app terminates
         {
-            dmsg("Before de-registration: nicInfo->registered_core_count: %d\n",nicInfo->registered_core_count)
+            dmsg("Before de-registration: nicInfo->registered_core_count: %d",nicInfo->registered_core_count)
             assert(nicInfo->registered_core_count > 0);
             nicInfo->registered_core_count = nicInfo->registered_core_count - 1;
-            dmsg("After de-registration: nicInfo->registered_core_count: %d\n",nicInfo->registered_core_count);
+            dmsg("After de-registration: nicInfo->registered_core_count: %d",nicInfo->registered_core_count);
             //nicInfo->nic_elem[core_id].cq_valid = false;
 
             //setting cq_valid = false causes occasional crashes

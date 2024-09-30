@@ -67,6 +67,7 @@ typedef enum {
 
 struct ProcInfo {
     int pid;
+    g_string name;
     volatile ProcStatus status;
 };
 
@@ -244,6 +245,7 @@ void LaunchProcess(uint32_t procIdx) {
         assert(cpid > 0);
         childInfo[procIdx].pid = cpid;
         childInfo[procIdx].status = PS_RUNNING;
+        childInfo[procIdx].name = pinCmd->getPinCmd(procIdx);
 
     } else { //child
         // Set the child's vars and get the command
@@ -269,7 +271,7 @@ void LaunchProcess(uint32_t procIdx) {
             dir_ss << "p" << procIdx << "/";
             int res = chdir(dir_ss.str().c_str());
             if (res == -1) {
-                perror("Coud not chdir");
+                perror("Could not chdir");
                 panic("chdir to %s failed", dir_ss.str().c_str());
             }
         }
@@ -744,7 +746,7 @@ int main(int argc, char *argv[]) {
         for (int i = 0; i < MAX_CHILDREN; i++) {
             if (childInfo[i].status == PS_RUNNING) {
                 //std::cout << i << " " << childInfo[i].pid << std::endl;
-                dmsg(" Proc: %d PID: %d", i, childInfo[i].pid);
+                dmsg(" Proc: %d PID: %d %s", i, childInfo[i].pid, childInfo[i].name.c_str());
             }
         }
         info("----------------------------------------------------------------------");

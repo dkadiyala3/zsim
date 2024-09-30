@@ -53,7 +53,9 @@ class PinCmd : public GlobAlloc {
         g_vector<g_string> getPinCmdArgs(uint32_t procIdx);
         g_vector<g_string> getFullCmdArgs(uint32_t procIdx, const char** inputFile);
         void setEnvVars(uint32_t procIdx);
-
+        g_string getPinCmd(uint32_t procIdx){
+            return (procInfo[procIdx].cmd+" "+procInfo[procIdx].input);
+        }
         uint32_t getNumCmdProcs() {return procInfo.size();}
 };
 
