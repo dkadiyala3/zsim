@@ -27,6 +27,8 @@ tests/nic_proxy_app
 tests/nic_egress_proxy_app
 tests/memhog
 tests/memhog_mt
+pointer_chaser
+run.log
 tests/debug_tests/network-app-testing/pointer_chaser
 tests/debug_tests/network-app-testing/*_app
 tests/debug_tests/network-app-testing/run.log
