@@ -200,6 +200,27 @@ struct GlobSimInfo {
 
     uint32_t nic_bw_gbps;
     float nic_bw_BpC;
+
+    // Memory bandwidth trackers per memory controller
+    //typedef std::unordered_map<std::string, std::vector<float>> BwTracker;
+    //std::unordered_map<std::string, BwTracker> memBwTracker;
+    //g_unordered_map<g_string,BwTracker**> memBwTracker;
+    //float bandwidths[200000];
+    uint32_t numMemControllers;
+    uint32_t numMemReqTypes;
+    g_vector<g_vector<g_vector<float>>> usedMemBws;
+    g_vector<g_vector<g_vector<uint32_t>>> memArrvRatePerMillionCycles;
+
+    //g_vector<g_vector<float>> usedTotalBws;
+    //g_vector<g_vector<float>> usedReadBws;
+    //g_vector<g_vector<float>> usedWriteBws;
+    //struct BwTracker{
+    //    g_string type;
+    //    g_vector<float> usedBWs;
+    //};
+    //BwTracker** memBwTracker;
+    //g_vector<BwTracker**> memBwTracker;
+    lock_t statsDumpLock;
 };
 
 

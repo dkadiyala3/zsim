@@ -38,6 +38,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <vector>
+#include <iomanip>
 #include "config.h"
 #include "constants.h"
 #include "debug_harness.h"
@@ -388,7 +389,6 @@ void generate_raw_timestamp_files(bool run_success){
     	}
 	}
 
-    
     std::ofstream f_nic_in("nic_ingress_bandwidth.txt");
     f_nic_in << "# in Gbps" << std::endl;
     for (int it=0; it<zinfo->nic_stat_len; it++) 
@@ -518,6 +518,51 @@ void generate_raw_timestamp_files(bool run_success){
 
 	latency_hist_file.close();
 }
+
+void dump_memory_stats(){
+    GlobSimInfo* zinfo  = static_cast<GlobSimInfo*>(gm_get_glob_ptr());
+    std::ofstream mem_bw_rpt("used_memory_bandwidth.csv");
+    mem_bw_rpt<<"# Memory Bandwidth(GB/s) stats per controller and request type"<<std::endl;
+    mem_bw_rpt<<"# Reports avg memory bandwidth for every 100 phases"<<std::endl;
+    mem_bw_rpt<<"# ============================================"<<std::endl;
+    for(uint32_t memCntlr = 0; memCntlr<zinfo->numMemControllers; ++memCntlr){
+        //std::string filename = "mem-"+std::to_string(memCntlr)+"_used_memory_bandwidth.txt";
+        //mem_bw_rpt.open(filename.c_str());
+        for(uint32_t reqType = 0; reqType < zinfo->numMemReqTypes; ++reqType){
+            float sum = 0.0; uint32_t count = 0;
+            //mem_bw_rpt<<"mem-"<<memCntlr<<","<<"reqType:"<<reqType<<",";
+            mem_bw_rpt<<std::endl;
+            mem_bw_rpt<<"#mem-controller,reqType,#num-phases,avg-BW(GB/s)"<<std::endl;
+            for(auto &bw: zinfo->usedMemBws[memCntlr][reqType]){
+                ++count;
+                sum+=bw;
+                if((count%100) == 0) {
+                    mem_bw_rpt<<memCntlr<<","<<reqType<<","<<count<<",";
+                    mem_bw_rpt<<std::setprecision(2) << std::fixed << (sum/100) <<std::endl;
+                    sum = 0.0;
+                }
+            }
+            //mem_bw_rpt<<std::endl;
+            //mem_bw_rpt<<"AVERAGE: "<<std::setprecision(2)<<std::fixed<<(sum/count)<<std::endl<<std::endl;
+        }
+    }
+    mem_bw_rpt.close();
+    // Dump the memory arrivte rate per million cycles for each mem controller
+    mem_bw_rpt.open("memory_access_arrival_rate.csv");
+    mem_bw_rpt<<"# Memory arrival rate per million cycles per controller"<<std::endl;
+    mem_bw_rpt<<"# ============================================"<<std::endl;
+    for(uint32_t memCntlr = 0; memCntlr<zinfo->numMemControllers; ++memCntlr){
+        mem_bw_rpt<<"#mem-controller,bin(1e6_cycles),#total,#reads,#writes"<<std::endl;
+        for(uint32_t binIdx=0; binIdx < zinfo->memArrvRatePerMillionCycles[memCntlr][0].size(); ++binIdx){
+            mem_bw_rpt<<memCntlr<<","<<binIdx+1<<","
+                      <<zinfo->memArrvRatePerMillionCycles[memCntlr][0][binIdx]<<","
+                      <<zinfo->memArrvRatePerMillionCycles[memCntlr][1][binIdx]<<","
+                      <<zinfo->memArrvRatePerMillionCycles[memCntlr][2][binIdx]<<std::endl;
+        }
+    }
+    mem_bw_rpt.close();
+}
+
 
 
 int main(int argc, char *argv[]) {
@@ -752,10 +797,16 @@ int main(int argc, char *argv[]) {
         info("----------------------------------------------------------------------");
     }
 
+    // All processes are terminated. Final dump of stats.
 
     nicInfo->sim_end_time = std::chrono::system_clock::now();
     std::chrono::duration<double> elapsed_seconds = (nicInfo->sim_end_time) - (nicInfo->sim_start_time);
     std::cout << "sim elapsed time: " << elapsed_seconds.count() << "s" << std::endl;
+
+    // Do not move this below as it fails to output.
+    std::cout<<"Dumping IR_SR and memory stats here"<<std::endl;
+    dump_memory_stats();
+    dump_IR_SR_stat();
 
     if(nicInfo->out_of_rbuf){
         std::cout<<"\
@@ -776,7 +827,7 @@ int main(int argc, char *argv[]) {
 			}
         }
     }
-    dump_IR_SR_stat();
+    //dump_IR_SR_stat();
 
 
     uint32_t exitCode = 0;

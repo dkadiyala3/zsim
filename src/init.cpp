@@ -543,6 +543,8 @@ static void InitSystem(Config& config, CXLInterface *interface) {
     uint32_t memControllers = config.get<uint32_t>("sys.mem.controllers", 1);
     assert(memControllers > 0);
 
+    zinfo->numMemControllers = memControllers;
+
     g_vector<MemObject*> mems;
     mems.resize(memControllers);
 
@@ -552,6 +554,14 @@ static void InitSystem(Config& config, CXLInterface *interface) {
     zinfo->nic_ingress_bwdth = gm_calloc<float>(1000000);
     zinfo->nic_egress_bwdth = gm_calloc<float>(1000000);
     zinfo->nic_stat_len = 0;
+
+    /*zinfo->usedTotalBws.resize(memControllers);
+      zinfo->usedReadBws.resize(memControllers);
+      zinfo->usedWriteBws.resize(memControllers);
+    */
+    zinfo->usedMemBws.resize(memControllers);
+    zinfo->memArrvRatePerMillionCycles.resize(memControllers);
+
 
     for (uint32_t i = 0; i < memControllers; i++) {
         std::stringstream ss;
@@ -568,7 +578,44 @@ static void InitSystem(Config& config, CXLInterface *interface) {
         }
         zinfo->mem_bwdth[i] = ((DDRMemory*)mems[i])->mem_bwdth;
         //zinfo->mem_bwdth->push_back(((DDRMemory*)mems[i])->mem_bwdth);
+
+        // Divya: Use the new tracker.
+        //zinfo->memBwTracker[name.c_str()] = GlobSimInfo::BwTracker();
+        //zinfo->memBwTracker[name] = g_unordered_map<g_string,g_vector<float>>();
+        //zinfo->memBwTracker[name] = GlobSimInfo::BwTracker();
+        //zinfo->memBwTracker[name.c_str()] = std::unordered_map<std::string,std::vector<float>>();
+        //zinfo->memBwTracker[name.c_str()]["wr"] = std::vector<float>();
+        //zinfo->memBwTracker[name.c_str()]["rd"] = std::vector<float>();
+        //zinfo->memBwTracker[name.c_str()]["total"] = std::vector<float>();
+
+        //g_unordered_map<g_string, g_vector<float>> temp;
+        //zinfo->memBwTracker[name] = gm_calloc<BwTracker*>
+        //zinfo->mem_bwdth = gm_calloc<float*>(memControllers);
+        //zinfo->memBwTracker["mem-0"] = gm_calloc<GlobSimInfo::BwTracker>(3);
+        //GlobSimInfo::BwTracker* temp = gm_calloc<GlobSimInfo::BwTracker>(3);
+        //temp[0].type = "rd"; temp[1].type = "wr"; temp[2].type = "total";
+        //zinfo->memBwTracker.emplace(name,temp);
+        /*zinfo->usedTotalBws[i] = g_vector<float>();
+        zinfo->usedReadBws[i] = g_vector<float>();
+        zinfo->usedWriteBws[i] = g_vector<float>();
+        */
+        zinfo->numMemReqTypes = 3;
+        zinfo->usedMemBws[i].resize(3);
+        zinfo->usedMemBws[i][0] = g_vector<float>(); // total BW
+        zinfo->usedMemBws[i][1] = g_vector<float>(); // Read BW
+        zinfo->usedMemBws[i][2] = g_vector<float>(); // Write BW
+
+        zinfo->memArrvRatePerMillionCycles[i].resize(3);
+        zinfo->memArrvRatePerMillionCycles[i][0] = g_vector <uint32_t> (); // total accesses
+        zinfo->memArrvRatePerMillionCycles[i][1] = g_vector <uint32_t> (); // read accesses
+        zinfo->memArrvRatePerMillionCycles[i][2] = g_vector <uint32_t> (); // write accesses
     }
+
+    /*for(auto &x: zinfo->memBwTracker){
+        x.second["wr"] = std::vector<float>();
+        x.second["rd"] = std::vector<float>();
+        x.second["total"] = std::vector<float>();
+    }*/
 
 /*
     //FIXME MARINA TO WORK WITH ALL KINDS OF MEM
@@ -1039,6 +1086,11 @@ static void InitGlobalStats() {
     ProxyStat* phaseStat = new ProxyStat();
     phaseStat->init("phase", "Simulated phases", &zinfo->numPhases);
     zinfo->rootStat->append(phaseStat);
+
+    // Added by DIVYA to track the global cycles for simulation
+    ProxyStat* globCycleStat = new ProxyStat();
+    globCycleStat->init("globalCycles", "Global Phase Cycles",&zinfo->globPhaseCycles);
+    zinfo->rootStat->append(globCycleStat);
 }
 
 
@@ -1164,7 +1216,9 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     //Fast-forwarding and magic ops
     zinfo->ignoreHooks = config.get<bool>("sim.ignoreHooks", false);
     zinfo->ffReinstrument = config.get<bool>("sim.ffReinstrument", false);
-    if (zinfo->ffReinstrument) warn("sim.ffReinstrument = true, switching fast-forwarding on a multi-threaded process may be unstable");
+    if (zinfo->ffReinstrument) {
+        warn("sim.ffReinstrument = true, switching fast-forwarding on a multi-threaded process may be unstable");
+    }
 
     zinfo->registerThreads = config.get<bool>("sim.registerThreads", false);
     zinfo->globalPauseFlag = config.get<bool>("sim.startInGlobalPause", false);
@@ -1189,6 +1243,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
         warn("sim.blockingSyscalls = True, will likely deadlock with multi-threaded apps!");
     }
 
+    // Initialize the CXL stuff here
     std::stringstream ss;
     ss << "CXL";
     g_string name(ss.str().c_str());

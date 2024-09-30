@@ -260,6 +260,18 @@ DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerCh
     if (interface != nullptr) {
         info("Attaching %s to CXL interface with one-way interface latency of %d cycles.", name.c_str(), minInterfaceLat);
     }
+
+    // initialize the memory counters
+    lastAccesses = 0;
+    lastRdAcc = 0;
+    lastWrAcc = 0;
+
+    last_arrvAccs=0;
+    last_arrvRdAccs=0;
+    last_arrvWrAccs=0;
+
+    lastPhase = 0;
+    lastPrintPhase=0;
 }
 
 void DDRMemory::initStats(AggregateStat* parentStat) {
@@ -272,6 +284,8 @@ void DDRMemory::initStats(AggregateStat* parentStat) {
     dirty_evict_ing.init("recv_dirty_evict", "dirty evicted recv lines"); memStats->append(&dirty_evict_ing);
     dirty_evict_egr.init("lbuf_dirty_evict", "dirty evicted lbuf lines"); memStats->append(&dirty_evict_egr);
     nic_ingr_get.init("nic_ingr_get", "dma nic writes"); memStats->append(&nic_ingr_get);
+    arrvRdAccs.init("arrvRdAccs", "read accesses reaching mem in bound"); memStats->append(&arrvRdAccs);
+    arrvWrAccs.init("arrvWrAccs", "write accesses reaching mem in bound"); memStats->append(&arrvWrAccs);
     total_access_count.init("total_accesses", "count all requests at access method"); memStats->append(&total_access_count);
     profReadHits.init("rdhits", "Read row hits"); memStats->append(&profReadHits);
     profWriteHits.init("wrhits", "Write row hits"); memStats->append(&profWriteHits);
@@ -315,8 +329,35 @@ void DDRMemory::EstimateBandwidth() {
     // Access Count
     //uint64_t realTime = sysToMicroSec((zinfo->numPhases)*(zinfo->phaseLength));
     //uint64_t lastTime = sysToMicroSec(lastPhase*(zinfo->phaseLength));
+
+    // Estimate the bandwidth utilization based on the reads and writes in last phase.
+    uint32_t id = std::stoi(name.substr(4).c_str());
+
     uint64_t totalAccesses = profReads.get() + profWrites.get();
     float curBandwidth = ((totalAccesses - lastAccesses)*lineSize*sysFreqKHz*0.000001) / ((zinfo->numPhases-lastPhase)*(zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+    float curRdBw = ((profReads.get() - lastRdAcc) * lineSize * sysFreqKHz * 0.000001) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+    float curWrBw = ((profWrites.get() - lastWrAcc) * lineSize * sysFreqKHz * 0.000001) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+    //info("Phase %d DDR interface %s, BW in use: %f, TX usage: %f GB/s mem\n", zinfo->numPhases, this->name.c_str(), curBandwidth);
+    zinfo->usedMemBws[id][0].push_back(curBandwidth);
+    zinfo->usedMemBws[id][1].push_back(curRdBw);
+    zinfo->usedMemBws[id][2].push_back(curWrBw);
+    uint64_t cycles =  (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
+    if(cycles >= 1000000) {
+        info("phase %ld mem-%d bandwidth in use: %f GB/s",zinfo->numPhases,id,curBandwidth);
+        lastPrintPhase = zinfo->numPhases;
+        // Also update the arrival rates here itself for every 1000 phases.
+        zinfo->memArrvRatePerMillionCycles[id][0].push_back(total_access_count.get() - last_arrvAccs);
+        zinfo->memArrvRatePerMillionCycles[id][1].push_back(arrvRdAccs.get() - last_arrvRdAccs);
+        zinfo->memArrvRatePerMillionCycles[id][2].push_back(arrvWrAccs.get() - last_arrvWrAccs);
+        info("phase %ld mem-%d arrival rate per Million cycles: %d",zinfo->numPhases,id,
+             zinfo->memArrvRatePerMillionCycles[id][0][zinfo->memArrvRatePerMillionCycles[id][0].size()-1]);
+        // update the counts
+        last_arrvAccs = total_access_count.get();
+        last_arrvRdAccs = arrvRdAccs.get();
+        last_arrvWrAccs = arrvWrAccs.get();
+    }
+
+
     //std::string delimiter = "-";
     //std::string nm = getName();
     //std::string token = nm.substr(nm.find(delimiter)+1,nm.length());
@@ -330,6 +371,8 @@ void DDRMemory::EstimateBandwidth() {
 	}
 
     lastAccesses = totalAccesses;
+    lastRdAcc = profReads.get();
+    lastWrAcc = profWrites.get();
 
     //info("zsim_phases since last mem BW sampling: %d, curBW:: %f",zinfo->numPhases - lastPhase, curBandwidth);
     lastPhase = zinfo->numPhases;
@@ -364,20 +407,34 @@ uint64_t DDRMemory::access(MemReq& req) {
         return req.cycle;
     }
 
-    if (nicInfo->ready_for_inj==0xabcd && zinfo->numPhases > lastPhase) {
+    // Added by Divya.
+    futex_lock(&statsLock);
+    //Recheck, someone may have updated already
+    if (zinfo->numPhases > lastPhase) {
+        EstimateBandwidth();
+    }
+    futex_unlock(&statsLock);
+
+    /*if (nicInfo->ready_for_inj==0xabcd && zinfo->numPhases > lastPhase) {
         futex_lock(&statsLock);
         //Recheck, someone may have updated already
         if (zinfo->numPhases > lastPhase) {
             EstimateBandwidth();
         }
         futex_unlock(&statsLock);
-    }
+    }*/
+
     bool no_record = ((req.flags) & (MemReq::NORECORD)) != 0;
 
     switch (req.type) {
         case PUTS:
         case PUTX:
             total_access_count.inc();
+            futex_lock(&statsLock);
+                arrvWrAccs.inc();
+                total_access_count.inc();
+                profAccs.inc();
+            futex_unlock(&statsLock);
             *req.state = I;
             if(req.type == PUTX){ // PUTS case doesn't break, so add this if
                 if(is_rb_addr(req.lineAddr)){
@@ -386,13 +443,25 @@ uint64_t DDRMemory::access(MemReq& req) {
                 }
             }
             break;
+
         case GETS:
-            if(!(req.flags & MemReq::PKTOUT))
-                *req.state = req.is(MemReq::NOEXCL)? S : E;
-	        total_access_count.inc();
+            if(!(req.flags & MemReq::PKTOUT)) {
+                *req.state = req.is(MemReq::NOEXCL) ? S : E;
+            }
+            futex_lock(&statsLock);
+                arrvRdAccs.inc();
+                total_access_count.inc();
+                profAccs.inc();
+            futex_unlock(&statsLock);
             break;
+
         case GETX:
-            total_access_count.inc();
+            futex_lock(&statsLock);
+                arrvRdAccs.inc();
+                total_access_count.inc();
+                profAccs.inc();
+            futex_unlock(&statsLock);
+
             if(req.flags & MemReq::PKTIN || req.flags & MemReq::PKTOUT) {
                 /*info("PKTIN request in memory");
                 uint32_t numChildren = children_caches.size();

@@ -200,9 +200,17 @@ class DDRMemory : public MemObject {
         static const uint32_t bwCounterNum = 4;
         Counter profBandwidth[bwCounterNum];
         uint64_t lastAccesses;
+        uint64_t lastRdAcc;
+        uint64_t lastWrAcc;
+
+        uint64_t last_arrvAccs;
+        uint64_t last_arrvRdAccs;
+        uint64_t last_arrvWrAccs;
+
         uint64_t maxBandwidth;
         uint64_t minBandwidth;
         uint64_t lastPhase;
+        uint64_t lastPrintPhase;
         lock_t statsLock;
         CycleBreakdownStat profBWHist;
 
@@ -251,7 +259,9 @@ class DDRMemory : public MemObject {
         // R/W stats
         PAD();
         Counter profReads, profWrites, profAccs;
-        Counter profTotalRdLat, profTotalWrLat, total_access_count, dirty_evict_ing, dirty_evict_egr, nic_ingr_get,rb_dirty_evic_count;
+        Counter profTotalRdLat, profTotalWrLat, total_access_count;
+        Counter dirty_evict_ing, dirty_evict_egr, nic_ingr_get,rb_dirty_evic_count;
+        Counter arrvRdAccs,arrvWrAccs;
         Counter profReadHits, profWriteHits;  // row buffer hits
         VectorCounter latencyHist;
         static const uint32_t BINSIZE = 10, NUMBINS = 350;
@@ -300,6 +310,7 @@ class DDRMemory : public MemObject {
         inline uint64_t sysToMicroSec(uint64_t sysCycle) { return sysCycle*1000/sysFreqKHz; }
         //virtual void EstimateBandwidth();
         void EstimateBandwidth();
+        void EstimateArrivalRate();
 
         void SetCXLInterface(CXLInterface* iface) { interface = iface;};
 
