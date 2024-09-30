@@ -1201,11 +1201,13 @@ VOID SimEnd() {
             info("All other processes done, terminating");
         }
 
-        info("Dumping termination stats");
-        //zinfo->trigger = 20000;
-        zinfo->trigger = (20000+procIdx);
-        for (StatsBackend* backend : *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
-        for (AccessTraceWriter* t : *(zinfo->traceWriters)) t->dump(false);  // flushes trace writer
+        futex_lock(&zinfo->statsDumpLock);
+            info("Dumping termination stats");
+            //zinfo->trigger = 20000;
+            zinfo->trigger = (20000+procIdx);
+            for (StatsBackend* backend : *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
+            for (AccessTraceWriter* t : *(zinfo->traceWriters)) t->dump(false);  // flushes trace writer
+        futex_unlock(&zinfo->statsDumpLock);
 
         if (zinfo->sched) zinfo->sched->notifyTermination();
     }
@@ -1289,13 +1291,25 @@ VOID HandleMagicOp(THREADID tid, ADDRINT op) {
         // HACK: Ubik magic ops
         case 1029:
         case 1030:
-        case 1031:{
-            zinfo->trigger = (70000+procIdx);
-            for ( StatsBackend *backend: *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
-            for (AccessTraceWriter *t: *(zinfo->traceWriters)) t->dump(false); // flushes trace writer
+        case 1031:{ // This is used for forced stats dump by a given process.
+            //zinfo->trigger = (70000+procIdx);
+            //for ( StatsBackend *backend: *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
+            //for (AccessTraceWriter *t: *(zinfo->traceWriters)) t->dump(false); // flushes trace writer
+
+            futex_lock(&zinfo->statsDumpLock);
+                uint32_t cid = getCid(tid);
+                assert(cid != INVALID_CID);
+                //zinfo->trigger = (7000 + procIdx);
+                zinfo->trigger = (70000 + cid);
+                for (StatsBackend *backend: *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
+                for (AccessTraceWriter *t: *(zinfo->traceWriters)) t->dump(false); // flushes trace writer
+            futex_unlock(&zinfo->statsDumpLock);
+
             return;
         }
-        case 1032:
+        case 1032:{
+            return;
+        }
         case 1033:
             return;
         default:
