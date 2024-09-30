@@ -75,7 +75,7 @@ class CC : public GlobAlloc {
  *    and issues requests (invalidates) to lower levels.
  * The naming scheme is PROTOCOL-CENTRIC, i.e. if you draw a multi-level hierarchy, between each pair of levels
  * there is a top CC at the top and a bottom CC at the bottom. Unfortunately, if you look at the caches, the
- * bottom CC is at the top is at the bottom. So the cache class may seem a bit weird at times, but the controller
+ * bottom CC is at the top, and top CC is at the bottom. So the cache class may seem a bit weird at times, but the controller
  * classes make more sense.
  */
 

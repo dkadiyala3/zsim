@@ -31,6 +31,7 @@
 #include "decoder.h"
 #include "filter_cache.h"
 #include "zsim.h"
+#include "config.h"
 
 #include "core_nic_api.h"
 #include <iostream>

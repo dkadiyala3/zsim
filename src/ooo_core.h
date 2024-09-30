@@ -443,6 +443,7 @@ class OOOCore : public Core {
         Address branchNotTakenNpc;
 
         uint64_t decodeCycle;
+        // Cascade Lake
         //CycleQueue<128> uopQueue;  // models issue queue
         // Ice Lake
         CycleQueue<140> uopQueue;  // models issue queue

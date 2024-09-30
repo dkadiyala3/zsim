@@ -166,6 +166,7 @@ DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerCh
         panic("You may need to tweak the scheduling code, which works with system cycles." \
             "With these frequencies, events (which run on system cycles) can't hit us every memory cycle.");
     }
+
     /*  // In the original vanilla code
     *     minRdLatency = controllerSysLatency + memToSysCycle(tCL+tBL-1);
     *     minWrLatency = controllerSysLatency;
@@ -256,7 +257,9 @@ DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerCh
     lastPhase = 0;
     futex_init(&statsLock);
 
-    if (interface != nullptr) info("Attaching %s to CXL interface with one-way interface latency of %d cycles.", name.c_str(), minInterfaceLat);
+    if (interface != nullptr) {
+        info("Attaching %s to CXL interface with one-way interface latency of %d cycles.", name.c_str(), minInterfaceLat);
+    }
 }
 
 void DDRMemory::initStats(AggregateStat* parentStat) {
@@ -348,6 +351,7 @@ bool is_rb_addr(Address lineaddr){
     }
     return false;
 }
+
 uint64_t DDRMemory::access(MemReq& req) {
 
     if(req.type == CLEAN) {
@@ -368,7 +372,6 @@ uint64_t DDRMemory::access(MemReq& req) {
         }
         futex_unlock(&statsLock);
     }
-
     bool no_record = ((req.flags) & (MemReq::NORECORD)) != 0;
 
     switch (req.type) {
@@ -793,7 +796,7 @@ uint64_t DDRMemory::trySchedule(uint64_t curCycle, uint64_t sysCycle) {
     bank.lastCmdCycle = cmdCycle;
     bank.curRowHits = r->rowHitSeq;
 
-    // Issue response
+    // Issue response for read request
     if (r->ev) {
         auto ev = r->ev;
         assert(!ev->isWrite() && !r->write);  // reads only
@@ -824,7 +827,8 @@ uint64_t DDRMemory::trySchedule(uint64_t curCycle, uint64_t sysCycle) {
         if (rowHit) profReadHits.inc();
         uint32_t bucket = std::min(NUMBINS-1, scDelay/BINSIZE);
         latencyHist.inc(bucket, 1);
-    } else {
+    }
+    else {
         uint32_t scDelay = memToSysCycle(minRespCycle) + controllerSysLatency - r->startSysCycle;
         if (interface != nullptr) {
             scDelay += minInterfaceLat + interface->currentExtraLatencyTX();
