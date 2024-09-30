@@ -831,7 +831,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 
 
             futex_lock(&nicInfo->nic_lock);
-            nicInfo->registered_core_count = nicInfo->registered_core_count + 1;
+                nicInfo->registered_core_count = nicInfo->registered_core_count + 1;
             futex_unlock(&nicInfo->nic_lock);
             info("Core %d registered a network core with NIC", core_id);
 
@@ -905,7 +905,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
             *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(lg_p->all_packets_completed));
             //info("after handling monitor_client_done");
             futex_lock(&nicInfo->nic_lock);
-            nicInfo->ready_for_inj++;
+                nicInfo->ready_for_inj++;
             futex_unlock(&nicInfo->nic_lock);
             start_cnt_phases = zinfo->numPhases;
             break;
@@ -948,7 +948,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
             if (nicInfo->send_in_loop) {
                 assert(nicInfo->nic_elem[core_id].packet_pending == true);
                 futex_lock(&nicInfo->nic_elem[core_id].packet_pending_lock);
-                nicInfo->nic_elem[core_id].packet_pending = false;
+                    nicInfo->nic_elem[core_id].packet_pending = false;
                 futex_unlock(&nicInfo->nic_elem[core_id].packet_pending_lock);
             }
             break;
@@ -957,7 +957,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
         {
             info("Registering a non-network core with NIC");
             futex_lock(&nicInfo->nic_lock);
-            nicInfo->registered_non_net_core_count += 1;
+                nicInfo->registered_non_net_core_count = nicInfo->registered_non_net_core_count + 1;
             futex_unlock(&nicInfo->nic_lock);
             info("Core %d registered a non-network core with NIC", core_id);
 
@@ -992,15 +992,16 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
             // instruction is somehow lost in bbl and OOOCore never triggers it.
             // So, after entering into ROI, use this as the first register_buffer(0x20)
             // so that rest can execute normally.
+            // Refer to https://github.com/gatech-comparch/zSim/commit/09984d63a40e96b6bf75c82260af59421c4d578f
             break;
         }
         case 0x30: // de-register non-network cores
         {
             assert(nicInfo->registered_non_net_core_count > 0);
             // Decrement the non-network cores.
-            //futex_lock(&nicInfo->modify_registered_non_net_core_count);
-            nicInfo->registered_non_net_core_count -= 1;
-            //futex_unlock(&nicInfo->modify_registered_non_net_core_count);
+            futex_lock(&nicInfo->nic_lock);
+                nicInfo->registered_non_net_core_count = nicInfo->registered_non_net_core_count - 1;
+            futex_unlock(&nicInfo->nic_lock);
             info("proc %d deregistered with NIC at cycle %ld", procIdx, zinfo->globPhaseCycles);
             break;
         }
@@ -1008,7 +1009,9 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
         {
             dmsg("Before de-registration: nicInfo->registered_core_count: %d",nicInfo->registered_core_count)
             assert(nicInfo->registered_core_count > 0);
-            nicInfo->registered_core_count = nicInfo->registered_core_count - 1;
+            futex_lock(&nicInfo->nic_lock);
+                nicInfo->registered_core_count = nicInfo->registered_core_count - 1;
+            futex_unlock(&nicInfo->nic_lock);
             dmsg("After de-registration: nicInfo->registered_core_count: %d",nicInfo->registered_core_count);
             //nicInfo->nic_elem[core_id].cq_valid = false;
 
