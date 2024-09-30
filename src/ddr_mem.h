@@ -203,9 +203,9 @@ class DDRMemory : public MemObject {
         uint64_t lastRdAcc;
         uint64_t lastWrAcc;
 
-        uint64_t last_arrvAccs;
-        uint64_t last_arrvRdAccs;
-        uint64_t last_arrvWrAccs;
+        uint64_t lastPrintPhase_arrvTotlAccs;
+        uint64_t lastPrintPhase_arrvRdAccs;
+        uint64_t lastPrintPhase_arrvWrAccs;
 
         uint64_t maxBandwidth;
         uint64_t minBandwidth;

@@ -266,9 +266,9 @@ DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerCh
     lastRdAcc = 0;
     lastWrAcc = 0;
 
-    last_arrvAccs=0;
-    last_arrvRdAccs=0;
-    last_arrvWrAccs=0;
+    lastPrintPhase_arrvTotlAccs=0;
+    lastPrintPhase_arrvRdAccs=0;
+    lastPrintPhase_arrvWrAccs=0;
 
     lastPhase = 0;
     lastPrintPhase=0;
@@ -284,12 +284,12 @@ void DDRMemory::initStats(AggregateStat* parentStat) {
     dirty_evict_ing.init("recv_dirty_evict", "dirty evicted recv lines"); memStats->append(&dirty_evict_ing);
     dirty_evict_egr.init("lbuf_dirty_evict", "dirty evicted lbuf lines"); memStats->append(&dirty_evict_egr);
     nic_ingr_get.init("nic_ingr_get", "dma nic writes"); memStats->append(&nic_ingr_get);
-    arrvRdAccs.init("arrvRdAccs", "read accesses reaching mem in bound"); memStats->append(&arrvRdAccs);
-    arrvWrAccs.init("arrvWrAccs", "write accesses reaching mem in bound"); memStats->append(&arrvWrAccs);
+    arrvRdAccs.init("arrvRdAccs", "GETS+GETX reaching mem in bound"); memStats->append(&arrvRdAccs);
+    arrvWrAccs.init("arrvWrAccs", "PUTX accesses reaching mem in bound"); memStats->append(&arrvWrAccs);
     total_access_count.init("total_accesses", "count all requests at access method"); memStats->append(&total_access_count);
     profReadHits.init("rdhits", "Read row hits"); memStats->append(&profReadHits);
     profWriteHits.init("wrhits", "Write row hits"); memStats->append(&profWriteHits);
-    profAccs.init("accs","Getx+Gets reaching mem in bound"); memStats->append(&profAccs);
+    //profAccs.init("accs","Getx+Gets reaching mem in bound"); memStats->append(&profAccs);
     rb_dirty_evic_count.init("rb_dirty_evic", "count recv buf dirty evictinos to mem"); memStats->append(&rb_dirty_evic_count);
     latencyHist.init("mlh", "latency histogram for memory requests", NUMBINS); memStats->append(&latencyHist);
 
@@ -346,15 +346,17 @@ void DDRMemory::EstimateBandwidth() {
         info("phase %ld mem-%d bandwidth in use: %f GB/s",zinfo->numPhases,id,curBandwidth);
         lastPrintPhase = zinfo->numPhases;
         // Also update the arrival rates here itself for every 1000 phases.
-        zinfo->memArrvRatePerMillionCycles[id][0].push_back(total_access_count.get() - last_arrvAccs);
-        zinfo->memArrvRatePerMillionCycles[id][1].push_back(arrvRdAccs.get() - last_arrvRdAccs);
-        zinfo->memArrvRatePerMillionCycles[id][2].push_back(arrvWrAccs.get() - last_arrvWrAccs);
+        uint64_t arrvTotlAccs = arrvRdAccs.get() + arrvWrAccs.get();
+        zinfo->memArrvRatePerMillionCycles[id][0].push_back(arrvTotlAccs - lastPrintPhase_arrvTotlAccs);
+        zinfo->memArrvRatePerMillionCycles[id][1].push_back(arrvRdAccs.get() - lastPrintPhase_arrvRdAccs);
+        zinfo->memArrvRatePerMillionCycles[id][2].push_back(arrvWrAccs.get() - lastPrintPhase_arrvWrAccs);
         info("phase %ld mem-%d arrival rate per Million cycles: %d",zinfo->numPhases,id,
              zinfo->memArrvRatePerMillionCycles[id][0][zinfo->memArrvRatePerMillionCycles[id][0].size()-1]);
+
         // update the counts
-        last_arrvAccs = total_access_count.get();
-        last_arrvRdAccs = arrvRdAccs.get();
-        last_arrvWrAccs = arrvWrAccs.get();
+        lastPrintPhase_arrvTotlAccs = arrvTotlAccs;
+        lastPrintPhase_arrvRdAccs = arrvRdAccs.get();
+        lastPrintPhase_arrvWrAccs = arrvWrAccs.get();
     }
 
 
@@ -427,42 +429,43 @@ uint64_t DDRMemory::access(MemReq& req) {
     bool no_record = ((req.flags) & (MemReq::NORECORD)) != 0;
 
     switch (req.type) {
-        case PUTS:
-        case PUTX:
+        case PUTS: {
+            total_access_count.inc();
+            *req.state = I;
+            break;
+        }
+        case PUTX: {
             total_access_count.inc();
             futex_lock(&statsLock);
-                arrvWrAccs.inc();
-                total_access_count.inc();
-                profAccs.inc();
+            arrvWrAccs.inc();
             futex_unlock(&statsLock);
             *req.state = I;
-            if(req.type == PUTX){ // PUTS case doesn't break, so add this if
-                if(is_rb_addr(req.lineAddr)){
+            if (req.type == PUTX) { // PUTS case doesn't break, so add this if
+                if (is_rb_addr(req.lineAddr)) {
                     //increment rb dirty eviction count
                     rb_dirty_evic_count.inc();
                 }
             }
             break;
-
-        case GETS:
-            if(!(req.flags & MemReq::PKTOUT)) {
+        }
+        case GETS: {
+            if (!(req.flags & MemReq::PKTOUT)) {
                 *req.state = req.is(MemReq::NOEXCL) ? S : E;
             }
+
+            total_access_count.inc();
             futex_lock(&statsLock);
-                arrvRdAccs.inc();
-                total_access_count.inc();
-                profAccs.inc();
+            arrvRdAccs.inc();
             futex_unlock(&statsLock);
             break;
-
-        case GETX:
+        }
+        case GETX: {
+            total_access_count.inc();
             futex_lock(&statsLock);
-                arrvRdAccs.inc();
-                total_access_count.inc();
-                profAccs.inc();
+            arrvRdAccs.inc();
             futex_unlock(&statsLock);
 
-            if(req.flags & MemReq::PKTIN || req.flags & MemReq::PKTOUT) {
+            if (req.flags & MemReq::PKTIN || req.flags & MemReq::PKTOUT) {
                 /*info("PKTIN request in memory");
                 uint32_t numChildren = children_caches.size();
                 uint32_t sentInvs = 0;
@@ -477,12 +480,11 @@ uint64_t DDRMemory::access(MemReq& req) {
                     sentInvs++;
                 }
                 */
-            }
-            else {
+            } else {
                 *req.state = M;
             }
             break;
-
+        }
         default: panic("!?");
     }
 
