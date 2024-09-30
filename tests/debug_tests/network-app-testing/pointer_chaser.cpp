@@ -143,7 +143,7 @@ int main(int argc, char* argv[]) {
         endCycles = getRdtsc();
 
         // DUMP Stats here
-        //zsim_dump(0);
+        zsim_dump(0);
 
         // Signal to turn off the NIC egress app.
         register_buffer((void*) 0, (void*) 0x30);
