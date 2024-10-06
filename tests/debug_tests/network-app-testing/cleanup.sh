@@ -26,6 +26,7 @@ pin.log \
 *.json.bz2 \
 zsim.out \
 zsim.out.* \
+results \
 "
 
 echo -e "Removing the files ${FILES}\n"		

@@ -31,11 +31,14 @@
 #include "timing_event.h"
 #include "zsim.h"
 
+#define _WITH_DRAMSIM_ // enable this just to highlight the syntax code in editor
 #ifdef _WITH_DRAMSIM_ //was compiled with dramsim
+
 #include "DRAMSim.h"
 
 using namespace DRAMSim; // NOLINT(build/namespaces)
 
+// Weave phase timing event scheduled by the access function during the bound phase.
 class DRAMSimAccEvent : public TimingEvent {
     private:
         DRAMSimMemory* dram;
@@ -44,8 +47,11 @@ class DRAMSimAccEvent : public TimingEvent {
 
     public:
         uint64_t sCycle;
-
-        DRAMSimAccEvent(DRAMSimMemory* _dram, bool _write, Address _addr, int32_t domain) :  TimingEvent(0, 0, domain), dram(_dram), write(_write), addr(_addr) {}
+        DRAMSimAccEvent(DRAMSimMemory* _dram, bool _write,
+                        Address _addr, int32_t domain
+                        ):
+                        TimingEvent(0, 0, domain),
+                        dram(_dram), write(_write), addr(_addr) {}
 
         bool isWrite() const {
             return write;
@@ -55,18 +61,23 @@ class DRAMSimAccEvent : public TimingEvent {
             return addr;
         }
 
+        // Event is executed at the startCycle by enqueing into dram queue.
         void simulate(uint64_t startCycle) {
             sCycle = startCycle;
             dram->enqueue(this, startCycle);
         }
 };
 
+// Constructor to initialize the DRAMSimMemory instance.
+DRAMSimMemory::DRAMSimMemory(std::string& dramTechIni, std::string& dramSystemIni,
+                             std::string& outputDir, std::string& traceName,
+                             uint32_t capacityMB, uint64_t _cpuFreqHz,
+                             uint32_t _minLatency, uint32_t _domain,
+                             const g_string& _name){
 
-DRAMSimMemory::DRAMSimMemory(string& dramTechIni, string& dramSystemIni, string& outputDir, string& traceName,
-        uint32_t capacityMB, uint64_t cpuFreqHz, uint32_t _minLatency, uint32_t _domain, const g_string& _name)
-{
     curCycle = 0;
     minLatency = _minLatency;
+    cpuFreqHz = _cpuFreqHz;
     // NOTE: this will alloc DRAM on the heap and not the glob_heap, make sure only one process ever handles this
     dramCore = getMemorySystemInstance(dramTechIni, dramSystemIni, outputDir, traceName, capacityMB);
     dramCore->setCPUClockSpeed(cpuFreqHz);
@@ -74,6 +85,12 @@ DRAMSimMemory::DRAMSimMemory(string& dramTechIni, string& dramSystemIni, string&
     TransactionCompleteCB *read_cb = new Callback<DRAMSimMemory, void, unsigned, uint64_t, uint64_t>(this, &DRAMSimMemory::DRAM_read_return_cb);
     TransactionCompleteCB *write_cb = new Callback<DRAMSimMemory, void, unsigned, uint64_t, uint64_t>(this, &DRAMSimMemory::DRAM_write_return_cb);
     dramCore->RegisterCallbacks(read_cb, write_cb, nullptr);
+
+    // Make sure to add this call in the DRAMSim2 wrappers.
+    // add the function call in DRAMsim.h and MultiChannelMemorySystem.h
+    // return TRANSACTION_SIZE in the function definition, which is defined in
+    // iniReader.cpp as TRANSACTION_SIZE	= JEDEC_DATA_BUS_BITS / 8 * BL;
+    lineSize = dramCore->getTransactionSize();
 
     domain = _domain;
     TickEvent<DRAMSimMemory>* tickEv = new TickEvent<DRAMSimMemory>(this, domain);
@@ -83,6 +100,15 @@ DRAMSimMemory::DRAMSimMemory(string& dramTechIni, string& dramSystemIni, string&
     futex_init(&statsLock);
 
     name = _name;
+
+    // Initializing some variables for stats collection
+    lastAccesses = 0;
+    lastRdAcc = 0;
+    lastWrAcc = 0;
+    lastPrintPhase_arrvTotlAccs=0;
+    lastPrintPhase_arrvRdAccs=0;
+    lastPrintPhase_arrvWrAccs=0;
+    lastPrintPhase = 0;
 }
 
 void DRAMSimMemory::initStats(AggregateStat* parentStat) {
@@ -96,6 +122,8 @@ void DRAMSimMemory::initStats(AggregateStat* parentStat) {
     dirty_evict_ing.init("recv_dirty_evict", "dirty evicted recv lines"); memStats->append(&dirty_evict_ing);
     dirty_evict_egr.init("lbuf_dirty_evict", "dirty evicted lbuf lines"); memStats->append(&dirty_evict_egr);
     nic_ingr_get.init("nic_ingr_get", "dma nic writes"); memStats->append(&nic_ingr_get);
+    arrvRdAccs.init("arrvRdAccs", "GETS+GETX reaching mem in bound"); memStats->append(&arrvRdAccs);
+    arrvWrAccs.init("arrvWrAccs", "PUTX reaching mem in bound"); memStats->append(&arrvWrAccs);
     total_access_count.init("total_accesses", "count all requests at access method"); memStats->append(&total_access_count);
     rb_dirty_evic_count.init("rb_dirty_evic", "count recv buf dirty evictinos to mem"); memStats->append(&rb_dirty_evic_count);
 
@@ -107,9 +135,48 @@ void DRAMSimMemory::initStats(AggregateStat* parentStat) {
 
 void DRAMSimMemory::EstimateBandwidth() {
     // Access Count
+    // Parse the controller id from its name
+    uint32_t id = std::stoi(name.substr(4).c_str());
 
     uint64_t totalAccesses = profReads.get() + profWrites.get();
-    float curBandwidth = ((totalAccesses - lastAccesses)) / ((zinfo->numPhases-lastPhase)*(zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+    //float curBandwidth = ((totalAccesses - lastAccesses)) / ((zinfo->numPhases-lastPhase)*(zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+
+    // lineSize= dramCore->getTransactionSize();  // Somehow this keeps giving zeros randomly in different phases.
+    //if(dramCore->getTransactionSize() != 64) {
+    //    dmsg("Phase: %ld  mem-%d  TRANSACTION_SIZE: %d", zinfo->numPhases, id, dramCore->getTransactionSize());
+    //}
+    // std::cout<<"Phase: "<<zinfo->numPhases<<" mem-"<<id<<" TRANSACTION_SIZE: "<<lineSize<<std::endl;
+    //
+    // bytes     cycles      1         GiB
+    // -----  *  ------  *  ---    =   ----
+    // cycle     sec       (10^9)      sec
+    //
+    float curBandwidth = ((totalAccesses - lastAccesses) * lineSize * cpuFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+    float curRdBw = ((profReads.get() - lastRdAcc) * lineSize * cpuFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+    float curWrBw = ((profWrites.get() - lastWrAcc) * lineSize * cpuFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+    zinfo->usedMemBws[id][0].push_back(curBandwidth);
+    zinfo->usedMemBws[id][1].push_back(curRdBw);
+    zinfo->usedMemBws[id][2].push_back(curWrBw);
+
+    uint64_t cycles =  (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
+
+    // Print for every million cycles to std:out
+    if(cycles >= 1000000) {
+        info("phase %ld mem-%d bandwidth in use: %f GB/s",zinfo->numPhases,id,curBandwidth);
+        lastPrintPhase = zinfo->numPhases;
+        // Also update the arrival rates here itself for every 1000 phases.
+        uint64_t arrvTotlAccs = arrvRdAccs.get() + arrvWrAccs.get();
+        zinfo->memArrvRatePerMillionCycles[id][0].push_back(arrvTotlAccs - lastPrintPhase_arrvTotlAccs);
+        zinfo->memArrvRatePerMillionCycles[id][1].push_back(arrvRdAccs.get() - lastPrintPhase_arrvRdAccs);
+        zinfo->memArrvRatePerMillionCycles[id][2].push_back(arrvWrAccs.get() - lastPrintPhase_arrvWrAccs);
+        info("phase %ld mem-%d arrival rate per Million cycles: %d",zinfo->numPhases,id,
+             zinfo->memArrvRatePerMillionCycles[id][0][zinfo->memArrvRatePerMillionCycles[id][0].size()-1]);
+        // update the counts
+        lastPrintPhase_arrvTotlAccs = arrvTotlAccs;
+        lastPrintPhase_arrvRdAccs = arrvRdAccs.get();
+        lastPrintPhase_arrvWrAccs = arrvWrAccs.get();
+    }
+
 
 	if(midx<200000-1){
 		mem_bwdth[midx++] = curBandwidth;
@@ -119,6 +186,8 @@ void DRAMSimMemory::EstimateBandwidth() {
         }
 	}
     lastAccesses = totalAccesses;
+    lastRdAcc = profReads.get();
+    lastWrAcc = profWrites.get();
 
     lastPhase = zinfo->numPhases;
 }
@@ -152,36 +221,66 @@ uint64_t DRAMSimMemory::access(MemReq& req) {
     if(req.type == CLEAN_S) {
         *req.state = S;
         return req.cycle;
-    }   
+    }
 
-    if (nicInfo->ready_for_inj==0xabcd && zinfo->numPhases > lastPhase) {
+    //Added by Divya
+    futex_lock(&statsLock);
+    //Recheck, someone may have updated already
+    if (zinfo->numPhases > lastPhase) {
+        EstimateBandwidth();
+    }
+    futex_unlock(&statsLock);
+
+    /*if (nicInfo->ready_for_inj==0xabcd && zinfo->numPhases > lastPhase) {
         futex_lock(&statsLock);
         //Recheck, someone may have updated already
         if (zinfo->numPhases > lastPhase) {
             EstimateBandwidth();
         }
         futex_unlock(&statsLock);
-    }
+    }*/
 
     switch (req.type) {
-        case PUTS:
-        case PUTX:
+        case PUTS: {
             total_access_count.inc();
             *req.state = I;
-            if(req.type == PUTX){ // PUTS case doesn't break, so add this if
-                if(is_rb_addr_mine(req.lineAddr)){
+            break;
+        }
+        case PUTX: {
+            total_access_count.inc();
+            futex_lock(&statsLock);
+                arrvWrAccs.inc();
+            futex_unlock(&statsLock);
+            *req.state = I;
+
+            // NIC related actions
+            //if (req.type == PUTX) { // PUTS case doesn't break, so add this if
+                if (is_rb_addr_mine(req.lineAddr)) {
                     //increment rb dirty eviction count
                     rb_dirty_evic_count.inc();
                 }
+            //}
+            break;
+        }
+        case GETS: {
+            total_access_count.inc();
+            futex_lock(&statsLock);
+                arrvRdAccs.inc();
+            futex_unlock(&statsLock);
+
+            // NIC related actions
+            if (!(req.flags & MemReq::PKTOUT)) {
+                *req.state = req.is(MemReq::NOEXCL) ? S : E;
             }
             break;
-        case GETS:
-            if(!(req.flags & MemReq::PKTOUT))
-                *req.state = req.is(MemReq::NOEXCL)? S : E;
-	        total_access_count.inc();
-            break;
+        }
         case GETX:
             total_access_count.inc();
+            futex_lock(&statsLock);
+                arrvRdAccs.inc();
+            futex_unlock(&statsLock);
+
+            // NIC related actions
             if(req.flags & MemReq::PKTIN || req.flags & MemReq::PKTOUT) {
             }
             else {
@@ -231,6 +330,8 @@ uint32_t DRAMSimMemory::tick(uint64_t cycle) {
     return 1;
 }
 
+// Issues the memory request to DRAMSim core and places the issued request
+// into a tracker for later response!
 void DRAMSimMemory::enqueue(DRAMSimAccEvent* ev, uint64_t cycle) {
     //info("[%s] %s access to %lx added at %ld, %ld inflight reqs", getName(), ev->isWrite()? "Write" : "Read", ev->getAddr(), cycle, inflightRequests.size());
     dramCore->addTransaction(ev->isWrite(), ev->getAddr());
@@ -238,6 +339,7 @@ void DRAMSimMemory::enqueue(DRAMSimAccEvent* ev, uint64_t cycle) {
     ev->hold();
 }
 
+// DRAMSim callback functions
 void DRAMSimMemory::DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t memCycle) {
     std::multimap<uint64_t, DRAMSimAccEvent*>::iterator it = inflightRequests.find(addr);
     assert((it != inflightRequests.end()));
@@ -259,7 +361,6 @@ void DRAMSimMemory::DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t mem
     inflightRequests.erase(it);
     //info("[%s] %s access to %lx DONE at %ld (%ld cycles), %ld inflight reqs", getName(), it->second->isWrite()? "Write" : "Read", it->second->getAddr(), curCycle, curCycle-it->second->sCycle, inflightRequests.size());
 }
-
 void DRAMSimMemory::DRAM_write_return_cb(uint32_t id, uint64_t addr, uint64_t memCycle) {
     //Same as read for now
     DRAM_read_return_cb(id, addr, memCycle);

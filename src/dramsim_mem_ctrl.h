@@ -53,8 +53,15 @@ class DRAMSimMemory : public MemObject { //one DRAMSim controller
 
 
         uint64_t lastAccesses;
+        uint64_t lastRdAcc;
+        uint64_t lastWrAcc;
+        uint64_t lastPrintPhase_arrvTotlAccs;
+        uint64_t lastPrintPhase_arrvRdAccs;
+        uint64_t lastPrintPhase_arrvWrAccs;
+
         uint64_t lastPhase;
         lock_t statsLock;
+        uint64_t lastPrintPhase;
 
         // R/W stats
         PAD();
@@ -63,7 +70,10 @@ class DRAMSimMemory : public MemObject { //one DRAMSim controller
         Counter profTotalRdLat;
         Counter profTotalWrLat;
         Counter profAccs;
-        Counter total_access_count, dirty_evict_ing, dirty_evict_egr, nic_ingr_get,rb_dirty_evic_count;
+        Counter total_access_count;
+        Counter dirty_evict_ing, dirty_evict_egr, nic_ingr_get,rb_dirty_evic_count;
+        Counter arrvRdAccs, arrvWrAccs;
+
         VectorCounter latencyHist;
         static const uint32_t BINSIZE = 10, NUMBINS = 200;
         PAD();
@@ -87,6 +97,10 @@ class DRAMSimMemory : public MemObject { //one DRAMSim controller
         void EstimateBandwidth();
         float mem_bwdth[200000];
         int midx = 0;
+
+        // some useful variables
+        uint64_t cpuFreqHz;
+        uint32_t lineSize;
 
     private:
         void DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t returnCycle);
