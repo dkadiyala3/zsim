@@ -8,7 +8,7 @@ use JSON;
 
 ## first extract the numbers from zsim.out
 
-system("perl ~/git_repos/zSim/SCRIPTS/split_zsim_dump.pl zsim.out");
+system("perl ../../../scripts/split_zsim_dump.pl zsim.out");
 my @contents = `egrep -A 2 -nrHi "Simulated unhalted cycles" zsim.out.trigger_20000`;
 
 my $infile = "zsim.out.trigger_20000";

@@ -131,7 +131,7 @@ void CXLInterface::printBandwidth() {
 }
 void CXLInterface::updateTXLatency() {
   uint32_t phaseCycles = (zinfo->numPhases - lastTXPhase)*(zinfo->phaseLength);
-  if (phaseCycles < 1000) return; //Skip with short phases
+  //if (phaseCycles < 1000) return; //Skip with short phases
 
   smoothedBytesTXed =  (curPhaseTXBytes.get()*0.5) + (smoothedBytesTXed*0.5);
   double demand = smoothedBytesTXed/((double)phaseCycles);
@@ -161,7 +161,7 @@ void CXLInterface::updateTXLatency() {
 }
 void CXLInterface::updateRXLatency() {
   uint32_t phaseCycles = (zinfo->numPhases - lastRXPhase)*(zinfo->phaseLength);
-  if (phaseCycles < 1000) return; //Skip with short phases
+  //if (phaseCycles < 1000) return; //Skip with short phases
 
   smoothedBytesRXed =  (curPhaseRXBytes.get()*0.5) + (smoothedBytesRXed*0.5);
   double demand = smoothedBytesRXed/((double)phaseCycles);

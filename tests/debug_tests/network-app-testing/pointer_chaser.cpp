@@ -21,7 +21,7 @@ rmc_cq_t *cq;
 
 #define NLINES 8
 //#define NSIZE ((NLINES*8)-1)
-#define NSIZE ((NLINES*16)-1)
+#define NSIZE ((NLINES*64)-1)
 struct pc_node{
     uint64_t val[NSIZE];
     struct pc_node * next;

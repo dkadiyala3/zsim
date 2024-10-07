@@ -534,7 +534,7 @@ uint64_t DDRMemory::access(MemReq& req) {
             TimingRecord tr = {req.lineAddr, req.cycle, respCycle, req.type, memEv, memEv};
             zinfo->eventRecorders[req.srcId]->pushRecord(tr);
         }
-        //info("Access to %lx at %ld, %ld latency", req.lineAddr, req.cycle, minLatency);
+        //info("Access to %lx at %ld, %ld latency", req.lineAddr, req.cycle, minInterfaceLatencyPerDirection);
         return no_latency? req.cycle+1 : respCycle;
     }
 }

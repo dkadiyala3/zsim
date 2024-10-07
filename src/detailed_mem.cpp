@@ -1006,7 +1006,7 @@ MemControllerBase::MemControllerBase(g_string _memCfg, uint32_t _cacheLineSize, 
     preDelay[1] = minLatency[1] / 2;
     postDelay[0] = minLatency[0] - preDelay[0];
     postDelay[1] = minLatency[1] - preDelay[1];
-    info("Latency: read minLatency is %d, write minLatency is %d", minLatency[0], minLatency[1]);
+    info("Latency: read minInterfaceLatencyPerDirection is %d, write minInterfaceLatencyPerDirection is %d", minLatency[0], minLatency[1]);
 
     memset(&lastPower, 0, sizeof(powerValue));
     lastAccesses = 0;
