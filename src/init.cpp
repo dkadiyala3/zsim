@@ -381,13 +381,15 @@ MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t fre
     } else if (type == "DDR") {
         mem = BuildDDRMemory(config, lineSize, frequency, domain, name, "sys.mem.", interface);
     } else if (type == "DRAMSim") {
-        uint64_t cpuFreqHz = 1000000 * frequency;
-        uint32_t capacity = config.get<uint32_t>("sys.mem.capacityMB", 16384);
+        uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
+        uint32_t controllerSysLatency = config.get<uint32_t>("sys.mem.controllerSysLatency_ns", 10) * (cpuFreqHz * 1e-9); //  ns * (cycles/ns)
+        uint32_t capacity = config.get<uint32_t>("sys.mem.capacity_MiB", 16384);
         std::string dramTechIni = config.get<const char*>("sys.mem.techIni");
         std::string dramSystemIni = config.get<const char*>("sys.mem.systemIni");
         std::string outputDir = config.get<const char*>("sys.mem.outputDir");
         std::string traceName = config.get<const char*>("sys.mem.traceName");
-        mem = new DRAMSimMemory(dramTechIni, dramSystemIni, outputDir, traceName, capacity, cpuFreqHz, latency, domain, name);
+        mem = new DRAMSimMemory(dramTechIni, dramSystemIni, outputDir, traceName,
+                                capacity, cpuFreqHz, controllerSysLatency, domain, name, interface);
     } else if (type == "Detailed") {
         // FIXME(dsm): Don't use a separate config file... see DDRMemory
         g_string mcfg = config.get<const char*>("sys.mem.paramFile", "");
@@ -1197,7 +1199,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
     zinfo->phaseLength = config.get<uint32_t>("sim.phaseLength", 10000);
     zinfo->statsPhaseInterval = config.get<uint32_t>("sim.statsPhaseInterval", 100);
-    zinfo->freqMHz = config.get<uint32_t>("sys.frequency", 2000);
+    zinfo->freqMHz = config.get<uint32_t>("sys.CPUfrequency_MHz", 2000);
 
     //Maxima/termination conditions
     zinfo->maxPhases = config.get<uint64_t>("sim.maxPhases", 0);

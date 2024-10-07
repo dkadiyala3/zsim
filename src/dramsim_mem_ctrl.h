@@ -32,6 +32,7 @@
 #include "memory_hierarchy.h"
 #include "pad.h"
 #include "stats.h"
+#include "mem_ctrls.h" // To add the cxl functionality!
 
 namespace DRAMSim {
     class MultiChannelMemorySystem;
@@ -42,16 +43,20 @@ class DRAMSimAccEvent;
 class DRAMSimMemory : public MemObject { //one DRAMSim controller
     private:
         g_string name;
-        uint32_t minLatency;
+        uint32_t minInterfaceLatencyPerDirection;
         uint32_t domain;
 
         DRAMSim::MultiChannelMemorySystem* dramCore;
 
         std::multimap<uint64_t, DRAMSimAccEvent*> inflightRequests;
 
+        uint32_t minWrLatency, minRdLatency;
+        uint32_t controllerSysLatency;
+        uint32_t preDelay, postDelayRd, postDelayWr;
+
+        // R/W stats
+        PAD();
         uint64_t curCycle; //processor cycle, used in callbacks
-
-
         uint64_t lastAccesses;
         uint64_t lastRdAcc;
         uint64_t lastWrAcc;
@@ -63,8 +68,6 @@ class DRAMSimMemory : public MemObject { //one DRAMSim controller
         lock_t statsLock;
         uint64_t lastPrintPhase;
 
-        // R/W stats
-        PAD();
         Counter profReads;
         Counter profWrites;
         Counter profTotalRdLat;
@@ -75,12 +78,16 @@ class DRAMSimMemory : public MemObject { //one DRAMSim controller
         Counter arrvRdAccs, arrvWrAccs;
 
         VectorCounter latencyHist;
-        static const uint32_t BINSIZE = 10, NUMBINS = 200;
+        static const uint32_t BINSIZE = 5, NUMBINS = 400;
         PAD();
 
+        CXLInterface *interface;
+
     public:
-        DRAMSimMemory(std::string& dramTechIni, std::string& dramSystemIni, std::string& outputDir, std::string& traceName, uint32_t capacityMB,
-                uint64_t cpuFreqHz,  uint32_t _minLatency, uint32_t _domain, const g_string& _name);
+        DRAMSimMemory(std::string& dramTechIni, std::string& dramSystemIni,
+                      std::string& outputDir, std::string& traceName,
+                      uint32_t capacityMB, uint64_t cpuFreqHz,  uint32_t _controllerSysLatency,
+                      uint32_t _domain, const g_string& _name, CXLInterface* _interface);
 
         const char* getName() {return name.c_str();}
 
@@ -105,6 +112,7 @@ class DRAMSimMemory : public MemObject { //one DRAMSim controller
     private:
         void DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t returnCycle);
         void DRAM_write_return_cb(uint32_t id, uint64_t addr, uint64_t returnCycle);
+        void DRAM_return_cb(uint32_t id, uint64_t addr, uint64_t returnCycle);
 };
 
 //DRAMSIM does not support non-pow2 channels, so:

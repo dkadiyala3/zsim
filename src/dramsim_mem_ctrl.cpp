@@ -48,9 +48,10 @@ class DRAMSimAccEvent : public TimingEvent {
     public:
         uint64_t sCycle;
         DRAMSimAccEvent(DRAMSimMemory* _dram, bool _write,
-                        Address _addr, int32_t domain
+                        Address _addr, int32_t domain,
+                        uint32_t _preDelay, uint32_t _postDelay
                         ):
-                        TimingEvent(0, 0, domain),
+                        TimingEvent(_preDelay, _postDelay, domain),
                         dram(_dram), write(_write), addr(_addr) {}
 
         bool isWrite() const {
@@ -61,7 +62,8 @@ class DRAMSimAccEvent : public TimingEvent {
             return addr;
         }
 
-        // Event is executed at the startCycle by enqueing into dram queue.
+        // Event is executed at the startCycle specified by the thread contention simulation (Weave) phase
+        // by enqueueing the memory request into dram queue.
         void simulate(uint64_t startCycle) {
             sCycle = startCycle;
             dram->enqueue(this, startCycle);
@@ -72,18 +74,35 @@ class DRAMSimAccEvent : public TimingEvent {
 DRAMSimMemory::DRAMSimMemory(std::string& dramTechIni, std::string& dramSystemIni,
                              std::string& outputDir, std::string& traceName,
                              uint32_t capacityMB, uint64_t _cpuFreqHz,
-                             uint32_t _minLatency, uint32_t _domain,
-                             const g_string& _name){
+                             uint32_t _controllerSysLatency, uint32_t _domain,
+                             const g_string& _name, CXLInterface* _interface
+                             ):interface(_interface){
 
     curCycle = 0;
-    minLatency = _minLatency;
     cpuFreqHz = _cpuFreqHz;
+    controllerSysLatency = _controllerSysLatency; // DDR PHY Roundtrip latency.
+    info("DRAMSim Memory controller Phy Roundtrip latency: %d", controllerSysLatency);
+
+    minInterfaceLatencyPerDirection = 0; // To account for the cases where CXL interface is not enabled!
+
+    if(interface != nullptr) {
+        minInterfaceLatencyPerDirection = interface->getUnloadedLat(); // Additional CXL bus latency.
+    }
+
+    minRdLatency = minInterfaceLatencyPerDirection + controllerSysLatency + minInterfaceLatencyPerDirection;
+    minWrLatency = minInterfaceLatencyPerDirection + controllerSysLatency;
+    preDelay = minInterfaceLatencyPerDirection + controllerSysLatency;
+    postDelayRd = minRdLatency - preDelay;
+    postDelayWr = 0;
+
     // NOTE: this will alloc DRAM on the heap and not the glob_heap, make sure only one process ever handles this
     dramCore = getMemorySystemInstance(dramTechIni, dramSystemIni, outputDir, traceName, capacityMB);
     dramCore->setCPUClockSpeed(cpuFreqHz);
 
-    TransactionCompleteCB *read_cb = new Callback<DRAMSimMemory, void, unsigned, uint64_t, uint64_t>(this, &DRAMSimMemory::DRAM_read_return_cb);
-    TransactionCompleteCB *write_cb = new Callback<DRAMSimMemory, void, unsigned, uint64_t, uint64_t>(this, &DRAMSimMemory::DRAM_write_return_cb);
+    //TransactionCompleteCB *read_cb = new Callback<DRAMSimMemory, void, unsigned, uint64_t, uint64_t>(this, &DRAMSimMemory::DRAM_read_return_cb);
+    //TransactionCompleteCB *write_cb = new Callback<DRAMSimMemory, void, unsigned, uint64_t, uint64_t>(this, &DRAMSimMemory::DRAM_write_return_cb);
+    TransactionCompleteCB *read_cb = new Callback<DRAMSimMemory, void, unsigned, uint64_t, uint64_t>(this, &DRAMSimMemory::DRAM_return_cb);
+    TransactionCompleteCB *write_cb = new Callback<DRAMSimMemory, void, unsigned, uint64_t, uint64_t>(this, &DRAMSimMemory::DRAM_return_cb);
     dramCore->RegisterCallbacks(read_cb, write_cb, nullptr);
 
     // Make sure to add this call in the DRAMSim2 wrappers.
@@ -93,6 +112,8 @@ DRAMSimMemory::DRAMSimMemory(std::string& dramTechIni, std::string& dramSystemIn
     lineSize = dramCore->getTransactionSize();
 
     domain = _domain;
+
+    // Tick event to run the DRAMSim tick by tick in sync with zSim during simulation phase
     TickEvent<DRAMSimMemory>* tickEv = new TickEvent<DRAMSimMemory>(this, domain);
     tickEv->queue(0);  // start the sim at time 0
 
@@ -254,12 +275,12 @@ uint64_t DRAMSimMemory::access(MemReq& req) {
             *req.state = I;
 
             // NIC related actions
-            //if (req.type == PUTX) { // PUTS case doesn't break, so add this if
+            if (req.type == PUTX) { // PUTS case doesn't break, so add this if
                 if (is_rb_addr_mine(req.lineAddr)) {
                     //increment rb dirty eviction count
                     rb_dirty_evic_count.inc();
                 }
-            //}
+            }
             break;
         }
         case GETS: {
@@ -274,52 +295,81 @@ uint64_t DRAMSimMemory::access(MemReq& req) {
             }
             break;
         }
-        case GETX:
+        case GETX: {
             total_access_count.inc();
             futex_lock(&statsLock);
-                arrvRdAccs.inc();
+            arrvRdAccs.inc();
             futex_unlock(&statsLock);
 
             // NIC related actions
-            if(req.flags & MemReq::PKTIN || req.flags & MemReq::PKTOUT) {
-            }
-            else {
+            if (req.flags & MemReq::PKTIN || req.flags & MemReq::PKTOUT) {
+            } else {
                 *req.state = M;
             }
             break;
-
+        }
         default: panic("!?");
     }
 
-    uint64_t respCycle = req.cycle + minLatency;
+    uint64_t respCycle = req.cycle + controllerSysLatency; // default response cycle when CXL not enabled
     assert(respCycle > req.cycle);
 
     if (no_record) {
         return respCycle;
     }
 
-    if ((req.type != PUTS /*discard clean writebacks*/) && zinfo->eventRecorders[req.srcId]) {
-        Address addr = req.lineAddr << lineBits;
+    // For GETS, GETX, and PUTX, need to simulate memory contention in weave phase!
+    if (req.type != PUTS /*discard clean writebacks*/) {
+
+        // Get the cacheblock address
+        Address addr = req.lineAddr << lineBits; // We use cacheblock granularity for DRAMSim transactions
         bool isWrite = (req.type == PUTX || req.flags & MemReq::PKTIN);
 
-        if(req.type == PUTX) {
+        // Compute the estimated response time here for a read or write request
+        // for the bound phase.
+        respCycle = req.cycle + (isWrite? minWrLatency : minRdLatency);
+        assert(respCycle > req.cycle);
+
+
+
+        // If CXL interface is attached, then pass the traffic through it!
+        if (interface != nullptr) {
+            // Account for the memory access through CXL interface.
+            if (isWrite) {
+                interface->accessTX(64+8, "mem"); //extra time to get to device
+                interface->accessRX(8, "mem"); //ack returning from memory
+                //interface->accessRX(64); //extra time to return from device
+                //info("Interface added %d cycles to write memory access latency.", extraLat);
+            } else {
+                interface->accessTX(8, "mem"); //send request to device
+                interface->accessRX(64+8, "mem"); //get cache block back - data plus metadata
+                //info("Interface added %d cycles to read memory access latency.", extraLat);
+            }
+        }
+
+        if (req.type == PUTX) {
             if (req.is(MemReq::INGR_EVCT)) {
                 dirty_evict_ing.inc();
-            }
-            else if (req.is(MemReq::EGR_EVCT)) {
+            } else if (req.is(MemReq::EGR_EVCT)) {
                 dirty_evict_egr.inc();
             }
         }
-
-        if(req.is(MemReq::PKTIN)){
+        if (req.is(MemReq::PKTIN)) {
             nic_ingr_get.inc();
         }
 
-        DRAMSimAccEvent* memEv = new (zinfo->eventRecorders[req.srcId]) DRAMSimAccEvent(this, isWrite, addr, domain);
-        memEv->setMinStartCycle(req.cycle);
-        TimingRecord tr = {addr, req.cycle, respCycle, req.type, memEv, memEv};
-        zinfo->eventRecorders[req.srcId]->pushRecord(tr);
+        if(zinfo->eventRecorders[req.srcId]) {
+            DRAMSimAccEvent *memEv =
+                    new(zinfo->eventRecorders[req.srcId]) DRAMSimAccEvent(this, isWrite, addr,
+                                                                          domain,
+                                                                          preDelay,
+                                                                          (isWrite? postDelayWr : postDelayRd));
+            memEv->setMinStartCycle(req.cycle);
+            TimingRecord tr = {addr, req.cycle, respCycle, req.type, memEv, memEv};
+            zinfo->eventRecorders[req.srcId]->pushRecord(tr);
+        }
     }
+
 
     return respCycle;
 }
@@ -327,6 +377,8 @@ uint64_t DRAMSimMemory::access(MemReq& req) {
 uint32_t DRAMSimMemory::tick(uint64_t cycle) {
     dramCore->update();
     curCycle++;
+    //dmsg("Tick event: StartCycle: %ld  Nextcycle: %ld", cycle, cycle+1);
+    //dmsg("Called tick() in zSim: cycle: %ld  curCycle: %ld", cycle, curCycle);
     return 1;
 }
 
@@ -334,13 +386,52 @@ uint32_t DRAMSimMemory::tick(uint64_t cycle) {
 // into a tracker for later response!
 void DRAMSimMemory::enqueue(DRAMSimAccEvent* ev, uint64_t cycle) {
     //info("[%s] %s access to %lx added at %ld, %ld inflight reqs", getName(), ev->isWrite()? "Write" : "Read", ev->getAddr(), cycle, inflightRequests.size());
+    //dmsg("Adding transaction to DRAMSim. addr: %ld  isWrite: %d  cycle: %ld",ev->getAddr(), ev->isWrite(), cycle);
     dramCore->addTransaction(ev->isWrite(), ev->getAddr());
     inflightRequests.insert(std::pair<Address, DRAMSimAccEvent*>(ev->getAddr(), ev));
     ev->hold();
 }
 
 // DRAMSim callback functions
-void DRAMSimMemory::DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t memCycle) {
+void DRAMSimMemory::DRAM_return_cb(uint32_t id, uint64_t addr, uint64_t returnCycle) {
+    std::multimap<uint64_t, DRAMSimAccEvent *>::iterator it = inflightRequests.find(addr);
+    assert((it != inflightRequests.end()));
+
+    DRAMSimAccEvent *ev = it->second;
+    //dmsg("id: %d write: %d addr: %ld startCycle: %ld  currCycle: %ld returnCycle: %ld", id, ev->isWrite(), addr, ev->sCycle, curCycle, returnCycle);
+
+    //std::cout<<"id: "<<id<<" write: "<<ev->isWrite()<<" addr: "<<addr<<" returnCycle: "<<returnCycle<<" startCycle: "<<ev->sCycle<<std::endl;
+
+    uint64_t doneCycle = curCycle + 1;
+    uint32_t lat = 0;
+
+    if (ev->isWrite()) {
+        if (interface != nullptr) {
+            //doneCycle += minWrLatency + interface->currentExtraLatencyTX();
+            doneCycle += interface->currentExtraLatencyTX();
+        }
+        lat = (doneCycle + preDelay + postDelayWr) - ev->sCycle;
+        profWrites.inc();
+        profTotalWrLat.inc(lat);
+
+    } else {
+        if (interface != nullptr) {
+            //doneCycle += minRdLatency + interface->currentExtraLatencyTX() + interface->currentExtraLatencyRX();
+            doneCycle += interface->currentExtraLatencyTX() + interface->currentExtraLatencyRX();
+        }
+        lat = (doneCycle + preDelay + postDelayRd) - ev->sCycle;
+        profReads.inc();
+        profTotalRdLat.inc(lat);
+        uint32_t bucket = std::min(NUMBINS - 1, lat / BINSIZE);
+        latencyHist.inc(bucket, 1);
+    }
+    ev->release();
+    //std::cout<<"id: "<<id<<" write: "<<ev->isWrite()<<" addr: "<<addr<<" doneCycle: "<<doneCycle<<" startCycle: "<<ev->sCycle<<std::endl;
+    ev->done(doneCycle);
+    inflightRequests.erase(it);
+}
+
+/*void DRAMSimMemory::DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t memCycle) {
     std::multimap<uint64_t, DRAMSimAccEvent*>::iterator it = inflightRequests.find(addr);
     assert((it != inflightRequests.end()));
     DRAMSimAccEvent* ev = it->second;
@@ -360,11 +451,47 @@ void DRAMSimMemory::DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t mem
     ev->done(curCycle+1);
     inflightRequests.erase(it);
     //info("[%s] %s access to %lx DONE at %ld (%ld cycles), %ld inflight reqs", getName(), it->second->isWrite()? "Write" : "Read", it->second->getAddr(), curCycle, curCycle-it->second->sCycle, inflightRequests.size());
+}*/
+void DRAMSimMemory::DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t memCycle) {
+    std::multimap<uint64_t, DRAMSimAccEvent*>::iterator it = inflightRequests.find(addr);
+    assert((it != inflightRequests.end()));
+    DRAMSimAccEvent* ev = it->second;
+    assert_msg(!ev->isWrite(),"Request in not a read complete callback for addr: %lx",ev->getAddr());
+    uint64_t doneCycle = curCycle+1;
+    if(interface!= nullptr) {
+        doneCycle += interface->currentExtraLatencyTX() + interface->currentExtraLatencyRX();
+    }
+    uint32_t lat = doneCycle - ev->sCycle;
+    profReads.inc();
+    profTotalRdLat.inc(lat);
+
+    uint32_t bucket = std::min(NUMBINS-1, lat/BINSIZE);
+    latencyHist.inc(bucket, 1);
+    ev->release();
+    ev->done(doneCycle);
+    inflightRequests.erase(it);
+    //info("[%s] %s access to %lx DONE at %ld (%ld cycles), %ld inflight reqs", getName(), it->second->isWrite()? "Write" : "Read", it->second->getAddr(), curCycle, curCycle-it->second->sCycle, inflightRequests.size());
 }
 void DRAMSimMemory::DRAM_write_return_cb(uint32_t id, uint64_t addr, uint64_t memCycle) {
     //Same as read for now
-    DRAM_read_return_cb(id, addr, memCycle);
+    //DRAM_read_return_cb(id, addr, memCycle);
+    std::multimap<uint64_t, DRAMSimAccEvent*>::iterator it = inflightRequests.find(addr);
+    assert((it != inflightRequests.end()));
+    DRAMSimAccEvent* ev = it->second;
+    assert_msg(ev->isWrite(),"Request in not a write complete callback for addr: %lx",ev->getAddr());
+    uint64_t doneCycle = curCycle+1;
+    if(interface!= nullptr) {
+        doneCycle += interface->currentExtraLatencyTX();
+    }
+    uint32_t lat = doneCycle - ev->sCycle;
+    profWrites.inc();
+    profTotalWrLat.inc(lat);
+    ev->release();
+    ev->done(doneCycle);
+    inflightRequests.erase(it);
 }
+
+
 
 #else //no dramsim, have the class fail when constructed
 
