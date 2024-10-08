@@ -94,7 +94,7 @@ BaseCache* BuildCacheBank(Config& config, const std::string& prefix, g_string& n
 
     uint32_t lineSize = zinfo->lineSize;
     assert(lineSize > 0); //avoid config deps
-    if (bankSize % lineSize != 0) panic("%s: Bank size must be a multiple of line size", name.c_str());
+    if (bankSize % lineSize != 0) panic("%s: Bank size must be a multiple of line size. bankSize: %ld lineSize: %ld", name.c_str(),bankSize,lineSize);
 
     uint32_t numLines = bankSize/lineSize;
 
@@ -1249,13 +1249,13 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     std::stringstream ss;
     ss << "CXL";
     g_string name(ss.str().c_str());
-    uint32_t iface_bw = config.get<uint32_t>("sim.cxl_bw", 128); //GB/s
-    uint32_t iface_lat = config.get<uint32_t>("sim.cxl_lat", 50); //ns
-    bool use_cxl = config.get<bool>("sim.use_cxl", false);
-    std::string linkedCtrls = config.get<const char*>("sim.controllers_to_cxl", "");
+    uint32_t iface_bw = config.get<uint32_t>("sys.cxl.bandwidthPerDirection_GiBps", 128); //GB/s
+    uint32_t iface_lat = config.get<uint32_t>("sys.cxl.latencyPerDirection_ns", 50); //ns
+    bool use_cxl = config.get<bool>("sys.cxl.enableCXL", false);
+    std::string linkedCtrls = config.get<const char*>("sys.cxl.memoryControllersAttachedToCXL", "");
 
     if (use_cxl) {
-      info("\nInstantiating a CXL interface with %d GB/s bandwidth and %d ns unloaded latency PER DIRECTION.\n", iface_bw, iface_lat);
+      info("\nInstantiating a CXL interface with %d GiB/s bandwidth and %d ns unloaded latency PER DIRECTION.\n", iface_bw, iface_lat);
       nicInfo->interface = new CXLInterface(iface_bw, iface_lat, name);
 
       nicInfo->interface->interfaceCtrls = ParseList<uint32_t>(linkedCtrls, ",");
