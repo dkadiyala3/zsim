@@ -44,20 +44,25 @@ class DRAMSimAccEvent : public TimingEvent {
         DRAMSimMemory* dram;
         bool write;
         Address addr;
-
+        std::string msg;
+        uint32_t preDelay, postDelay;
+        uint64_t cxlExtraLatencyTX, cxlExtraLatencyRX;
     public:
         uint64_t sCycle;
         DRAMSimAccEvent(DRAMSimMemory* _dram, bool _write,
                         Address _addr, int32_t domain,
-                        uint32_t _preDelay, uint32_t _postDelay
+                        uint32_t _preDelay, uint32_t _postDelay,
+                        uint64_t _cxlExtraLatencyTX, uint64_t _cxlExtraLatencyRX
                         ):
                         TimingEvent(_preDelay, _postDelay, domain),
-                        dram(_dram), write(_write), addr(_addr) {}
+                        dram(_dram), write(_write), addr(_addr),
+                        preDelay(_preDelay), postDelay(_postDelay),
+                        cxlExtraLatencyTX(_cxlExtraLatencyTX),/* store current cxl queuing latencies*/
+                        cxlExtraLatencyRX(_cxlExtraLatencyRX){}
 
         bool isWrite() const {
             return write;
         }
-
         Address getAddr() const {
             return addr;
         }
@@ -68,6 +73,25 @@ class DRAMSimAccEvent : public TimingEvent {
             sCycle = startCycle;
             dram->enqueue(this, startCycle);
         }
+
+        // Function to display more information about the event
+        std::string str() override{
+            std::stringstream ss;
+            ss << "DRAMSimAccEvent scheduled at startCycle: " << sCycle
+               << ", iswrite " << write
+               << ", addr: " << addr
+               << ", predelay: " << preDelay
+               << ", postdelay: " << postDelay << "\n";
+            return msg;
+        }
+
+        // Helpers to return the stored cxl queueing latencies
+        uint64_t getCxlExtraLatencyTX(){return this->cxlExtraLatencyTX;}
+        uint64_t getCxlExtraLatencyRX(){return this->cxlExtraLatencyRX;}
+
+        // Helpers to return the stored cxl queueing latencies
+        uint32_t getPreDelay(){return this->preDelay;}
+        uint32_t getPostDelay(){return this->postDelay;}
 };
 
 // Constructor to initialize the DRAMSimMemory instance.
@@ -131,7 +155,6 @@ DRAMSimMemory::DRAMSimMemory(std::string& dramTechIni, std::string& dramSystemIn
     lastPrintPhase_arrvWrAccs=0;
     lastPrintPhase = 0;
 }
-
 void DRAMSimMemory::initStats(AggregateStat* parentStat) {
     AggregateStat* memStats = new AggregateStat();
     memStats->init(name.c_str(), "Memory controller stats");
@@ -153,25 +176,24 @@ void DRAMSimMemory::initStats(AggregateStat* parentStat) {
 
     parentStat->append(memStats);
 }
-
 void DRAMSimMemory::EstimateBandwidth() {
     // Access Count
     // Parse the controller id from its name
     uint32_t id = std::stoi(name.substr(4).c_str());
-
     uint64_t totalAccesses = profReads.get() + profWrites.get();
-    //float curBandwidth = ((totalAccesses - lastAccesses)) / ((zinfo->numPhases-lastPhase)*(zinfo->phaseLength)); //((realTime-lastTime)*0.001);
 
     // lineSize= dramCore->getTransactionSize();  // Somehow this keeps giving zeros randomly in different phases.
     //if(dramCore->getTransactionSize() != 64) {
     //    dmsg("Phase: %ld  mem-%d  TRANSACTION_SIZE: %d", zinfo->numPhases, id, dramCore->getTransactionSize());
     //}
     // std::cout<<"Phase: "<<zinfo->numPhases<<" mem-"<<id<<" TRANSACTION_SIZE: "<<lineSize<<std::endl;
-    //
+
+    // Formula to compute the bandwidth:
     // bytes     cycles      1         GiB
     // -----  *  ------  *  ---    =   ----
     // cycle     sec       (10^9)      sec
-    //
+
+
     float curBandwidth = ((totalAccesses - lastAccesses) * lineSize * cpuFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
     float curRdBw = ((profReads.get() - lastRdAcc) * lineSize * cpuFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
     float curWrBw = ((profWrites.get() - lastWrAcc) * lineSize * cpuFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
@@ -198,7 +220,7 @@ void DRAMSimMemory::EstimateBandwidth() {
         lastPrintPhase_arrvWrAccs = arrvWrAccs.get();
     }
 
-
+    // old bandwidth estimation code.
 	if(midx<200000-1){
 		mem_bwdth[midx++] = curBandwidth;
         mem_bwdth[midx] = 1000000.0;
@@ -206,13 +228,14 @@ void DRAMSimMemory::EstimateBandwidth() {
             zinfo->mem_bw_len=midx;
         }
 	}
+
+    // reset the counters for next print phase.
     lastAccesses = totalAccesses;
     lastRdAcc = profReads.get();
     lastWrAcc = profWrites.get();
 
     lastPhase = zinfo->numPhases;
 }
-
 bool is_rb_addr_mine(Address lineaddr){
     uint64_t num_cores = zinfo->numCores;
     for(int i=0; i<num_cores;i++){
@@ -229,9 +252,9 @@ bool is_rb_addr_mine(Address lineaddr){
     }
     return false;
 }
-
 uint64_t DRAMSimMemory::access(MemReq& req) {
 
+    // check if this is a no-record control message.
     bool no_record = ((req.flags) & (MemReq::NORECORD)) != 0;
 
     if(req.type == CLEAN) {
@@ -345,8 +368,15 @@ uint64_t DRAMSimMemory::access(MemReq& req) {
                 interface->accessRX(64+8, "mem"); //get cache block back - data plus metadata
                 //info("Interface added %d cycles to read memory access latency.", extraLat);
             }
+
+            // Here we add the current Queueing latencies from the CXL interface based on the mem request type
+            // Remember, the current queueing latencies reported during this bound phase are computed based on CXL
+            // accesses happened during previous bound phase! Refer to CXLInterface::accessTX and CXLInterface::accessRX
+            respCycle += isWrite ? interface->currentExtraLatencyTX() :
+                                   (interface->currentExtraLatencyTX() + interface->currentExtraLatencyRX());
         }
 
+        // NIC specific functions.
         if (req.type == PUTX) {
             if (req.is(MemReq::INGR_EVCT)) {
                 dirty_evict_ing.inc();
@@ -363,7 +393,9 @@ uint64_t DRAMSimMemory::access(MemReq& req) {
                     new(zinfo->eventRecorders[req.srcId]) DRAMSimAccEvent(this, isWrite, addr,
                                                                           domain,
                                                                           preDelay,
-                                                                          (isWrite? postDelayWr : postDelayRd));
+                                                                          (isWrite? postDelayWr : postDelayRd),
+                                                                          interface->currentExtraLatencyTX(),
+                                                                          interface->currentExtraLatencyRX());
             memEv->setMinStartCycle(req.cycle);
             TimingRecord tr = {addr, req.cycle, respCycle, req.type, memEv, memEv};
             zinfo->eventRecorders[req.srcId]->pushRecord(tr);
@@ -378,7 +410,6 @@ uint32_t DRAMSimMemory::tick(uint64_t cycle) {
     dramCore->update();
     curCycle++;
     //dmsg("Tick event: StartCycle: %ld  Nextcycle: %ld", cycle, cycle+1);
-    //dmsg("Called tick() in zSim: cycle: %ld  curCycle: %ld", cycle, curCycle);
     return 1;
 }
 
@@ -400,33 +431,50 @@ void DRAMSimMemory::DRAM_return_cb(uint32_t id, uint64_t addr, uint64_t returnCy
     DRAMSimAccEvent *ev = it->second;
     //dmsg("id: %d write: %d addr: %ld startCycle: %ld  currCycle: %ld returnCycle: %ld", id, ev->isWrite(), addr, ev->sCycle, curCycle, returnCycle);
 
-    //std::cout<<"id: "<<id<<" write: "<<ev->isWrite()<<" addr: "<<addr<<" returnCycle: "<<returnCycle<<" startCycle: "<<ev->sCycle<<std::endl;
-
+    // Compute the cycle at which DRAMSim callback came in.
+    // Remember we do not rely on the DRAMsim's clock, instead we count time on zSim side
+    // When the DRAMSim responds with a callback, we lookup the event based on the addr and
+    // process the compute the difference between the zsim's clock timestamps for start and done cycles.
     uint64_t doneCycle = curCycle + 1;
     uint32_t lat = 0;
 
     if (ev->isWrite()) {
         if (interface != nullptr) {
-            //doneCycle += minWrLatency + interface->currentExtraLatencyTX();
-            doneCycle += interface->currentExtraLatencyTX();
+            // Add the cxl queueing latencies stored inside the event to avoid
+            // timing issues. Read the git commit message to understand more!
+            // For write we ignore the RX path on CXL
+            doneCycle += ev->getCxlExtraLatencyTX();
         }
-        lat = (doneCycle + preDelay + postDelayWr) - ev->sCycle;
+
+        // Include the preDelay and postDelay of the event to compute the total latency of the request
+        lat = (doneCycle + ev->getPreDelay() + ev->getPostDelay()) - ev->sCycle;
         profWrites.inc();
         profTotalWrLat.inc(lat);
 
     } else {
         if (interface != nullptr) {
-            //doneCycle += minRdLatency + interface->currentExtraLatencyTX() + interface->currentExtraLatencyRX();
-            doneCycle += interface->currentExtraLatencyTX() + interface->currentExtraLatencyRX();
+            // Add the cxl queueing latencies stored inside the event to avoid
+            // timing issues. Read the git commit message to understand more!
+            // For read TX and RX paths of CXL are involved
+            doneCycle += ev->getCxlExtraLatencyTX() + ev->getCxlExtraLatencyRX();
         }
-        lat = (doneCycle + preDelay + postDelayRd) - ev->sCycle;
+
+        // Include the preDelay and postDelay of the event to compute the total latency of the request
+        lat = (doneCycle + ev->getPreDelay() + ev->getPostDelay()) - ev->sCycle;
         profReads.inc();
         profTotalRdLat.inc(lat);
+
+        // Also capture the read latency histogram for the memory requests.
         uint32_t bucket = std::min(NUMBINS - 1, lat / BINSIZE);
         latencyHist.inc(bucket, 1);
     }
+
+    // Done processing the event. Release and mark it done and remove it from the tracker.
     ev->release();
     //std::cout<<"id: "<<id<<" write: "<<ev->isWrite()<<" addr: "<<addr<<" doneCycle: "<<doneCycle<<" startCycle: "<<ev->sCycle<<std::endl;
+
+    // Note: Here we only pass the doneCycle to the event, since the timing event's done() and parentDone() functions
+    // add the preDelay and postDelay to the doneCycle;
     ev->done(doneCycle);
     inflightRequests.erase(it);
 }
@@ -452,6 +500,7 @@ void DRAMSimMemory::DRAM_return_cb(uint32_t id, uint64_t addr, uint64_t returnCy
     inflightRequests.erase(it);
     //info("[%s] %s access to %lx DONE at %ld (%ld cycles), %ld inflight reqs", getName(), it->second->isWrite()? "Write" : "Read", it->second->getAddr(), curCycle, curCycle-it->second->sCycle, inflightRequests.size());
 }*/
+/*
 void DRAMSimMemory::DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t memCycle) {
     std::multimap<uint64_t, DRAMSimAccEvent*>::iterator it = inflightRequests.find(addr);
     assert((it != inflightRequests.end()));
@@ -490,7 +539,7 @@ void DRAMSimMemory::DRAM_write_return_cb(uint32_t id, uint64_t addr, uint64_t me
     ev->done(doneCycle);
     inflightRequests.erase(it);
 }
-
+*/
 
 
 #else //no dramsim, have the class fail when constructed
