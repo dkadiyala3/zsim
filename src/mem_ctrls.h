@@ -57,6 +57,8 @@ class CXLInterface  : public GlobAlloc {
     uint32_t zeroLoadLatency;
     uint32_t curLatencyTX;
     uint32_t curLatencyRX;
+
+
     uint32_t latency;
 
     PAD();
@@ -73,6 +75,8 @@ class CXLInterface  : public GlobAlloc {
     Counter curPhaseRXBytesMem;
     Counter curPhaseTXBytesIO;
     Counter curPhaseRXBytesIO;
+
+
 
     g_string name; //barely used
     lock_t updateTXLock, updateRXLock, printLock;
@@ -111,6 +115,7 @@ class CXLInterface  : public GlobAlloc {
     uint32_t getUnloadedLat() {return zeroLoadLatency;}
     uint32_t currentExtraLatencyRX() {return curLatencyRX - zeroLoadLatency;}
     uint32_t currentExtraLatencyTX() {return curLatencyTX - zeroLoadLatency;}
+
 
   private:
     void updateTXLatency();

@@ -62,7 +62,7 @@ int main(int argc, char* argv[]) {
 
     // Pin the core to a specific core to avoid contention
     // with the network app herd
-   /* const pid_t pid = getpid();
+    /*const pid_t pid = getpid();
     cpu_set_t cpuset;
     CPU_ZERO(&cpuset);
 
@@ -114,13 +114,13 @@ int main(int argc, char* argv[]) {
         uint64_t endCycles = 0;
 
         // ROI Begin
-        zsim_roi_begin();
-        register_buffer((void*)(nullptr), (void*)0x20); // Custom NOP. Does nothing.
+        //zsim_roi_begin();
+        //register_buffer((void*)(nullptr), (void*)0x20); // Custom NOP. Does nothing.
 
         startCycles = getRdtsc();
         //register_buffer((void*)(&zsim_done), (void*)0x18); // Register this as MEMHOG app
 
-        register_buffer((void*)(nullptr), (void*)0x15); // Register this as non-network core
+        //register_buffer((void*)(nullptr), (void*)0x15); // Register this as non-network core
 
         //while (!(*zsim_done)) {
             //for(stride=0; stride<16; stride+=8) {
@@ -143,13 +143,13 @@ int main(int argc, char* argv[]) {
         endCycles = getRdtsc();
 
         // DUMP Stats here
-        zsim_dump(0);
+        //zsim_dump(0);
 
         // Signal to turn off the NIC egress app.
-        register_buffer((void*) 0, (void*) 0x30);
+        //register_buffer((void*) 0, (void*) 0x30);
 
         // ROI End
-        zsim_roi_end();
+        //zsim_roi_end();
 
         printf("[POINTER_CHASER] cycles elapsed: %ld\n",(endCycles-startCycles));
 

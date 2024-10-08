@@ -672,7 +672,7 @@ int main(int argc, char *argv[]) {
     if (numProcs == 0) panic("No process config found. Config file needs at least a process0 entry");
 
     //Wait for all processes to finish
-    int sleepLength = 10;
+    int sleepLength = 300;
     GlobSimInfo* zinfo = nullptr;
     int32_t secsStalled = 0;
     int64_t lastNumPhases = 0;
@@ -788,12 +788,13 @@ int main(int argc, char *argv[]) {
                 }
             }
         }*/
-        for (int i = 0; i < MAX_CHILDREN; i++) {
-            if (childInfo[i].status == PS_RUNNING) {
-                //std::cout << i << " " << childInfo[i].pid << std::endl;
-                dmsg(" Proc: %d PID: %d %s", i, childInfo[i].pid, childInfo[i].name.c_str());
-            }
-        }
+       // for (int i = 0; i < MAX_CHILDREN; i++) {
+       //     if (childInfo[i].status == PS_RUNNING) {
+       //         //std::cout << i << " " << childInfo[i].pid << std::endl;
+       //         dmsg(" Proc: %d PID: %d %s", i, childInfo[i].pid, childInfo[i].name.c_str());
+       //     }
+       // }
+        info("Active procs running: %d", getNumChildren());
         info("----------------------------------------------------------------------");
     }
 
