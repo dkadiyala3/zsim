@@ -35,6 +35,15 @@ close($fh);
 ##print "Average smoothedPhase accesses are : ".($smoothPhaseAccs/$count)."\n\n";
 
 
+my %cumlative=(
+    "rdtscCycles" => 0,
+    "instrs"      => 0,
+    "phases"      => 0,
+    "cycles"      => 0,
+    "cCyles"      => 0,
+    "ipc"         => 0
+);
+
 my @cores = (0,1,2,3);
    print "core, rdtscCycles, #instrs, #phases, #cycles, #cCyles, ipc\n";
 foreach (@cores) {
@@ -45,8 +54,25 @@ foreach (@cores) {
     my $phases = ceil($cycles/1000);
     my $ipc = sprintf("%0.2f",$instrs/$cycles);
 
-    print "OCore1-$_\, $rdtscCycles[$_]\, $instrs\, $phases\, $cycles\, $cCycles, $ipc\n"; 
+    print "OCore1-$_\, $rdtscCycles[$_]\, $instrs\, $phases\, $cycles\, $cCycles, $ipc\n";
+
+    $cumlative{"rdtscCycles"} += $rdtscCycles[$_];
+    $cumlative{"instrs"} += $instrs;
+    $cumlative{"phases"} += $phases;
+    $cumlative{"cycles"} += $cycles;
+    $cumlative{"cCycles"} += $cCycles;
+    $cumlative{"ipc"} += $ipc;
 }
+print "--------------------------------------------------------\n";
+printf("Average:, %d, %d, %d, %d, %d, %0.2f\n",
+         ceil($cumlative{"rdtscCycles"}/scalar(@cores)),
+         ceil($cumlative{"instrs"}/scalar(@cores)),
+         ceil($cumlative{"phases"}/scalar(@cores)),
+         ceil($cumlative{"cycles"}/scalar(@cores)),
+         ceil($cumlative{"cCycles"}/scalar(@cores)),
+         $cumlative{"ipc"}/scalar(@cores)
+);
+print "--------------------------------------------------------\n";
 
 
 
