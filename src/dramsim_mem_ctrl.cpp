@@ -389,13 +389,21 @@ uint64_t DRAMSimMemory::access(MemReq& req) {
         }
 
         if(zinfo->eventRecorders[req.srcId]) {
-            DRAMSimAccEvent *memEv =
-                    new(zinfo->eventRecorders[req.srcId]) DRAMSimAccEvent(this, isWrite, addr,
-                                                                          domain,
-                                                                          preDelay,
-                                                                          (isWrite? postDelayWr : postDelayRd),
-                                                                          interface->currentExtraLatencyTX(),
-                                                                          interface->currentExtraLatencyRX());
+            DRAMSimAccEvent *memEv;
+            if(interface != nullptr) {
+                memEv = new(zinfo->eventRecorders[req.srcId]) DRAMSimAccEvent(this, isWrite, addr,
+                                                                              domain,
+                                                                              preDelay,
+                                                                              (isWrite ? postDelayWr : postDelayRd),
+                                                                              interface->currentExtraLatencyTX(),
+                                                                              interface->currentExtraLatencyRX());
+            }else{
+                memEv = new(zinfo->eventRecorders[req.srcId]) DRAMSimAccEvent(this, isWrite, addr,
+                                                                              domain,
+                                                                              preDelay,
+                                                                              (isWrite ? postDelayWr : postDelayRd),
+                                                                              0,0);
+            }
             memEv->setMinStartCycle(req.cycle);
             TimingRecord tr = {addr, req.cycle, respCycle, req.type, memEv, memEv};
             zinfo->eventRecorders[req.srcId]->pushRecord(tr);
