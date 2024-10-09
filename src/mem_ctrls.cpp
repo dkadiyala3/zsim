@@ -140,11 +140,11 @@ void CXLInterface::updateTXLatency() {
   double load = demand/bandwidth;
 
   //Clamp load
-  if (load > 0.95) {
+  if (load > 0.9990) {
       //warn("MC: Load exceeds limit, %f, clamping, curPhaseAccesses %d, smoothed %f, phase %ld", load, curPhaseAccesses, smoothedPhaseAccesses, zinfo->numPhases);
-      //warn("MC: Load exceeds limit, %f, clamping, bandwidth %f, curPhaseAccesses %d, smoothed %f, phase %ld",
-      //     load, bandwidth, curPhaseTXBytes.get(), smoothedBytesTXed, zinfo->numPhases);
-      load = 0.95;
+       warn("MC: Load exceeds limit on TX path, %f, clamping, bandwidth %f, curPhaseAccesses %d, smoothed %f, phase %ld",
+            load, bandwidth, curPhaseTXBytes.get(), smoothedBytesTXed, zinfo->numPhases);
+      load = 0.9990;
       profClampedLoadsTX.inc();
   }
 
@@ -171,9 +171,11 @@ void CXLInterface::updateRXLatency() {
   double load = demand/bandwidth;
 
   //Clamp load
-  if (load > 0.95) {
-      warn("MC: Load exceeds limit, %f, clamping, curPhaseAccesses %d, smoothed %f, phase %ld", load, curPhaseAccesses, smoothedPhaseAccesses, zinfo->numPhases);
-      load = 0.95;
+  if (load > 0.9990) {
+      //warn("MC: Load exceeds limit, %f, clamping, curPhaseAccesses %d, smoothed %f, phase %ld", load, curPhaseAccesses, smoothedPhaseAccesses, zinfo->numPhases);
+      warn("MC: Load exceeds limit on RX path, %f, clamping, bandwidth %f, curPhaseAccesses %d, smoothed %f, phase %ld",
+           load, bandwidth, curPhaseRXBytes.get(), smoothedBytesRXed, zinfo->numPhases);
+      load = 0.9990;
       profClampedLoadsRX.inc();
   }
 
