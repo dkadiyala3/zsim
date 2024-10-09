@@ -70,10 +70,11 @@ uint64_t SimpleMemory::access(MemReq& req) {
     For simplicity, assume that packing of 2 headers per slot is achieved. Emulate this by incurring 8B of data transfer per header
     Currently this is done by having the caller of accessTX(), accessRX() include these additional bytes
 */
-CXLInterface::CXLInterface(uint32_t _bandwidth, uint32_t _latency,
+CXLInterface::CXLInterface(uint32_t _bandwidth, uint32_t _latency, double _loadThresh,
                            g_string& _name
                            ):
-                           bandwidth(_bandwidth), latency(_latency), name(_name){
+                           bandwidth(_bandwidth), latency(_latency),
+                           loadThresh(_loadThresh),name(_name){
   lastTXPhase = 0;
   lastRXPhase = 0;
 
@@ -140,11 +141,11 @@ void CXLInterface::updateTXLatency() {
   double load = demand/bandwidth;
 
   //Clamp load
-  if (load > 0.9990) {
+  if (load > loadThresh) {
       //warn("MC: Load exceeds limit, %f, clamping, curPhaseAccesses %d, smoothed %f, phase %ld", load, curPhaseAccesses, smoothedPhaseAccesses, zinfo->numPhases);
        warn("MC: Load exceeds limit on TX path, %f, clamping, bandwidth %f, curPhaseAccesses %d, smoothed %f, phase %ld",
             load, bandwidth, curPhaseTXBytes.get(), smoothedBytesTXed, zinfo->numPhases);
-      load = 0.9990;
+      load = loadThresh;
       profClampedLoadsTX.inc();
   }
 
@@ -171,11 +172,12 @@ void CXLInterface::updateRXLatency() {
   double load = demand/bandwidth;
 
   //Clamp load
-  if (load > 0.9990) {
+  if (load > loadThresh) {
       //warn("MC: Load exceeds limit, %f, clamping, curPhaseAccesses %d, smoothed %f, phase %ld", load, curPhaseAccesses, smoothedPhaseAccesses, zinfo->numPhases);
       warn("MC: Load exceeds limit on RX path, %f, clamping, bandwidth %f, curPhaseAccesses %d, smoothed %f, phase %ld",
            load, bandwidth, curPhaseRXBytes.get(), smoothedBytesRXed, zinfo->numPhases);
-      load = 0.9990;
+      load = loadThresh;
+
       profClampedLoadsRX.inc();
   }
 

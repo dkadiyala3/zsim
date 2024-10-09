@@ -60,6 +60,7 @@ class CXLInterface  : public GlobAlloc {
 
 
     uint32_t latency;
+    double loadThresh;
 
     PAD();
 
@@ -85,7 +86,8 @@ class CXLInterface  : public GlobAlloc {
   public:
     std::vector<uint32_t> interfaceCtrls;
 
-    CXLInterface(uint32_t bandwidth, uint32_t latency, g_string& _name);
+    CXLInterface(uint32_t bandwidth, uint32_t latency,
+                 double loadThresh, g_string& _name);
 
     void initStats(AggregateStat* parentStat);
     /*void initStats(AggregateStat* parentStat) {
