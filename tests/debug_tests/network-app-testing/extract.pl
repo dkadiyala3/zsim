@@ -36,14 +36,16 @@ close($fh);
 
 
 my @cores = (0,1,2,3);
+   print "core, rdtscCycles, #instrs, #phases, #cycles, #cCyles, ipc\n";
 foreach (@cores) {
     my $ref = $data{"root"}{"OCore1"};
     my $instrs = $ref->{"OCore1-$_"}{"instrs"}{"value"};
     my $cycles = $ref->{"OCore1-$_"}{"cycles"}{"value"};
     my $cCycles = $ref->{"OCore1-$_"}{"cCycles"}{"value"};
     my $phases = ceil($cycles/1000);
+    my $ipc = sprintf("%0.2f",$instrs/$cycles);
 
-    print "OCore1-$_\, $rdtscCycles[$_]\, $instrs\, $phases\, $cycles\, $cCycles\n"; 
+    print "OCore1-$_\, $rdtscCycles[$_]\, $instrs\, $phases\, $cycles\, $cCycles, $ipc\n"; 
 }
 
 
