@@ -79,6 +79,8 @@ class RefreshEvent : public TimingEvent, public GlobAlloc {
             panic("This is queued directly");
         }
 
+        // Refresh the memory and requeue the event to execute after
+        // the memory refresh Interval from current cycle
         void simulate(uint64_t startCycle) {
             mem->refresh(startCycle);
             requeue(startCycle + refInterval);
