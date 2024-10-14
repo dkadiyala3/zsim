@@ -137,14 +137,24 @@ def buildSim(cppFlags, dir, type, pgo=None):
         env["PINLIBS"] += ["polarssl"]
         env["CPPFLAGS"] += " -D_WITH_POLARSSL_=1 "
 
-    # Only include DRAMSim if available
-    if "DRAMSIMPATH" in os.environ:
-        DRAMSIMPATH = os.environ["DRAMSIMPATH"]
-        env["LINKFLAGS"] += " -Wl,-R" + DRAMSIMPATH
-        env["PINLIBPATH"] += [DRAMSIMPATH]
-        env["CPPPATH"] += [DRAMSIMPATH]
+    # Only include DRAMSim2 if available
+    if "DRAMSIM2PATH" in os.environ:
+        DRAMSIM2PATH = os.environ["DRAMSIM2PATH"]
+        env["LINKFLAGS"] += " -Wl,-R" + DRAMSIM2PATH
+        env["PINLIBPATH"] += [DRAMSIM2PATH]
+        env["CPPPATH"] += [DRAMSIM2PATH]
         env["PINLIBS"] += ["dramsim"]
-        env["CPPFLAGS"] += " -D_WITH_DRAMSIM_=1 "
+        env["CPPFLAGS"] += " -D_WITH_DRAMSIM2_=1 "
+
+    # Only include DRAMSim if available
+    if "DRAMSIM3PATH" in os.environ:
+        DRAMSIM3PATH = os.environ["DRAMSIM3PATH"]
+        env["LINKFLAGS"] += " -Wl,-R" + DRAMSIM3PATH
+        env["PINLIBPATH"] += [DRAMSIM3PATH]
+        env["CPPPATH"] += [joinpath(DRAMSIM3PATH,"src")]
+        env["PINLIBS"] += ["dramsim3"]
+        env["CPPFLAGS"] += " -D_WITH_DRAMSIM3_=1 "
+
 
     env["CPPPATH"] += ["."]
 

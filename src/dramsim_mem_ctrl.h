@@ -23,97 +23,20 @@
  * this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef DRAMSIM_MEM_CTRL_H_
-#define DRAMSIM_MEM_CTRL_H_
+#ifndef DRAMSIM2_MEM_CTRL_H_
+#define DRAMSIM2_MEM_CTRL_H_
 
 #include <map>
 #include <string>
+#include <functional>
 #include "g_std/g_string.h"
 #include "memory_hierarchy.h"
 #include "pad.h"
 #include "stats.h"
 #include "mem_ctrls.h" // To add the cxl functionality!
 
-namespace DRAMSim {
-    class MultiChannelMemorySystem;
-};
 
 class DRAMSimAccEvent;
-
-class DRAMSimMemory : public MemObject { //one DRAMSim controller
-    private:
-        g_string name;
-        uint32_t minInterfaceLatencyPerDirection;
-        uint32_t domain;
-
-        DRAMSim::MultiChannelMemorySystem* dramCore;
-
-        std::multimap<uint64_t, DRAMSimAccEvent*> inflightRequests;
-
-        uint32_t minWrLatency, minRdLatency;
-        uint32_t controllerSysLatency;
-        uint32_t preDelay, postDelayRd, postDelayWr;
-
-        // R/W stats
-        PAD();
-        uint64_t curCycle; //processor cycle, used in callbacks
-        uint64_t lastAccesses;
-        uint64_t lastRdAcc;
-        uint64_t lastWrAcc;
-        uint64_t lastPrintPhase_arrvTotlAccs;
-        uint64_t lastPrintPhase_arrvRdAccs;
-        uint64_t lastPrintPhase_arrvWrAccs;
-
-        uint64_t lastPhase;
-        lock_t statsLock;
-        uint64_t lastPrintPhase;
-
-        Counter profReads;
-        Counter profWrites;
-        Counter profTotalRdLat;
-        Counter profTotalWrLat;
-        Counter profAccs;
-        Counter total_access_count;
-        Counter dirty_evict_ing, dirty_evict_egr, nic_ingr_get,rb_dirty_evic_count;
-        Counter arrvRdAccs, arrvWrAccs;
-
-        VectorCounter latencyHist;
-        static const uint32_t BINSIZE = 5, NUMBINS = 400;
-        PAD();
-
-        CXLInterface *interface;
-
-    public:
-        DRAMSimMemory(std::string& dramTechIni, std::string& dramSystemIni,
-                      std::string& outputDir, std::string& traceName,
-                      uint32_t capacityMB, uint64_t cpuFreqHz,  uint32_t _controllerSysLatency,
-                      uint32_t _domain, const g_string& _name, CXLInterface* _interface);
-
-        const char* getName() {return name.c_str();}
-
-        void initStats(AggregateStat* parentStat);
-
-        // Record accesses
-        uint64_t access(MemReq& req);
-
-        // Event-driven simulation (phase 2)
-        uint32_t tick(uint64_t cycle);
-        void enqueue(DRAMSimAccEvent* ev, uint64_t cycle);
-
-        //virtual void EstimateBandwidth();
-        void EstimateBandwidth();
-        float mem_bwdth[200000];
-        int midx = 0;
-
-        // some useful variables
-        uint64_t cpuFreqHz;
-        uint32_t lineSize;
-
-    private:
-        void DRAM_read_return_cb(uint32_t id, uint64_t addr, uint64_t returnCycle);
-        void DRAM_write_return_cb(uint32_t id, uint64_t addr, uint64_t returnCycle);
-        void DRAM_return_cb(uint32_t id, uint64_t addr, uint64_t returnCycle);
-};
 
 //DRAMSIM does not support non-pow2 channels, so:
 // - Encapsulate multiple DRAMSim controllers
@@ -144,4 +67,161 @@ class SplitAddrMemory : public MemObject {
         }
 };
 
+class DRAMSimMemory : public MemObject {
+    protected:
+        g_string name;
+        uint32_t domain;
+        uint32_t capacityMiB;
+
+        // Tracks the inflight memory requests enqueued in DRAMsim core
+        std::multimap<uint64_t, DRAMSimAccEvent*> inflightRequests;
+
+        // DRAM interface latency parameters
+        uint32_t controllerSysLatency;
+        uint32_t minInterfaceLatencyPerDirection;
+        uint32_t minWrLatency, minRdLatency;
+        uint32_t preDelay, postDelayRd, postDelayWr;
+
+        // Lock to edit stats
+        lock_t statsLock;
+        uint32_t lineSize;
+
+        PAD();
+        uint64_t cpuFreqHz;
+        uint64_t curCycle; //processor cycle, used in callbacks
+        uint64_t lastAccesses;
+        uint64_t lastRdAcc;
+        uint64_t lastWrAcc;
+        uint64_t lastPrintPhase_arrvTotlAccs;
+        uint64_t lastPrintPhase_arrvRdAccs;
+        uint64_t lastPrintPhase_arrvWrAccs;
+        uint64_t lastPhase;
+        uint64_t lastPrintPhase;
+
+        Counter profReads;
+        Counter profWrites;
+        Counter profTotalRdLat;
+        Counter profTotalWrLat;
+        Counter profAccs;
+        Counter total_access_count;
+        Counter dirty_evict_ing, dirty_evict_egr;
+        Counter nic_ingr_get,rb_dirty_evic_count;
+        Counter arrvRdAccs, arrvWrAccs;
+        PAD ();
+
+        static const uint32_t BINSIZE = 5, NUMBINS = 400;
+        VectorCounter latencyHist;
+
+        CXLInterface *interface;
+
+    public:
+        DRAMSimMemory( const g_string& _name, uint32_t _domain, uint32_t _capacityMiB,
+                uint32_t _controllerSysLatency,uint64_t _cpuFreqHz, CXLInterface* _interface
+                ):
+            name(_name),domain(_domain), capacityMiB(_capacityMiB),
+            controllerSysLatency(_controllerSysLatency), cpuFreqHz(_cpuFreqHz),
+            interface(_interface){
+
+            // Initialize the clock
+            curCycle = 0;
+            futex_init(&statsLock);
+
+            // Initializing some variables for stats collection
+            lastPhase = 0;
+            lastAccesses = 0;
+            lastRdAcc = 0;
+            lastWrAcc = 0;
+            lastPrintPhase_arrvTotlAccs=0;
+            lastPrintPhase_arrvRdAccs=0;
+            lastPrintPhase_arrvWrAccs=0;
+            lastPrintPhase = 0;
+
+
+            info("Memory controller Roundtrip system latency: %d", controllerSysLatency);
+            minInterfaceLatencyPerDirection = 0; // To account for the cases where CXL interface is not enabled!
+
+            if(interface != nullptr) {
+                minInterfaceLatencyPerDirection = interface->getUnloadedLat(); // Additional CXL bus latency.
+            }
+
+            minRdLatency = minInterfaceLatencyPerDirection + controllerSysLatency + minInterfaceLatencyPerDirection;
+            minWrLatency = minInterfaceLatencyPerDirection + controllerSysLatency;
+            preDelay = minInterfaceLatencyPerDirection + controllerSysLatency;
+            postDelayRd = minRdLatency - preDelay;
+            postDelayWr = 0;
+        };
+
+        virtual const char* getName() { return name.c_str(); }
+        virtual void initStats(AggregateStat* parentStat);
+
+        // Record accesses
+        virtual uint64_t access(MemReq& req) = 0;
+
+        // Event-driven simulation (phase 2)
+        virtual uint32_t tick(uint64_t cycle) = 0;
+        virtual void enqueue(DRAMSimAccEvent* ev, uint64_t cycle) = 0;
+
+        //virtual void EstimateBandwidth();
+        virtual void EstimateBandwidth();
+        float mem_bwdth[200000];
+        int midx = 0;
+};
+
+
+#include "DRAMSim.h"
+class DRAMsim2Memory : public DRAMSimMemory { //one DRAMSim controller
+    private:
+        std::string dramTechIni;
+        std::string dramSystemIni;
+        std::string outputDir;
+        std::string traceName;
+
+        DRAMSim::MultiChannelMemorySystem* dramCore;
+
+    public:
+        DRAMsim2Memory(std::string& _dramTechIni, std::string& _dramSystemIni,
+                   std::string& _outputDir, std::string& _traceName,
+                   uint32_t _capacityMiB, uint64_t _cpuFreqHz,
+                   uint32_t _controllerSysLatency, uint32_t _domain,
+                   const g_string& _name, CXLInterface* _interface);
+
+    // Record accesses
+    uint64_t access(MemReq& req) override;
+
+    // Event-driven simulation (phase 2)
+    uint32_t tick(uint64_t cycle) override;
+    void enqueue(DRAMSimAccEvent* ev, uint64_t cycle) override;
+
+
+private:
+    void DRAM_return_cb(uint32_t id, uint64_t addr, uint64_t returnCycle);
+};
+
+#include "dramsim3.h"
+class DRAMsim3Memory : public DRAMSimMemory { //one DRAMSim controller
+    private:
+        std::string dramConfig;
+        std::string outputDir;
+
+        dramsim3::MemorySystem* dramCore;
+
+    public:
+        DRAMsim3Memory(std::string& _dramConfig, std::string& _outputDir,
+                       uint32_t _capacityMiB, uint64_t _cpuFreqHz,
+                       uint32_t _controllerSysLatency, uint32_t _domain,
+                       const g_string& _name, CXLInterface* _interface);
+
+
+
+    // Record accesses
+    uint64_t access(MemReq& req) override;
+
+    // Event-driven simulation (phase 2)
+    uint32_t tick(uint64_t cycle) override;
+    void enqueue(DRAMSimAccEvent* ev, uint64_t cycle) override;
+
+
+private:
+    void DRAM_return_cb(uint64_t _addr);
+};
 #endif  // DRAMSIM_MEM_CTRL_H_
