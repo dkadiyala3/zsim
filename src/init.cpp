@@ -382,7 +382,7 @@ MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t fre
         mem = BuildDDRMemory(config, lineSize, frequency, domain, name, "sys.mem.", interface);
     } else if (type == "DRAMSim2") {
         uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
-        uint32_t controllerSysLatency = config.get<uint32_t>("sys.mem.controllerSysLatency_ns", 10) * (cpuFreqHz * 1e-9); //  ns * (cycles/ns)
+        uint32_t controllerSysLatency = config.get<uint32_t>("sys.mem.controllerSysLatency", 10); //
         uint32_t capacity = config.get<uint32_t>("sys.mem.capacity_MiB", 16384);
         std::string dramTechIni = config.get<const char*>("sys.mem.techIni");
         std::string dramSystemIni = config.get<const char*>("sys.mem.systemIni");
@@ -393,7 +393,7 @@ MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t fre
 
     } else if (type == "DRAMsim3"){
         uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
-        uint32_t controllerSysLatency = config.get<uint32_t>("sys.mem.controllerSysLatency_ns", 10) * (cpuFreqHz * 1e-9); //  ns * (cycles/ns)
+        uint32_t controllerSysLatency = config.get<uint32_t>("sys.mem.controllerSysLatency", 10); // cycles
         uint32_t capacity = config.get<uint32_t>("sys.mem.capacity_MiB", 16384);
         std::string dramConfig = config.get<const char*>("sys.mem.dramConfig");
         std::string outputDir = config.get<const char*>("sys.mem.outputDir");
