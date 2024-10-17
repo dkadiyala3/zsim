@@ -28,6 +28,7 @@
 
 #include <map>
 #include <string>
+#include <queue>
 #include <functional>
 #include "g_std/g_string.h"
 #include "memory_hierarchy.h"
@@ -111,6 +112,7 @@ class DRAMSimMemory : public MemObject {
 
         static const uint32_t BINSIZE = 5, NUMBINS = 400;
         VectorCounter latencyHist;
+        VectorCounter pendingQueueSizeHist;
 
         CXLInterface *interface;
 
@@ -203,7 +205,15 @@ class DRAMsim3Memory : public DRAMSimMemory { //one DRAMSim controller
         std::string dramConfig;
         std::string outputDir;
 
+        uint64_t dramFreqHz;
+        double dramToCPUFreqRatio;
+        double accumulatedFractionalDRAMCycle=0.0;
+
+        // pending queue to hold the memory requests
+        std::queue<DRAMSimAccEvent*> pendingQueue;
+
         dramsim3::MemorySystem* dramCore;
+
 
     public:
         DRAMsim3Memory(std::string& _dramConfig, std::string& _outputDir,
@@ -223,5 +233,9 @@ class DRAMsim3Memory : public DRAMSimMemory { //one DRAMSim controller
 
 private:
     void DRAM_return_cb(uint64_t _addr);
+    uint64_t dramCycleToSysCycle(uint64_t cycles){
+        dmsg("cpuFreqHz: %lu  cycles: %ld dramFreqHz: %lu", cpuFreqHz, cycles, dramFreqHz);
+        return (cpuFreqHz * cycles + dramFreqHz - 1) / dramFreqHz; // equivalent to ceil(cpuFreqHz * cycle / dramFreqHz)
+    }
 };
 #endif  // DRAMSIM_MEM_CTRL_H_

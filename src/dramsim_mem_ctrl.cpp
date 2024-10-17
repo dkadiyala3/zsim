@@ -25,6 +25,7 @@
 
 #include <map>
 #include <string>
+#include <cmath>
 #include "event_recorder.h"
 #include "tick_event.h"
 #include "timing_event.h"
@@ -123,6 +124,7 @@ void DRAMSimMemory::initStats(AggregateStat* parentStat) {
 
 
     latencyHist.init("mlh", "latency histogram for memory requests", NUMBINS); memStats->append(&latencyHist);
+    pendingQueueSizeHist.init("pqsizeHist", "histogram for pending queue sizes", NUMBINS); memStats->append(&pendingQueueSizeHist);
 
     parentStat->append(memStats);
 }
@@ -187,7 +189,7 @@ void DRAMSimMemory::EstimateBandwidth() {
     lastPhase = zinfo->numPhases;
 }
 
-
+#define _WITH_DRAMSIM3_
 #if defined(_WITH_DRAMSIM2_) || defined(_WITH_DRAMSIM3_) // was compiled with DRAMSIM
 
 // Constructor to initialize the DRAMSim2Memory instance.
@@ -554,8 +556,16 @@ DRAMsim3Memory::DRAMsim3Memory(
 
     info(" ** Initialized DRAMsim3 memory **");
 
+    // get the tCK from the DRAMsim3 core
+    dramFreqHz = (uint64_t)std::ceil(1e9/(dramCore->GetTCK()));
+    info("DRAM core frequency is %ld Hz",dramFreqHz);
+
+    // compute the DRAM to CPU freq ratio
+    dramToCPUFreqRatio = (double)dramFreqHz/cpuFreqHz;
+
     // Return the BUS SiZE which is defined in config file
     lineSize = dramCore->GetBusBits();
+
 
     // Tick event to run the DRAMSim tick by tick in sync with zSim during simulation phase
     TickEvent<DRAMsim3Memory>* tickEv = new TickEvent<DRAMsim3Memory>(this, domain);
@@ -724,12 +734,36 @@ uint64_t DRAMsim3Memory::access(MemReq& req) {
     return respCycle;
 }
 uint32_t DRAMsim3Memory::tick(uint64_t cycle) {
-    dramCore->ClockTick();
-    curCycle++;
-    //dmsg("Tick event: StartCycle: %ld  Nextcycle: %ld", cycle, cycle+1);
-    return 1;
-}
 
+    // Here for each CPU tick we need to tick DRAM relative to CPU frequency
+    accumulatedFractionalDRAMCycle += dramToCPUFreqRatio; // Accumulate fractional DRAM ticks
+
+    // While accumulatedDRAM is greater than or equal to 1, increment dramTicks
+    while(accumulatedFractionalDRAMCycle >= 1.000){
+        dramCore->ClockTick();
+        accumulatedFractionalDRAMCycle -= 1.0000; // Remove the cycle to account for remaining fractional ticks
+
+        // Keep processing the pending queue if it is not empty
+        while(  !pendingQueue.empty() &&
+                dramCore->WillAcceptTransaction(pendingQueue.front()->getAddr(),
+                                                pendingQueue.front()->isWrite())
+             ){
+
+            // DRAM core is ready to accept the transactions
+            dramCore->AddTransaction(pendingQueue.front()->getAddr(), pendingQueue.front()->isWrite());
+            inflightRequests.insert(std::pair<Address, DRAMSimAccEvent *>(pendingQueue.front()->getAddr(),
+                                                                          pendingQueue.front()));
+
+            // Now pop the element from pending Queue
+            pendingQueue.pop();
+        }
+
+    }
+
+    // Increment the CPU cycle
+    curCycle++;
+    return 1; // Schedule a tick event for next CPU cycle.
+}
 // Issues the memory request to DRAMSim core and places the issued request
 // into a tracker for later response!
 void DRAMsim3Memory::enqueue(DRAMSimAccEvent* ev, uint64_t cycle) {
@@ -738,15 +772,19 @@ void DRAMsim3Memory::enqueue(DRAMSimAccEvent* ev, uint64_t cycle) {
     if( dramCore->WillAcceptTransaction(ev->getAddr(), ev->isWrite()) ) {
         dramCore->AddTransaction(ev->getAddr(), ev->isWrite());
         inflightRequests.insert(std::pair<Address, DRAMSimAccEvent *>(ev->getAddr(), ev));
-        ev->hold();
-    }else{
-        // dramsim core not able to accept new transactions
-        // requeue this event
-        warn("Memory transaction queue full at cycle %d! Rescheduling memory event to cycle %d.", cycle, cycle + 1);
-        ev->requeue(cycle+1);
-    }
-}
 
+    }else{
+        // dramsim core is full and unable to accept transactions at the moment
+        // Push this request into pending queue.
+        //warn("DRAMsim3 transaction queue full at cycle %d! Pushing event pending queue. Size: %lu", cycle, pendingQueue.size());
+        pendingQueue.push(ev);
+
+        uint32_t bucket = std::min((uint64_t)(NUMBINS - 1), pendingQueue.size() / BINSIZE);
+        pendingQueueSizeHist.inc(bucket, 1);
+
+    }
+    ev->hold();
+}
 // DRAMSim callback functions
 void DRAMsim3Memory::DRAM_return_cb(uint64_t _addr) {
 
@@ -757,10 +795,11 @@ void DRAMsim3Memory::DRAM_return_cb(uint64_t _addr) {
     //dmsg("id: %d write: %d addr: %ld startCycle: %ld  currCycle: %ld returnCycle: %ld", id, ev->isWrite(), addr, ev->sCycle, curCycle, returnCycle);
 
     // Compute the cycle at which DRAMSim callback came in.
-    // Remember we do not rely on the DRAMsim's clock, instead we count time on zSim side
-    // When the DRAMSim responds with a callback, we lookup the event based on the addr and
-    // process the compute the difference between the zsim's clock timestamps for start and done cycles.
-    uint64_t doneCycle = curCycle + 1;
+    // Remember, DRAMsim3's clock is ticked everytime by the zsim using tick() function.
+    // Therefore when the DRAMSim responds with a callback we calculate the cycles taken by DRAMsim
+    // by taking the difference between curCycle and event's start cycle.
+
+    uint64_t doneCycle = curCycle+1;
     uint32_t lat = 0;
 
     if (ev->isWrite()) {
@@ -796,10 +835,10 @@ void DRAMsim3Memory::DRAM_return_cb(uint64_t _addr) {
 
     // Done processing the event. Release and mark it done and remove it from the tracker.
     ev->release();
-    //std::cout<<"id: "<<id<<" write: "<<ev->isWrite()<<" addr: "<<addr<<" doneCycle: "<<doneCycle<<" startCycle: "<<ev->sCycle<<std::endl;
 
     // Note: Here we only pass the doneCycle to the event, since the timing event's done() and parentDone() functions
     // add the preDelay and postDelay to the doneCycle;
+    doneCycle = curCycle+1;
     ev->done(doneCycle);
     inflightRequests.erase(it);
 }
