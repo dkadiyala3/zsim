@@ -66,12 +66,28 @@ Decoder::Instr::Instr(INS _ins) : ins(_ins), numLoads(0), numInRegs(0), numOutRe
         if (INS_OperandIsMemory(ins, op)) {
             if (read) loadOps[numLoads++] = op;
             if (write) storeOps[numStores++] = op;
-        } else if (INS_OperandIsReg(ins, op) && INS_OperandReg(ins, op)) { //it's apparently possible to get INS_OperandIsReg to be true and an invalid reg ... WTF Pin?
+        }
+        else if (INS_OperandIsReg(ins, op) && INS_OperandReg(ins, op)) { //it's apparently possible to get INS_OperandIsReg to be true and an invalid reg ... WTF Pin?
             REG reg = INS_OperandReg(ins, op);
             assert(reg);  // can't be invalid
             reg = REG_FullRegName(reg);  // eax -> rax, etc; o/w we'd miss a bunch of deps!
             if (read) inRegs[numInRegs++] = reg;
             if (write) outRegs[numOutRegs++] = reg;
+        }
+        else if (INS_OperandIsAddressGenerator(ins, op)) {
+            // address generators occur in LEAs & satisfy neither IsMemory nor,
+            // more infuriatingly, IsReg. despite being one operand, address
+            // generators may introduce dependencies on up to two registers: the
+            // base and index registers
+            assert(INS_OperandReadOnly(ins, op));
+
+            // base register; optional
+            REG reg = INS_OperandMemoryBaseReg(ins, op);
+            if (REG_valid(reg)) inRegs[numInRegs++] = REG_FullRegName(reg);
+
+            // index register; optional
+            reg = INS_OperandMemoryIndexReg(ins, op);
+            if (REG_valid(reg)) inRegs[numInRegs++] = REG_FullRegName(reg);
         }
     }
 
