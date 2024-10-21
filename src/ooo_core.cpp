@@ -199,6 +199,14 @@ void OOOCore::predFalseMemOp() {
 	loadAddrs[loads++] = -1L;
 }
 
+void OOOCore::predFalseLoad() {
+    loadAddrs[loads++] = -1L;
+}
+void OOOCore::predFalseStore() {
+    storeAddrs[stores++] = -1L;
+}
+
+
 void OOOCore::branch(Address pc, bool taken, Address takenNpc, Address notTakenNpc) {
 	branchPc = pc;
 	branchTaken = taken;
@@ -661,14 +669,24 @@ void OOOCore::StoreFunc(THREADID tid, ADDRINT addr) {static_cast<OOOCore*>(cores
 
 void OOOCore::PredLoadFunc(THREADID tid, ADDRINT addr, BOOL pred) {
 	OOOCore* core = static_cast<OOOCore*>(cores[tid]);
-	if (pred) core->load(addr);
-	else core->predFalseMemOp();
+	if (pred) {
+        core->load(addr);
+    }
+	else {
+        //core->predFalseMemOp();
+        core->predFalseLoad();
+    }
 }
 
 void OOOCore::PredStoreFunc(THREADID tid, ADDRINT addr, BOOL pred) {
 	OOOCore* core = static_cast<OOOCore*>(cores[tid]);
-	if (pred) core->store(addr);
-	else core->predFalseMemOp();
+	if (pred){
+        core->store(addr);
+    }
+	else {
+        //core->predFalseMemOp();
+        core->predFalseStore();
+    }
 }
 
 int flag = 1;
