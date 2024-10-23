@@ -198,9 +198,9 @@ DRAMsim2Memory::DRAMsim2Memory(
         std::string& _outputDir, std::string& _traceName,
         uint32_t _capacityMiB, uint64_t _cpuFreqHz,
         uint32_t _controllerSysLatency, uint32_t _domain,
-        const g_string& _name, CXLInterface* _interface
+        const g_string& _name, uint32_t _id, CXLInterface* _interface
         ):
-        DRAMSimMemory(_name, _domain, _capacityMiB,
+        DRAMSimMemory(_name, _id, _domain, _capacityMiB,
                       _controllerSysLatency, _cpuFreqHz,
                       _interface),
         dramTechIni(_dramTechIni), dramSystemIni(_dramSystemIni),
@@ -538,9 +538,9 @@ DRAMsim3Memory::DRAMsim3Memory(
         std::string& _dramConfig, std::string& _outputDir,
         uint32_t _capacityMiB, uint64_t _cpuFreqHz,
         uint32_t _controllerSysLatency, uint32_t _domain,
-        const g_string& _name, CXLInterface* _interface
+        const g_string& _name, uint32_t _id, CXLInterface* _interface
         ):
-        DRAMSimMemory(_name, _domain,_capacityMiB,
+        DRAMSimMemory(_name, _id, _domain,_capacityMiB,
                       _controllerSysLatency, _cpuFreqHz,
                       _interface),
         dramConfig(_dramConfig), outputDir(_outputDir){
@@ -554,18 +554,29 @@ DRAMsim3Memory::DRAMsim3Memory(
             [this](uint64_t addr) { this->DRAM_return_cb(addr); }
     );
 
-    info(" ** Initialized DRAMsim3 memory **");
+    info("** mem-%d: Initialized DRAMsim3 memory **", id);
 
     // get the tCK from the DRAMsim3 core
-    dramFreqHz = (uint64_t)std::ceil(1e9/(dramCore->GetTCK()));
-    info("DRAM core frequency is %ld Hz",dramFreqHz);
+    dramtCKInNs = dramCore->GetTCK();
+    info("** mem-%d: DRAM core of clock cycle is %0.3f ns **",id,dramtCKInNs);
+
+    dramFreqHz = (uint64_t)std::ceil(1e9/(dramtCKInNs));
+    info("** mem-%d: DRAM core frequency is %ld Hz **",id,dramFreqHz);
 
     // compute the DRAM to CPU freq ratio
     dramToCPUFreqRatio = (double)dramFreqHz/cpuFreqHz;
 
     // Return the BUS SiZE which is defined in config file
-    lineSize = dramCore->GetBusBits();
+    memBusBits = dramCore->GetBusBits();
+    info("** mem-%d: DRAM bus size in bits %d **", id, memBusBits);
 
+    // Return the burst length which is defined in config file
+    dramBurstLength = dramCore->GetBurstLength();
+    info("** mem-%d: DRAM burst length is %d **",id, dramBurstLength);
+
+    // Return the mem request size
+    lineSize = (memBusBits / 8) * dramBurstLength;
+    info("** mem-%d: DRAM memory request size is %d **", id, lineSize);
 
     // Tick event to run the DRAMSim tick by tick in sync with zSim during simulation phase
     TickEvent<DRAMsim3Memory>* tickEv = new TickEvent<DRAMsim3Memory>(this, domain);

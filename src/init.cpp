@@ -352,7 +352,8 @@ DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency,
     return mem;
 }
 
-MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t frequency, uint32_t domain, g_string& name, CXLInterface* interface) {
+MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t frequency,
+                                 uint32_t domain, g_string& name, uint32_t id, CXLInterface* interface) {
     //Type
     std::string type = config.get<const char*>("sys.mem.type", "Simple");
 
@@ -389,7 +390,7 @@ MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t fre
         std::string outputDir = config.get<const char*>("sys.mem.outputDir");
         std::string traceName = config.get<const char*>("sys.mem.traceName");
         mem = new DRAMsim2Memory(dramTechIni, dramSystemIni, outputDir, traceName,
-                                 capacity, cpuFreqHz, controllerSysLatency, domain, name, interface);
+                                 capacity, cpuFreqHz, controllerSysLatency, domain, name, id, interface);
 
     } else if (type == "DRAMsim3"){
         uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
@@ -398,7 +399,7 @@ MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t fre
         std::string dramConfig = config.get<const char*>("sys.mem.dramConfig");
         std::string outputDir = config.get<const char*>("sys.mem.outputDir");
         mem = new DRAMsim3Memory(dramConfig,outputDir, capacity, cpuFreqHz,
-                                 controllerSysLatency, domain, name, interface);
+                                 controllerSysLatency, domain, name, id, interface);
 
     } else if (type == "Detailed") {
         // FIXME(dsm): Don't use a separate config file... see DDRMemory
@@ -582,10 +583,10 @@ static void InitSystem(Config& config, CXLInterface *interface) {
         //uint32_t domain = nextDomain(); //i*zinfo->numDomains/memControllers;
         uint32_t domain = i*zinfo->numDomains/memControllers;
         if ( interface != nullptr && std::find(interface->interfaceCtrls.begin(), interface->interfaceCtrls.end(), i) != interface->interfaceCtrls.end() ) {
-          mems[i] = BuildMemoryController(config, zinfo->lineSize, zinfo->freqMHz, domain, name, interface);
+          mems[i] = BuildMemoryController(config, zinfo->lineSize, zinfo->freqMHz, domain, name, i, interface);
           info("Attaching memory controller %d to shared CXL interface.",i);
         } else {
-          mems[i] = BuildMemoryController(config, zinfo->lineSize, zinfo->freqMHz, domain, name, nullptr);
+          mems[i] = BuildMemoryController(config, zinfo->lineSize, zinfo->freqMHz, domain, name, i, nullptr);
           info("Memory controller %d is NOT connected to shared CXL interface.",i);
         }
         zinfo->mem_bwdth[i] = ((DDRMemory*)mems[i])->mem_bwdth;

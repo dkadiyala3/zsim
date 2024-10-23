@@ -71,6 +71,7 @@ class SplitAddrMemory : public MemObject {
 class DRAMSimMemory : public MemObject {
     protected:
         g_string name;
+        uint32_t id;
         uint32_t domain;
         uint32_t capacityMiB;
 
@@ -86,6 +87,8 @@ class DRAMSimMemory : public MemObject {
         // Lock to edit stats
         lock_t statsLock;
         uint32_t lineSize;
+        uint32_t memBusBits;
+
 
         PAD();
         uint64_t cpuFreqHz;
@@ -117,10 +120,10 @@ class DRAMSimMemory : public MemObject {
         CXLInterface *interface;
 
     public:
-        DRAMSimMemory( const g_string& _name, uint32_t _domain, uint32_t _capacityMiB,
+        DRAMSimMemory( const g_string& _name, uint32_t _id, uint32_t _domain, uint32_t _capacityMiB,
                 uint32_t _controllerSysLatency,uint64_t _cpuFreqHz, CXLInterface* _interface
                 ):
-            name(_name),domain(_domain), capacityMiB(_capacityMiB),
+            name(_name),id(_id),domain(_domain), capacityMiB(_capacityMiB),
             controllerSysLatency(_controllerSysLatency), cpuFreqHz(_cpuFreqHz),
             interface(_interface){
 
@@ -185,7 +188,7 @@ class DRAMsim2Memory : public DRAMSimMemory { //one DRAMSim controller
                    std::string& _outputDir, std::string& _traceName,
                    uint32_t _capacityMiB, uint64_t _cpuFreqHz,
                    uint32_t _controllerSysLatency, uint32_t _domain,
-                   const g_string& _name, CXLInterface* _interface);
+                   const g_string& _name, uint32_t _id, CXLInterface* _interface);
 
     // Record accesses
     uint64_t access(MemReq& req) override;
@@ -206,8 +209,12 @@ class DRAMsim3Memory : public DRAMSimMemory { //one DRAMSim controller
         std::string outputDir;
 
         uint64_t dramFreqHz;
+        double dramtCKInNs;
         double dramToCPUFreqRatio;
         double accumulatedFractionalDRAMCycle=0.0;
+
+        uint32_t dramBurstLength;
+
 
         // pending queue to hold the memory requests
         std::queue<DRAMSimAccEvent*> pendingQueue;
@@ -219,10 +226,13 @@ class DRAMsim3Memory : public DRAMSimMemory { //one DRAMSim controller
         DRAMsim3Memory(std::string& _dramConfig, std::string& _outputDir,
                        uint32_t _capacityMiB, uint64_t _cpuFreqHz,
                        uint32_t _controllerSysLatency, uint32_t _domain,
-                       const g_string& _name, CXLInterface* _interface);
+                       const g_string& _name, uint32_t _id, CXLInterface* _interface);
 
 
-
+        ~DRAMsim3Memory(){
+            // Print the stats
+            dramCore->PrintStats();
+        }
     // Record accesses
     uint64_t access(MemReq& req) override;
 
