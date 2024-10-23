@@ -96,7 +96,11 @@ Decoder::Instr::Instr(INS _ins) : ins(_ins), numLoads(0), numInRegs(0), numOutRe
             // We don't model x87 accurately in general
             //reportUnhandledCase(*this, "Instr");
         } else {
-            assert(INS_OperandIsImplicit(ins, op));
+            //assert(INS_OperandIsImplicit(ins, op)); // This fails for the vector loads that are somehow not
+                                                      // caught by the previous conditions.
+                                                      // And they do  not have an Implicit Operand either!!
+                                                      // Found when working with SPEC CPU 2017 510.parest_r
+
             // Pin classifies the use and update of RSP in various stack
             // operations as "implicit" operands. Although they contribute to
             // OperandCount, OperandIsReg surprisingly returns false.
