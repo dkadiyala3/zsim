@@ -136,12 +136,15 @@ uint64_t MESIBottomCC::processEviction(Address wbLineAddr, int32_t lineId, bool 
             {
                 MemReq req = {wbLineAddr, PUTS, selfId, state, cycle, &ccLock, *state, srcId,  evict_flag /*0 no flags*/};
                 respCycle = parents[getParentId(wbLineAddr)]->access(req);
+                profPUTSEvicts.inc();
             }
             break;
         case M:
             {
                 MemReq req = {wbLineAddr, PUTX, selfId, state, cycle, &ccLock, *state, srcId, evict_flag /*0 no flags*/};
                 respCycle = parents[getParentId(wbLineAddr)]->access(req);
+                // profile the dirty eviction
+                profPUTXEvicts.inc();
             }
             break;
 
@@ -234,7 +237,8 @@ uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessTyp
                 }
                 */
                 assert(*state == I);
-            } else {
+            }
+            else {
                 if (*state == I || *state == S) {
                     //Profile before access, state changes
                     

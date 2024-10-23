@@ -96,6 +96,8 @@ class MESIBottomCC : public GlobAlloc {
         Counter profGETSHit, profGETSMiss, profGETXHit, profGETXMissIM /*from invalid*/, profGETXMissSM /*from S, i.e. upgrade misses*/;
         Counter profPUTS, profPUTX /*received from downstream*/;
         Counter profINV, profINVX, profFWD /*received from upstream*/;
+        Counter profPUTXEvicts; /* Dirty line evicts due to replacement. Mainly from LLC to memory*/
+        Counter profPUTSEvicts; /* Clean line evicts due to replacement. Mainly from LLC to memory*/
         //Counter profWBIncl, profWBCoh /* writebacks due to inclusion or coherence, received from downstream, does not include PUTS */;
         // TODO: Measuring writebacks is messy, do if needed
         //NF grp 0: main NF to profile (loadgen 0)
@@ -151,6 +153,8 @@ class MESIBottomCC : public GlobAlloc {
             profGETSMiss.init("mGETS", "GETS misses");
             profGETXMissIM.init("mGETXIM", "GETX I->M misses");
             profGETXMissSM.init("mGETXSM", "GETX S->M misses (upgrade misses)");
+            profPUTXEvicts.init("PUTXEvicts", "Dirty evictions (to lower level)");
+            profPUTSEvicts.init("PUTSEvicts", "Clean evictions (to lower level)");
             profPUTS.init("PUTS", "Clean evictions (from lower level)");
             profPUTX.init("PUTX", "Dirty evictions (from lower level)");
             profINV.init("INV", "Invalidates (from upper level)");
@@ -211,6 +215,8 @@ class MESIBottomCC : public GlobAlloc {
             parentStat->append(&profGETSMiss);
             parentStat->append(&profGETXMissIM);
             parentStat->append(&profGETXMissSM);
+            parentStat->append(&profPUTXEvicts);
+            parentStat->append(&profPUTSEvicts);
             parentStat->append(&profPUTS);
             parentStat->append(&profPUTX);
             parentStat->append(&profINV);
