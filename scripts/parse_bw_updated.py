@@ -1,6 +1,18 @@
 #! /usr/bin/python3
 import json
 
+'''
+    This script parses the dramsim3 output json file to report the following items
+        1. Average Bandwidth measured per sub-channel
+        2. Average Read Latency measured per sub-channel
+        3. Total number of DRAM reads measured per sub-channel
+        4. Total number of DRAM writes measured per sub-channel
+        5. Total number of DRAM cycles measured per sub-channel
+        6. Calculated Read bandwidth measured per sub-channel 
+        
+    In addition to above also print the final summary for the memory controller.
+'''
+
 # Function to fix basic JSON formatting issues
 def fix_json_format(content):
     content = content.strip().rstrip(',')
@@ -20,7 +32,7 @@ def load_json(json_file):
         print(f"Error parsing JSON: {e}")
         return None
 
-# Function to compute metrics for each channel
+# Function to compute metrics for each sub channel in DDR5
 def compute_channel_metrics(data):
     channels = {}
     
@@ -89,12 +101,14 @@ if data:
     # Final summary
     print("Final Summary:")
     if total_reads > 0:
+        # just return the sum of avg_bandwidth for both the sub-channels
         avg_total_bandwidth = total_bandwidth 
         print(f"  Cumulative Average Bandwidth: {avg_total_bandwidth:.4f} GB/s")
     else:
         print("  No reads to calculate bandwidth.")
     
     if total_cycles > 0:
+        avg_total_cycles = round(total_cycles / len(channel_metrics))
         avg_total_read_latency = total_read_latency / len(channel_metrics)
         avg_total_read_latency_ns = round(avg_total_read_latency * 0.416)
         print(f"  Cumulative Average Read Latency: {round(avg_total_read_latency)} dram cycles")
@@ -102,8 +116,10 @@ if data:
 
     print(f"  Total DRAM Reads: {total_reads}")
     print(f"  Total DRAM Writes: {total_writes}")
-    print(f"  Total DRAM Cycles: {total_cycles}")
+    print(f"  Total DRAM Cycles: {avg_total_cycles}")
 
     if total_cycles > 0:
-        avg_read_bandwidth_calculated = (total_reads * (32 / 8) * 16) / (total_cycles * 0.416)
+        avg_read_bandwidth_calculated = (total_reads * (32 / 8) * 16) / (avg_total_cycles * 0.416)
         print(f"  Total Calculated Read Bandwidth: {avg_read_bandwidth_calculated:.4f} GB/s")
+
+    print("");
