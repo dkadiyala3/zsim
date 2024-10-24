@@ -189,7 +189,7 @@ void Scheduler::watchdogThreadFunc() {
             //info("Watchdog Thread: Sleep dep detected...")
             int64_t wakeupPhase = sleepQueue.front()->wakeupPhase;
             int64_t wakeupCycles = (wakeupPhase - curPhase)*zinfo->phaseLength;
-            int64_t wakeupUsec = (wakeupCycles > 0)? wakeupCycles/zinfo->freqMHz : 0;
+            int64_t wakeupUsec = (wakeupCycles > 0)? (int64_t)((double)wakeupCycles/zinfo->freqMHz) : 0;
 
             //info("Additional usecs of sleep %ld", wakeupUsec);
             if (wakeupUsec > 10*1000*1000) warn("Watchdog sleeping for a long time due to long sleep, %ld secs", wakeupUsec/1000/1000);
@@ -200,8 +200,8 @@ void Scheduler::watchdogThreadFunc() {
 
             if (lastPhase == curPhase && scheduledThreads == outQueue.size() && !sleepQueue.empty()) {
                 ThreadInfo* sth = sleepQueue.front();
-                uint64_t curMs = curPhase*zinfo->phaseLength/zinfo->freqMHz/1000;
-                uint64_t endMs = sth->wakeupPhase*zinfo->phaseLength/zinfo->freqMHz/1000;
+                uint64_t curMs = (uint64_t)((double)(curPhase*zinfo->phaseLength)/(zinfo->freqMHz/1000.0));
+                uint64_t endMs = (uint64_t)((double)(sth->wakeupPhase*zinfo->phaseLength)/(zinfo->freqMHz/1000.0));
                 (void)curMs; (void)endMs; //make gcc happy
                 if (curMs > lastMs + 1000) {
                     info("Watchdog Thread: Driving time forward to avoid deadlock on sleep (%ld -> %ld ms)", curMs, endMs);

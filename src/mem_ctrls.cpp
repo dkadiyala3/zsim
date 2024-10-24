@@ -82,7 +82,7 @@ CXLInterface::CXLInterface(uint32_t _bandwidth, uint32_t _latency, double _loadT
   double bytesPerCycle = ((double)effectiveBandwidth * (1ull << 30)) / ((double)zinfo->freqMHz * 1000000);
   assert(bytesPerCycle > 0.0);
 
-  zeroLoadLatency = latency * zinfo->freqMHz / 1000; //convert ns to cycles
+  zeroLoadLatency = (uint32_t)((double)latency * zinfo->freqMHz / 1000); //convert ns to cycles
   info("%s initiated with zero load latency of %d cycles and effective bandwidth of %f GB/s.", name.c_str(), zeroLoadLatency, effectiveBandwidth);
 
   smoothedBytesTXed = 0;
@@ -115,12 +115,12 @@ void CXLInterface::printBandwidth() {
   futex_unlock(&printLock);
   if (!print) return;
 
-  float conversion = ((uint64_t)zinfo->freqMHz * 1000000.0)/(1ul<<30) / cycles;
+  double conversion = ((zinfo->freqMHz * 1000000.0)/(1ul<<30)) / cycles;
   info("\n---------------------------------------");
   info("Effective CXL Bandwidth in use: %f",this->effectiveBandwidth);
   //info("Cycles passed: %d, TX bytes IO: %d, RX bytes IO: %d", cycles, curPhaseTXBytesIO.get(), curPhaseRXBytesIO.get());
   //info("Phase %d CXL interface (BYTES PER KILO-CYCLE) -\n TX usage: %f GB/s mem, %f GB/s IO\n RX usage: %f GB/s mem, %f GB/s IO", zinfo->numPhases, curPhaseTXBytesMem.get() * 1000.0 / cycles, curPhaseTXBytesIO.get() * 1000.0 / cycles, curPhaseRXBytesMem.get() * 1000.0 / cycles, curPhaseRXBytesIO.get() * 1000.0 / cycles);
-  info("Phase %d CXL interface:", zinfo->numPhases);
+  info("Phase %lu CXL interface:", zinfo->numPhases);
   info("\tTX usage: %f GB/s mem, %f GB/s IO", curPhaseTXBytesMem.get() * conversion, curPhaseTXBytesIO.get() * conversion);
   info("\tRX usage: %f GB/s mem, %f GB/s IO", curPhaseRXBytesMem.get() * conversion, curPhaseRXBytesIO.get() * conversion);
   info("\n---------------------------------------");
@@ -143,7 +143,7 @@ void CXLInterface::updateTXLatency() {
   //Clamp load
   if (load > loadThresh) {
       //warn("MC: Load exceeds limit, %f, clamping, curPhaseAccesses %d, smoothed %f, phase %ld", load, curPhaseAccesses, smoothedPhaseAccesses, zinfo->numPhases);
-       warn("MC: Load exceeds limit on TX path, %f, clamping, bandwidth %f, curPhaseAccesses %d, smoothed %f, phase %ld",
+       warn("MC: Load exceeds limit on TX path, %f, clamping, bandwidth %f, curPhaseAccesses %lu, smoothed %f, phase %ld",
             load, bandwidth, curPhaseTXBytes.get(), smoothedBytesTXed, zinfo->numPhases);
       load = loadThresh;
       profClampedLoadsTX.inc();
@@ -167,14 +167,14 @@ void CXLInterface::updateRXLatency() {
   uint32_t phaseCycles = (zinfo->numPhases - lastRXPhase)*(zinfo->phaseLength);
   //if (phaseCycles < 1000) return; //Skip with short phases
 
-  smoothedBytesRXed =  (curPhaseRXBytes.get()*0.5) + (smoothedBytesRXed*0.5);
+  smoothedBytesRXed =  ((double)curPhaseRXBytes.get()*0.5) + (smoothedBytesRXed*0.5);
   double demand = smoothedBytesRXed/((double)phaseCycles);
   double load = demand/bandwidth;
 
   //Clamp load
   if (load > loadThresh) {
       //warn("MC: Load exceeds limit, %f, clamping, curPhaseAccesses %d, smoothed %f, phase %ld", load, curPhaseAccesses, smoothedPhaseAccesses, zinfo->numPhases);
-      warn("MC: Load exceeds limit on RX path, %f, clamping, bandwidth %f, curPhaseAccesses %d, smoothed %f, phase %ld",
+      warn("MC: Load exceeds limit on RX path, %f, clamping, bandwidth %f, curPhaseAccesses %lu, smoothed %f, phase %lu",
            load, bandwidth, curPhaseRXBytes.get(), smoothedBytesRXed, zinfo->numPhases);
       load = loadThresh;
 

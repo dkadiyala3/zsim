@@ -103,7 +103,7 @@ struct GlobSimInfo {
     //World-readable
     uint32_t phaseLength;
     uint32_t statsPhaseInterval;
-    uint32_t freqMHz;
+    double freqMHz;
 
     //Maxima/termination conditions
     uint64_t maxPhases; //terminate when this many phases have been reached

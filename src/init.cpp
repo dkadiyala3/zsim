@@ -352,7 +352,7 @@ DDRMemory* BuildDDRMemory(Config& config, uint32_t lineSize, uint32_t frequency,
     return mem;
 }
 
-MemObject* BuildMemoryController(Config& config, uint32_t lineSize, uint32_t frequency,
+MemObject* BuildMemoryController(Config& config, uint32_t lineSize, double frequency,
                                  uint32_t domain, g_string& name, uint32_t id, CXLInterface* interface) {
     //Type
     std::string type = config.get<const char*>("sys.mem.type", "Simple");
@@ -1210,7 +1210,8 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
 
     zinfo->phaseLength = config.get<uint32_t>("sim.phaseLength", 10000);
     zinfo->statsPhaseInterval = config.get<uint32_t>("sim.statsPhaseInterval", 100);
-    zinfo->freqMHz = config.get<uint32_t>("sys.CPUfrequency_MHz", 2000);
+    zinfo->freqMHz = std::stod(config.get<const char*>("sys.CPUfrequency_MHz", "2403.846154"));
+    info("CPU Frequency in MHz %lf, in Hz: %ld ",zinfo->freqMHz, (uint64_t)(zinfo->freqMHz*1e6));
 
     //Maxima/termination conditions
     zinfo->maxPhases = config.get<uint64_t>("sim.maxPhases", 0);
@@ -1339,7 +1340,7 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     uint32_t burst_len = config.get<uint32_t>("sim.burst_len", 0);
 
     zinfo->nic_bw_gbps = config.get<uint32_t>("sim.nic_bw", 100);
-    zinfo->nic_bw_BpC = (zinfo->nic_bw_gbps * (1ul<<30)) / (8 * zinfo->freqMHz * 1000000.0);
+    zinfo->nic_bw_BpC = ((double)zinfo->nic_bw_gbps * (1ul<<30)) / (8 * zinfo->freqMHz * 1000000.0);
     info("Instantiating NIC with bandwidth %d Gbps (%f Bytes per cycle)", zinfo->nic_bw_gbps, zinfo->nic_bw_BpC);
 
     // Build the load generators
