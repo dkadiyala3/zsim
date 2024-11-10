@@ -46,7 +46,6 @@ uint64_t get_stat_group(uint64_t srcId){
 
     return NNF; //didn't belong to a server for NF
 }
-
 int get_target_core_id_from_rb_addr(Address lineaddr){
     uint64_t num_cores = zinfo->numCores;
     for(int i=0; i<num_cores;i++){
@@ -61,7 +60,6 @@ int get_target_core_id_from_rb_addr(Address lineaddr){
     
     return -1;
 }
-
 int get_target_core_id_from_lb_addr(Address lineaddr){
     uint64_t num_cores = zinfo->numCores;
     for(int i=0; i<num_cores;i++){
@@ -86,7 +84,8 @@ int get_target_core_id_from_lb_addr(Address lineaddr){
  * should probably have a class that deals with this with a real hash function
  * (TODO)
  */
-uint32_t MESIBottomCC::getParentId(Address lineAddr) {
+uint32_t
+MESIBottomCC::getParentId(Address lineAddr) {
     //Hash things a bit
     uint32_t res = 0;
     uint64_t tmp = lineAddr;
@@ -97,8 +96,8 @@ uint32_t MESIBottomCC::getParentId(Address lineAddr) {
     return (res % parents.size());
 }
 
-
-void MESIBottomCC::init(const g_vector<MemObject*>& _parents, Network* network, const char* name) {
+void
+MESIBottomCC::init(const g_vector<MemObject*>& _parents, Network* network, const char* name) {
     parents.resize(_parents.size());
     parentRTTs.resize(_parents.size());
     for (uint32_t p = 0; p < parents.size(); p++) {
@@ -107,8 +106,9 @@ void MESIBottomCC::init(const g_vector<MemObject*>& _parents, Network* network, 
     }
 }
 
-
-uint64_t MESIBottomCC::processEviction(Address wbLineAddr, int32_t lineId, bool lowerLevelWriteback, uint64_t cycle, uint32_t srcId, uint32_t flags) {
+uint64_t
+MESIBottomCC::processEviction(Address wbLineAddr, int32_t lineId, bool lowerLevelWriteback,
+                                       uint64_t cycle, uint32_t srcId, uint32_t flags) {
 
     uint32_t evict_flag = 0;
     if (flags & MemReq::NORECORD) {
@@ -153,15 +153,17 @@ uint64_t MESIBottomCC::processEviction(Address wbLineAddr, int32_t lineId, bool 
     assert_msg(*state == I, "Wrong final state %s on eviction", MESIStateName(*state));
     return respCycle;
 }
-
-uint64_t MESIBottomCC::passToNext( Address lineAddr, AccessType type, uint32_t childId, uint32_t srcId, uint32_t flags, uint64_t cycle) {
+uint64_t
+MESIBottomCC::passToNext( Address lineAddr, AccessType type, uint32_t childId,
+                                   uint32_t srcId, uint32_t flags, uint64_t cycle) {
     MESIState dummyState = MESIState::I;
     uint32_t parentId = getParentId(lineAddr);
     MemReq req = {lineAddr, type, childId, &dummyState, cycle, &ccLock, dummyState, srcId, flags};
     return parents[parentId]->access(req);
 }
-
-uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessType type, uint64_t cycle, uint32_t srcId, uint32_t flags, bool existsInPriv) {
+uint64_t
+MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessType type,
+                                     uint64_t cycle, uint32_t srcId, uint32_t flags, bool existsInPriv) {
     uint64_t respCycle = cycle;
     MESIState* state;
     bool isMiss = false;
@@ -481,8 +483,8 @@ uint64_t MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessTyp
     assert_msg(respCycle >= cycle, "XXX %ld %ld", respCycle, cycle);
     return respCycle;
 }
-
-void MESIBottomCC::processWritebackOnAccess(Address lineAddr, int32_t lineId, AccessType type) {
+void
+MESIBottomCC::processWritebackOnAccess(Address lineAddr, int32_t lineId, AccessType type) {
     assert(lineId > -1);
     MESIState* state = &array[lineId];
     assert(*state == M || *state == E);
@@ -492,7 +494,8 @@ void MESIBottomCC::processWritebackOnAccess(Address lineAddr, int32_t lineId, Ac
     }
 }
 
-void MESIBottomCC::processInval(Address lineAddr, int32_t lineId, InvType type, bool* reqWriteback) {
+void
+MESIBottomCC::processInval(Address lineAddr, int32_t lineId, InvType type, bool* reqWriteback) {
     //assert(lineId > -1);
     if (lineId == -1) {
         return;
@@ -525,8 +528,9 @@ void MESIBottomCC::processInval(Address lineAddr, int32_t lineId, InvType type, 
     //NOTE: BottomCC never calls up on an invalidate, so it adds no extra latency
 }
 
-
-uint64_t MESIBottomCC::processNonInclusiveWriteback(Address lineAddr, AccessType type, uint64_t cycle, MESIState* state, uint32_t srcId, uint32_t flags) {
+uint64_t
+MESIBottomCC::processNonInclusiveWriteback(Address lineAddr, AccessType type, uint64_t cycle,
+                                                    MESIState* state, uint32_t srcId, uint32_t flags) {
     if (!nonInclusiveHack) panic("Non-inclusive %s on line 0x%lx, this cache should be inclusive", AccessTypeName(type), lineAddr);
 
     //info("Non-inclusive wbackon line 0x%lx, forwarding",lineAddr);
@@ -539,7 +543,8 @@ uint64_t MESIBottomCC::processNonInclusiveWriteback(Address lineAddr, AccessType
 
 /* MESITopCC implementation */
 
-void MESITopCC::init(const g_vector<BaseCache*>& _children, Network* network, const char* name) {
+void
+MESITopCC::init(const g_vector<BaseCache*>& _children, Network* network, const char* name) {
     if (_children.size() > MAX_CACHE_CHILDREN) {
         panic("[%s] Children size (%d) > MAX_CACHE_CHILDREN (%d)", name, (uint32_t)_children.size(), MAX_CACHE_CHILDREN);
     }
@@ -551,7 +556,8 @@ void MESITopCC::init(const g_vector<BaseCache*>& _children, Network* network, co
     }
 }
 
-uint64_t MESITopCC::sendInvalidates(Address lineAddr, int32_t lineId, InvType type, bool* reqWriteback, uint64_t cycle, uint32_t srcId) {
+uint64_t
+MESITopCC::sendInvalidates(Address lineAddr, int32_t lineId, InvType type, bool* reqWriteback, uint64_t cycle, uint32_t srcId) {
     //Send down downgrades/invalidates
     //assert(lineId > -1);
 
@@ -599,7 +605,8 @@ uint64_t MESITopCC::sendInvalidates(Address lineAddr, int32_t lineId, InvType ty
     return maxCycle;
 }
 
-void MESITopCC::processNonInclusiveWriteback(Address lineAddr, uint64_t srcId) {
+void
+MESITopCC::processNonInclusiveWriteback(Address lineAddr, uint64_t srcId) {
     if (!nonInclusiveHack) panic("this cache should be inclusive");
     directory[lineAddr].sharers[srcId] = false;
     directory[lineAddr].numSharers--;
@@ -607,7 +614,8 @@ void MESITopCC::processNonInclusiveWriteback(Address lineAddr, uint64_t srcId) {
     return;
 }
 
-uint64_t MESITopCC::processEviction(Address wbLineAddr, int32_t lineId, bool* reqWriteback, uint64_t cycle, uint32_t srcId) {  
+uint64_t
+MESITopCC::processEviction(Address wbLineAddr, int32_t lineId, bool* reqWriteback, uint64_t cycle, uint32_t srcId) {
     if (nonInclusiveHack) {
         // Don't invalidate anything, just clear our entry
         assert(lineId > -1);
@@ -627,7 +635,8 @@ uint64_t MESITopCC::processEviction(Address wbLineAddr, int32_t lineId, bool* re
     }
 }
 
-uint64_t MESITopCC::processAccess(Address lineAddr, int32_t lineId, AccessType type, uint32_t childId, bool haveExclusive,
+uint64_t
+MESITopCC::processAccess(Address lineAddr, int32_t lineId, AccessType type, uint32_t childId, bool haveExclusive,
                                   MESIState* childState, bool* inducedWriteback, uint64_t cycle, uint32_t srcId, uint32_t flags) {
     Entry* e; 
     bool alloc = false;
@@ -824,7 +833,8 @@ uint64_t MESITopCC::processAccess(Address lineAddr, int32_t lineId, AccessType t
     return respCycle;
 }
 
-uint64_t MESITopCC::processInval(Address lineAddr, int32_t lineId, InvType type, bool* reqWriteback, uint64_t cycle, uint32_t srcId) {
+uint64_t
+MESITopCC::processInval(Address lineAddr, int32_t lineId, InvType type, bool* reqWriteback, uint64_t cycle, uint32_t srcId) {
     if (type == FWD) {//if it's a FWD, we should be inclusive for now, so we must have the line, just invLat works
         assert(!nonInclusiveHack); //dsm: ask me if you see this failing and don't know why
         return cycle;

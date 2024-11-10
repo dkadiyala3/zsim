@@ -77,6 +77,26 @@ class CC : public GlobAlloc {
  * there is a top CC at the top and a bottom CC at the bottom. Unfortunately, if you look at the caches, the
  * bottom CC is at the top, and top CC is at the bottom. So the cache class may seem a bit weird at times, but the controller
  * classes make more sense.
+ *
+ * DIVYA:  I know the above text is ambiguous, so here is a visual description
+ *
+ *    multi-level hierarchy:
+ *    ~~~~~~~~~~~~~~~~~~~~~~
+ *
+ *            Memory
+ *            --------
+ *            bot. cc
+ *              L3
+ *            top. cc
+ *            --------
+ *            bot. cc
+ *              L2
+ *            top. cc
+ *            --------
+ *            bot. cc
+ *              L1
+ *            --------
+ *            registers
  */
 
 class Cache;
@@ -128,14 +148,15 @@ class MESIBottomCC : public GlobAlloc {
         PAD();
 
     public:
-        MESIBottomCC(uint32_t _numLines, uint32_t _selfId, bool _nonInclusiveHack) : numLines(_numLines), selfId(_selfId), nonInclusiveHack(_nonInclusiveHack) {
+        MESIBottomCC ( uint32_t _numLines, uint32_t _selfId, bool _nonInclusiveHack
+                    ): numLines(_numLines), selfId(_selfId),
+                       nonInclusiveHack(_nonInclusiveHack) {
             array = gm_calloc<MESIState>(numLines);
             for (uint32_t i = 0; i < numLines; i++) {
                 array[i] = I;
             }
             futex_init(&ccLock);
         }
-
 
         void init(const g_vector<MemObject*>& _parents, Network* network, const char* name);
 
@@ -272,18 +293,21 @@ class MESIBottomCC : public GlobAlloc {
 
         }
 
-        uint64_t processEviction(Address wbLineAddr, int32_t lineId, bool lowerLevelWriteback, uint64_t cycle, uint32_t srcId, uint32_t flags);
+        uint64_t processEviction(Address wbLineAddr, int32_t lineId, bool lowerLevelWriteback,
+                                 uint64_t cycle, uint32_t srcId, uint32_t flags);
 
-        uint64_t passToNext(Address lineAddr, AccessType type, uint32_t childId, uint32_t srcId, uint32_t flags, uint64_t cycle);
+        uint64_t passToNext(Address lineAddr, AccessType type, uint32_t childId,
+                            uint32_t srcId, uint32_t flags, uint64_t cycle);
 
-        uint64_t processAccess(Address lineAddr, int32_t lineId, AccessType type, uint64_t cycle, uint32_t srcId, uint32_t flags, bool existsInPriv = true);
+        uint64_t processAccess(Address lineAddr, int32_t lineId, AccessType type,
+                               uint64_t cycle, uint32_t srcId, uint32_t flags, bool existsInPriv = true);
 
         void processWritebackOnAccess(Address lineAddr, int32_t lineId, AccessType type);
 
         void processInval(Address lineAddr, int32_t lineId, InvType type, bool* reqWriteback);
 
-        uint64_t processNonInclusiveWriteback(Address lineAddr, AccessType type, uint64_t cycle, MESIState* state, uint32_t srcId, uint32_t flags);
-
+        uint64_t processNonInclusiveWriteback(Address lineAddr, AccessType type, uint64_t cycle,
+                                              MESIState* state, uint32_t srcId, uint32_t flags);
 
         MemObject* getParentC(Address lineaddr) {
             uint32_t parentId = getParentId(lineaddr);
@@ -293,7 +317,6 @@ class MESIBottomCC : public GlobAlloc {
         inline void lock() {
             futex_lock(&ccLock);
         }
-
         inline void unlock() {
             futex_unlock(&ccLock);
         }
@@ -305,7 +328,6 @@ class MESIBottomCC : public GlobAlloc {
         }
 
         //Could extend with isExclusive, isDirty, etc, but not needed for now.
-
         MESIState getState(uint32_t lineid){
             return array[lineid];
         }
