@@ -165,6 +165,7 @@ DDRMemory::DDRMemory(uint32_t _lineSize, uint32_t _colSize, uint32_t _ranksPerCh
     sysFreqKHz = 1000 * _sysFreqMHz;
     initTech(tech);  // sets all tXX and memFreqKHz
     if (memFreqKHz >= sysFreqKHz/2) {
+        dmsg("memFreqKHz: %ld  sysFreqKHz: %ld", memFreqKHz, sysFreqKHz/2);
         panic("You may need to tweak the scheduling code, which works with system cycles." \
             "With these frequencies, events (which run on system cycles) can't hit us every memory cycle.");
     }
@@ -748,12 +749,14 @@ uint64_t DDRMemory::findMinCmdCycle(const Request& r) const {
     uint64_t minCmdCycle = std::max(r.arrivalCycle, bank.lastCmdCycle + 1);
     if (r.loc.row == bank.openRow && bank.open) {
         // Row buffer hit
-    } else {
+    }
+    else {
         // Either row closed, or row buffer miss
         uint64_t preCycle;
         if (!bank.open) {
             preCycle = bank.minPreCycle;
-        } else {
+        }
+        else {
             assert(r.loc.row != bank.openRow);
             preCycle = std::max(r.arrivalCycle, bank.minPreCycle);
         }
@@ -957,7 +960,22 @@ void DDRMemory::initTech(const char* techName) {
     // tBL's below are for 64-byte lines; we adjust as needed
 
     // Please keep this orderly; go from faster to slower technologies
-    if(tech == "DDR4-3200"){
+    if(tech == "DDR5-4800"){
+        tCK = 0.416; // ns; all other in mem cycles
+        tBL = 16;
+        tCL = 40;
+        tRCD = 40;
+        tRTP = 18;
+        tRP = 40;
+        tRRD = 8;
+        tRAS = 77;
+        tFAW = 32;
+        tWTR = 54;
+        tWR = 72;
+        tRFC = 984;
+        tREFI = 9360;
+    }
+    else if(tech == "DDR4-3200"){
         tCK = 0.625; // ns; all other in mem cycles
         tBL = 4;//8;
         tCL = 22;
@@ -1002,7 +1020,8 @@ void DDRMemory::initTech(const char* techName) {
         tWR = 10;
         tRFC = 74;
         tREFI = 5200;
-    } else if (tech == "DDR3-1066-CL7") {
+    }
+    else if (tech == "DDR3-1066-CL7") {
         // from DDR3_micron_16M_8B_x4_sg187.ini
         // see http://download.micron.com/pdf/datasheets/dram/ddr3/1Gb_DDR3_SDRAM.pdf, cl7 variant, copied from it; tRRD is widely different, others match
         tCK = 1.875;
@@ -1018,7 +1037,8 @@ void DDRMemory::initTech(const char* techName) {
         tWR = 7;
         tRFC = 59;
         tREFI = 4160;
-    } else if (tech == "DDR3-1066-CL8") {
+    }
+    else if (tech == "DDR3-1066-CL8") {
         // from DDR3_micron_16M_8B_x4_sg187.ini
         tCK = 1.875;
         tBL = 4;
@@ -1033,7 +1053,8 @@ void DDRMemory::initTech(const char* techName) {
         tWR = 8;
         tRFC = 59;
         tREFI = 4160;
-    } else {
+    }
+    else {
         panic("Unknown technology %s, you'll need to define it", techName);
     }
 
@@ -1043,9 +1064,11 @@ void DDRMemory::initTech(const char* techName) {
 
     if (isPow2(lineSize) && lineSize >= 64) {
         tBL = lineSize*tBL/64;
-    } else if (lineSize == 32) {
+    }
+    else if (lineSize == 32) {
         tBL = tBL/2;
-    } else {
+    }
+    else {
         // If we wanted shorter lines, we'd have to start really caring about contention in the command bus;
         // even 32 bytes is pushing it, 32B probably calls for coalescing buffers
         panic("Unsupported line size %d", lineSize);
