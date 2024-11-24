@@ -8,7 +8,7 @@ use JSON;
 
 ## first extract the numbers from zsim.out
 
-system("perl ../../../scripts/split_zsim_dump.pl zsim.out");
+system("perl /home/mount/zSim/scripts/split_zsim_dump.pl zsim.out");
 my @contents = `egrep -A 2 -nrHi "Simulated unhalted cycles" zsim.out.trigger_20000`;
 
 my $infile = "zsim.out.trigger_20000";
@@ -44,7 +44,8 @@ my %cumlative=(
     "ipc"         => 0
 );
 
-my @cores = (0,1,2,3);
+#my @cores = (0..11);
+my @cores = (0);
    print "core, rdtscCycles, #instrs, #phases, #cycles, #cCyles, ipc\n";
 foreach (@cores) {
     my $ref = $data{"root"}{"OCore1"};
@@ -54,9 +55,13 @@ foreach (@cores) {
     my $phases = ceil($cycles/1000);
     my $ipc = sprintf("%0.2f",$instrs/$cycles);
 
-    print "OCore1-$_\, $rdtscCycles[$_]\, $instrs\, $phases\, $cycles\, $cCycles, $ipc\n";
+    if($rdtscCycles[$_]){
+	    print "OCore1-$_\, $rdtscCycles[$_]\, $instrs\, $phases\, $cycles\, $cCycles, $ipc\n";
+    	    $cumlative{"rdtscCycles"} += $rdtscCycles[$_];
+    }else{
 
-    $cumlative{"rdtscCycles"} += $rdtscCycles[$_];
+	    print "OCore1-$_\, \,$instrs\, $phases\, $cycles\, $cCycles, $ipc\n";
+    }
     $cumlative{"instrs"} += $instrs;
     $cumlative{"phases"} += $phases;
     $cumlative{"cycles"} += $cycles;
@@ -74,7 +79,9 @@ printf("Average:, %d, %d, %d, %d, %d, %0.2f\n",
 );
 print "--------------------------------------------------------\n";
 
-
+system("python3 /home/mount/zSim/scripts/parse_bw_updated.py");
+system("python3 /home/mount/zSim/scripts/parse_used_mem_bw.py 0 0");
+system('egrep -r "# Read requests| rdlat| globalCycles" zsim.out.trigger_20000');
 
 
 #if($infile=~m/.*\.bz2$/){
