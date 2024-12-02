@@ -159,6 +159,8 @@ class DRAMSimMemory : public MemObject {
         virtual const char* getName() { return name.c_str(); }
         virtual void initStats(AggregateStat* parentStat);
 
+        virtual bool is_rb_addr_mine(Address lineaddr);
+
         // Record accesses
         virtual uint64_t access(MemReq& req) = 0;
 

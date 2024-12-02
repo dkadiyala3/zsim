@@ -90,7 +90,7 @@ class DRAMSimAccEvent : public TimingEvent {
         uint32_t getPostDelay(){return this->postDelay;}
 };
 
-bool is_rb_addr_mine(Address lineaddr){
+bool DRAMSimMemory::is_rb_addr_mine(Address lineaddr){
     uint64_t num_cores = zinfo->numCores;
     for(int i=0; i<num_cores;i++){
         uint64_t rb_base=(uint64_t) nicInfo->nic_elem[i].recv_buf;
@@ -106,6 +106,7 @@ bool is_rb_addr_mine(Address lineaddr){
     }
     return false;
 }
+
 void DRAMSimMemory::initStats(AggregateStat* parentStat) {
     AggregateStat* memStats = new AggregateStat();
     memStats->init(name.c_str(), "Memory controller stats");
@@ -704,6 +705,8 @@ uint64_t DRAMsim3Memory::access(MemReq& req) {
             // Here we add the current Queueing latencies from the CXL interface based on the mem request type
             // Remember, the current queueing latencies reported during this bound phase are computed based on CXL
             // accesses happened during previous bound phase! Refer to CXLInterface::accessTX and CXLInterface::accessRX
+            assert(interface->currentExtraLatencyTX() >= 0);
+            assert(interface->currentExtraLatencyRX() >= 0);
             respCycle += isWrite ? interface->currentExtraLatencyTX() :
                          (interface->currentExtraLatencyTX() + interface->currentExtraLatencyRX());
         }
@@ -792,6 +795,10 @@ void DRAMsim3Memory::enqueue(DRAMSimAccEvent* ev, uint64_t cycle) {
 
         uint32_t bucket = std::min((uint64_t)(NUMBINS - 1), pendingQueue.size() / BINSIZE);
         pendingQueueSizeHist.inc(bucket, 1);
+        if(pendingQueue.size()>=400){
+            dmsg("Pending Queue size exceeded! Size: %ld Phase: %ld", pendingQueue.size(), zinfo->numPhases);
+        }
+
 
     }
     ev->hold();
