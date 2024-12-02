@@ -153,7 +153,9 @@ class MD1Memory : public MemObject {
         PAD();
 
     public:
-        MD1Memory(uint32_t lineSize, uint32_t megacyclesPerSecond, uint32_t megabytesPerSecond, uint32_t _zeroLoadLatency, g_string& _name);
+        MD1Memory(uint32_t lineSize, uint32_t megacyclesPerSecond,
+                  uint32_t megabytesPerSecond, uint32_t _zeroLoadLatency,
+                  g_string& _name);
 
         void initStats(AggregateStat* parentStat) {
             AggregateStat* memStats = new AggregateStat();

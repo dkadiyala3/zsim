@@ -86,6 +86,9 @@ int get_target_core_id_from_lb_addr(Address lineaddr){
  */
 uint32_t
 MESIBottomCC::getParentId(Address lineAddr) {
+
+
+
     //Hash things a bit
     uint32_t res = 0;
     uint64_t tmp = lineAddr;
@@ -93,6 +96,8 @@ MESIBottomCC::getParentId(Address lineAddr) {
         res ^= (uint32_t) ( ((uint64_t)0xffff) & tmp);
         tmp = tmp >> 16;
     }
+    // want to find who is the parent
+    //dmsg("BottomCC: %d  Parent: %s", this->selfId, parents[res % parents.size()]->getName());
     return (res % parents.size());
 }
 

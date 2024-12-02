@@ -42,4 +42,6 @@ tests/debug_tests/network-app-testing/run.log
 tests/debug_tests/network-app-testing/standalone.cfg
 tests/debug_tests/network-app-testing/*.txt
 tests/debug_tests/network-app-testing/*.csv
+tests/debug_tests/network-app-testing/*/
+tests/debug_tests/network-app-testing/*.json
 cmake-build-debug/

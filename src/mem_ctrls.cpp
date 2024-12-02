@@ -152,7 +152,7 @@ void CXLInterface::updateTXLatency() {
   double latMultiplier = 1.0 + 0.5*load/(1.0 - load); //See Pollancek-Khinchine formula
   curLatencyTX = (uint32_t)(latMultiplier*zeroLoadLatency);
 
-  //info("%s: Load %.2f, latency multiplier %.2f, latency %d", name.c_str(), load, latMultiplier, curLatency);
+  //info("%s: Load %.2f, latency multiplier %.2f, latency %d", name.c_str(), load, latMultiplier, curLatencyTX);
   uint32_t intLoad = (uint32_t)(load*100.0);
   profLoadTX.inc(intLoad);
   profUpdatesTX.inc();
@@ -184,7 +184,7 @@ void CXLInterface::updateRXLatency() {
   double latMultiplier = 1.0 + 0.5*load/(1.0 - load); //See Pollancek-Khinchine formula
   curLatencyRX = (uint32_t)(latMultiplier*zeroLoadLatency);
 
-  //info("%s: Load %.2f, latency multiplier %.2f, latency %d", name.c_str(), load, latMultiplier, curLatency);
+  //info("%s: Load %.2f, latency multiplier %.2f, latency %d", name.c_str(), load, latMultiplier, curLatencyRX);
   uint32_t intLoad = (uint32_t)(load*100.0);
   profLoadRX.inc(intLoad);
   profUpdatesRX.inc();
