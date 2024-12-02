@@ -1,0 +1,218 @@
+//
+// Created by dkadiyala3 on 11/24/24.
+//
+
+#include "lookup_mem.h"
+#include "zsim.h"
+
+bool LookupMemory::is_rb_addr_mine(Address lineaddr){
+    uint64_t num_cores = zinfo->numCores;
+    for(int i=0; i<num_cores;i++){
+        uint64_t rb_base=(uint64_t) nicInfo->nic_elem[i].recv_buf;
+        uint64_t rb_top =rb_base+nicInfo->recv_buf_pool_size;
+        uint64_t rb_base_line=rb_base>>lineBits;
+        uint64_t rb_top_line = rb_top>>lineBits;
+        //mem uses address splitter, so apply same to rb addresses
+        rb_base_line = rb_base_line / (nicInfo->num_controllers);
+        rb_top_line = rb_top_line / (nicInfo->num_controllers);
+        if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
+            return true;
+        }
+    }
+    return false;
+}
+
+LookupMemory::LookupMemory(uint32_t _id, const g_string &_name, const g_string &_tech,
+                           uint32_t _requestSize, double _utilityPerc, uint64_t _sysFreqHz,
+                           CXLInterface *_interface
+                           ):id(_id), name(_name), tech(_tech), requestSize(_requestSize),
+                             sysFreqHz(_sysFreqHz),utilityPerc(_utilityPerc),
+                             interface(_interface){
+
+
+
+    if(tech=="DDR5-4800"){
+        availableBw = 38.4 * 1e9 * utilityPerc / 100.0;
+        zeroLoadLatency =(uint32_t)(50 * 1e-9 * sysFreqHz);
+    }
+    else if(tech == "DDR4-3200"){
+        availableBw = 25.6 * 1e9 * utilityPerc / 100.0;
+        zeroLoadLatency = (uint32_t)(40 * 1e-9 * sysFreqHz);
+    }
+
+    lastPhase = 0;
+    smoothedPhaseAccesses = 0.0;
+    curPhaseAccesses = 0;
+    curLatencyInCycles = zeroLoadLatency;
+
+    futex_init(&updateLock);
+    info("Instantiated a %s Lookup Memory with unloaded latency of %d cycles!",tech.c_str(),zeroLoadLatency);
+}
+
+void LookupMemory::initStats(AggregateStat *parentStat) {
+    AggregateStat* memStats = new AggregateStat();
+    memStats->init(name.c_str(), "Memory controller stats");
+    profReads.init("rd", "Read requests"); memStats->append(&profReads);
+    profWrites.init("wr", "Write requests"); memStats->append(&profWrites);
+    profTotalRdLat.init("rdlat", "Total latency experienced by read requests"); memStats->append(&profTotalRdLat);
+    profTotalWrLat.init("wrlat", "Total latency experienced by write requests"); memStats->append(&profTotalWrLat);
+    profUpdates.init("latUpdates", "Number of latency updates"); memStats->append(&profUpdates);
+    profClampedLoads.init("clampedLoads", "Number of updates where the load was clamped to 95%"); memStats->append(&profClampedLoads);
+    latencyHist.init("mlh", "latency histogram for memory requests", NUMBINS); memStats->append(&latencyHist);
+    dirty_evict_ing.init("recv_dirty_evict", "dirty evicted recv lines"); memStats->append(&dirty_evict_ing);
+    dirty_evict_egr.init("lbuf_dirty_evict", "dirty evicted lbuf lines"); memStats->append(&dirty_evict_egr);
+    nic_ingr_get.init("nic_ingr_get", "dma nic writes"); memStats->append(&nic_ingr_get);
+    parentStat->append(memStats);
+}
+void LookupMemory::EstimateBandwidth() {
+
+}
+
+void LookupMemory::updateLatency() {
+    uint32_t phaseCycles = (zinfo->numPhases - lastPhase)*(zinfo->phaseLength);
+
+    smoothedPhaseAccesses = (uint32_t)((curPhaseAccesses * 0.5) + (smoothedPhaseAccesses * 0.5));
+    double requestsPerCycle = smoothedPhaseAccesses/((double) phaseCycles);
+    double loadFraction = (requestsPerCycle * requestSize * (double)sysFreqHz) / availableBw;
+
+    if(tech=="DDR5-4800") {
+        if (loadFraction >= 0.90) {
+            profClampedLoads.atomicInc();
+            //info("Load exceeded threshold! Clamping the latency to 600ns")
+            curLatencyInCycles = (uint32_t)(600 * 1e-9 * (double)sysFreqHz);
+        } else {
+            double usedMemBw = loadFraction * 38.4;
+            curLatencyInCycles = (uint32_t)((-1841894.77 / ( pow((usedMemBw), 3) - 42935.49) - 3.74) * 1e-9 * (double)sysFreqHz);
+            //info("curLatencyInCycle: %d",curLatencyInCycles);
+            curLatencyInCycles = (curLatencyInCycles < zeroLoadLatency) ? zeroLoadLatency : curLatencyInCycles;
+        }
+    }
+    profUpdates.atomicInc();
+    //info("Phase: %ld, loadFraction: %0.2f, load(GB/s): %0.2f, curLatencyInCycles(cycles): %d, curLatencyInCycles(ns): %d", zinfo->numPhases,
+    //     loadFraction,
+    //     (loadFraction*38.4),
+    //     curLatencyInCycles,
+    //     (uint32_t)ceilf(((double)curLatencyInCycles / sysFreqHz) * 1e9));
+
+
+    // Access Count
+    // Parse the controller id from its name
+    uint64_t totalAccesses = profReads.get() + profWrites.get();
+
+    // Formula to compute the bandwidth:
+    // bytes     cycles      1         GiB
+    // -----  *  ------  *  ---    =   ----
+    // cycle     sec       (10^9)      sec
+
+    float curBandwidth = ((totalAccesses - lastAccesses) * requestSize * sysFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+    float curRdBw = ((profReads.get() - lastRdAcc) * requestSize * sysFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+    float curWrBw = ((profWrites.get() - lastWrAcc) * requestSize * sysFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+    zinfo->usedMemBws[id][0].push_back(curBandwidth);
+    zinfo->usedMemBws[id][1].push_back(curRdBw);
+    zinfo->usedMemBws[id][2].push_back(curWrBw);
+
+    uint64_t cycles =  (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
+
+    // Print for every million cycles to std:out
+    if(cycles >= 1000000) {
+        info("phase %ld mem-%d bandwidth in use: %0.2f GB/s",zinfo->numPhases,id,curBandwidth);
+        lastPrintPhase = zinfo->numPhases;
+    }
+
+    // reset the counters for next print phase.
+    lastAccesses = totalAccesses;
+    lastRdAcc = profReads.get();
+    lastWrAcc = profWrites.get();
+
+    lastPhase = zinfo->numPhases;
+
+    curPhaseAccesses = 0;
+    __sync_synchronize();
+}
+
+
+uint64_t LookupMemory::access(MemReq &req) {
+    // check if this is a no-record control message.
+    bool no_record = ((req.flags) & (MemReq::NORECORD)) != 0;
+
+    if(req.type == CLEAN) {
+        *req.state = I;
+        return req.cycle;
+    }
+
+    if(req.type == CLEAN_S) {
+        *req.state = S;
+        return req.cycle;
+    }
+
+    // Update the latency for each phase based on
+    // number of accesses received in last phase
+    if(zinfo->numPhases > lastPhase){
+        futex_lock(&updateLock);
+        // Recheck, someone may have already updated value of lastTXPhase already
+        if(zinfo->numPhases > lastPhase){
+            updateLatency();
+        }
+        futex_unlock(&updateLock);
+    }
+
+    switch(req.type){
+        case PUTS:{
+            // Not a real access -- ignore the clean writebacks. Not required to writeback to memory
+            *req.state = I;
+            break;
+        }
+        case PUTX:{ // dirty writebacks
+            profWrites.atomicInc();
+            profTotalWrLat.atomicInc(curLatencyInCycles);
+            __sync_fetch_and_add(&curPhaseAccesses, 1);
+            *req.state=I;
+
+            // NIC related actions
+            if (req.type == PUTX) { // PUTS case doesn't break, so add this if
+                if (this->is_rb_addr_mine(req.lineAddr)) {
+                    //increment rb dirty eviction count
+                    rb_dirty_evic_count.inc();
+                }
+            }
+            break;
+        }
+        case GETS:{ // shared reads
+            profReads.atomicInc();
+            profTotalRdLat.atomicInc(curLatencyInCycles);
+            __sync_fetch_and_add(&curPhaseAccesses, 1);
+
+             // NIC related actions
+             if(!(req.flags & MemReq::PKTOUT)) {
+                 *req.state = req.is(MemReq::NOEXCL) ? S : E;
+             }
+             break;
+        }
+        case GETX:{ // Exclusive reads
+            profReads.atomicInc();
+            profTotalRdLat.atomicInc(curLatencyInCycles);
+            __sync_fetch_and_add(&curPhaseAccesses, 1);
+
+            // NIC related actions
+            if (req.flags & MemReq::PKTIN || req.flags & MemReq::PKTOUT) {
+            } else {
+                *req.state = M;
+            }
+
+            break;
+        }
+        default: panic("Unknown memory request type");
+    }
+
+    // Also capture the read latency histogram for the memory requests.
+    uint32_t bucket = std::min(NUMBINS - 1, curLatencyInCycles / BINSIZE);
+    latencyHist.inc(bucket, 1);
+
+
+    // return the currLatency here for the request.
+    if (no_record) {
+        return req.cycle;
+    }
+
+    return req.cycle + ((req.type == PUTS)? 0 /*PUTS is not a real access*/ : curLatencyInCycles);
+}

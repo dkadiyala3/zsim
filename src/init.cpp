@@ -73,6 +73,7 @@
 #include "tracing_cache.h"
 #include "virt/port_virtualizer.h"
 #include "weave_md1_mem.h" //validation, could be taken out...
+#include "lookup_mem.h"
 #include "zsim.h"
 extern void EndOfPhaseActions(); //in zsim.cpp
 
@@ -363,7 +364,8 @@ MemObject* BuildMemoryController(Config& config, uint32_t lineSize, double frequ
     MemObject* mem = nullptr;
     if (type == "Simple") {
         mem = new SimpleMemory(latency, name);
-    } else if (type == "MD1") {
+    }
+    else if (type == "MD1") {
         // The following params are for MD1 only
         // NOTE: Frequency (in MHz) -- note this is a sys parameter (not sys.mem). There is an implicit assumption of having
         // a single CCT across the system, and we are dealing with latencies in *core* clock cycles
@@ -372,16 +374,20 @@ MemObject* BuildMemoryController(Config& config, uint32_t lineSize, double frequ
         uint32_t bandwidth = config.get<uint32_t>("sys.mem.bandwidth", 6400);
 
         mem = new MD1Memory(lineSize, frequency, bandwidth, latency, name);
-    } else if (type == "WeaveMD1") {
+    }
+    else if (type == "WeaveMD1") {
         uint32_t bandwidth = config.get<uint32_t>("sys.mem.bandwidth", 6400);
         uint32_t boundLatency = config.get<uint32_t>("sys.mem.boundLatency", latency);
         mem = new WeaveMD1Memory(lineSize, frequency, bandwidth, latency, boundLatency, domain, name);
-    } else if (type == "WeaveSimple") {
+    }
+    else if (type == "WeaveSimple") {
         uint32_t boundLatency = config.get<uint32_t>("sys.mem.boundLatency", 100);
         mem = new WeaveSimpleMemory(latency, boundLatency, domain, name);
-    } else if (type == "DDR") {
+    }
+    else if (type == "DDR") {
         mem = BuildDDRMemory(config, lineSize, frequency, domain, name, "sys.mem.", interface);
-    } else if (type == "DRAMSim2") {
+    }
+    else if (type == "DRAMSim2") {
         uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
         uint32_t controllerSysLatency = config.get<uint32_t>("sys.mem.controllerSysLatency", 10); //
         uint32_t capacity = config.get<uint32_t>("sys.mem.capacity_MiB", 16384);
@@ -392,7 +398,8 @@ MemObject* BuildMemoryController(Config& config, uint32_t lineSize, double frequ
         mem = new DRAMsim2Memory(dramTechIni, dramSystemIni, outputDir, traceName,
                                  capacity, cpuFreqHz, controllerSysLatency, domain, name, id, interface);
 
-    } else if (type == "DRAMsim3"){
+    }
+    else if (type == "DRAMsim3"){
         uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
         uint32_t controllerSysLatency = config.get<uint32_t>("sys.mem.controllerSysLatency", 10); // cycles
         uint32_t capacity = config.get<uint32_t>("sys.mem.capacity_MiB", 16384);
@@ -401,11 +408,19 @@ MemObject* BuildMemoryController(Config& config, uint32_t lineSize, double frequ
         mem = new DRAMsim3Memory(dramConfig,outputDir, capacity, cpuFreqHz,
                                  controllerSysLatency, domain, name, id, interface);
 
-    } else if (type == "Detailed") {
+    }
+    else if (type == "Detailed") {
         // FIXME(dsm): Don't use a separate config file... see DDRMemory
         g_string mcfg = config.get<const char*>("sys.mem.paramFile", "");
         mem = new MemControllerBase(mcfg, lineSize, frequency, domain, name);
-    } else {
+    }
+    else if(type == "Lookup"){
+        uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
+        g_string tech = config.get<const char*>("sys.mem.tech","DDR5-4800");
+        float utilityPerc = std::stod(config.get<const char*>("sys.mem.utilityPerc","10.0"));
+        mem = new LookupMemory(id, name, tech, lineSize, utilityPerc, cpuFreqHz, interface);
+    }
+    else {
         panic("Invalid memory controller type %s", type.c_str());
     }
     return mem;
@@ -1120,6 +1135,15 @@ void SimInit(const char* configFile, const char* outputDir, uint32_t shmid) {
     Config config(configFile);
 
 
+    // Testing code ??COMMENT this out later - Divya
+    //std::vector<const char*> specials;
+    //config.subgroups("sys.specials",specials);
+    //    dmsg("Length of specials is %d", specials.size());
+    //for(const char* g: specials){
+    //    dmsg("Sub-group: %s",g);
+    //}
+
+    //panic("END");
 
     //Debugging
     //NOTE: This should be as early as possible, so that we can attach to the debugger before initialization.
