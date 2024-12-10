@@ -29,6 +29,7 @@
 #include <sstream>
 #include <stdlib.h>
 #include <string>
+#include <regex>
 #include <sys/time.h>
 #include <vector>
 #include "cache.h"
@@ -568,6 +569,47 @@ static void InitSystem(Config& config, CXLInterface *interface) {
      */
 
     //Build the memory controllers
+    // We want to provide the functionality to add different memory controllers
+    // First gather different memory groups
+    // Build the caches
+    std::vector<const char*> memoryGroupNames;
+    config.subgroups("sys.memoryGroups", memoryGroupNames);
+    prefix = "sys.memoryGroups.";
+
+    uint32_t totalNumMemControllers = 0;
+    std::unordered_map<std::string, std::pair<std::string, int>> memoryMap;
+
+    for (const char* grp : memoryGroupNames) {
+        std::string group(grp);
+        if(!std::regex_match(group, std::regex("^memGroup-\\d+$"))){
+            panic("'%s' is an invalid memory group name", group.c_str());
+        }
+        auto it = memoryMap.find(group);
+        if(it!=memoryMap.end()){
+            panic("Duplicate memory group %s", (prefix + group).c_str());
+        }
+
+        std::string type = config.get<const char*>(prefix + group + ".type", "NULL");
+        uint32_t count = config.get<uint32_t>(prefix + group + ".numControllers", 0);
+        if(type!="NULL" && count>0 ){
+            memoryMap[group] = std::make_pair(type,count);
+            count += count;
+        }
+    }
+
+    // display the memory groups
+    for(const auto& entry : memoryMap){
+        const std::string& grp = entry.first;
+        const auto& pair = entry.second;
+        std::cout<<grp<<" - "<<pair.first<<" - "<<pair.second<<std::endl;
+
+    }
+
+    zinfo->nic_ingress_bwdth = gm_calloc<float>(1000000);
+    zinfo->nic_egress_bwdth = gm_calloc<float>(1000000);
+    zinfo->nic_stat_len = 0;
+
+
     uint32_t memControllers = config.get<uint32_t>("sys.mem.controllers", 1);
     assert(memControllers > 0);
 
@@ -577,16 +619,12 @@ static void InitSystem(Config& config, CXLInterface *interface) {
     mems.resize(memControllers);
 
     zinfo->mem_bwdth = gm_calloc<float*>(memControllers);
-    //zinfo->mem_bwdth = new g_vector<float*>(memControllers);
-    //zinfo->mem_bwdth.resize(memControllers);
-    zinfo->nic_ingress_bwdth = gm_calloc<float>(1000000);
-    zinfo->nic_egress_bwdth = gm_calloc<float>(1000000);
-    zinfo->nic_stat_len = 0;
+    // zinfo->mem_bwdth = new g_vector<float*>(memControllers);
+    // zinfo->mem_bwdth.resize(memControllers);
+    // zinfo->usedTotalBws.resize(memControllers);
+    // zinfo->usedReadBws.resize(memControllers);
+    // zinfo->usedWriteBws.resize(memControllers);
 
-    /*zinfo->usedTotalBws.resize(memControllers);
-      zinfo->usedReadBws.resize(memControllers);
-      zinfo->usedWriteBws.resize(memControllers);
-    */
     zinfo->usedMemBws.resize(memControllers);
     zinfo->memArrvRatePerMillionCycles.resize(memControllers);
 
@@ -623,10 +661,11 @@ static void InitSystem(Config& config, CXLInterface *interface) {
         //GlobSimInfo::BwTracker* temp = gm_calloc<GlobSimInfo::BwTracker>(3);
         //temp[0].type = "rd"; temp[1].type = "wr"; temp[2].type = "total";
         //zinfo->memBwTracker.emplace(name,temp);
-        /*zinfo->usedTotalBws[i] = g_vector<float>();
-        zinfo->usedReadBws[i] = g_vector<float>();
-        zinfo->usedWriteBws[i] = g_vector<float>();
-        */
+
+        //zinfo->usedTotalBws[i] = g_vector<float>();
+        //zinfo->usedReadBws[i] = g_vector<float>();
+        //zinfo->usedWriteBws[i] = g_vector<float>();
+
         zinfo->numMemReqTypes = 3;
         zinfo->usedMemBws[i].resize(3);
         zinfo->usedMemBws[i][0] = g_vector<float>(); // total BW

@@ -27,7 +27,7 @@ pin.log \
 zsim.out \
 zsim.out.* \
 results \
-dramsim3epoch.json \
+*epoch.json \
 "
 
 echo -e "Removing the files ${FILES}\n"		
