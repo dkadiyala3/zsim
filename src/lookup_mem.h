@@ -27,6 +27,14 @@ class LookupMemory : public MemObject {
         lock_t updateLock;
 
         PAD();
+
+        // Memory interface latency parameters
+        uint32_t controllerSysLatency;
+        uint32_t minInterfaceLatencyPerDirection;
+        uint32_t minWrLatency, minRdLatency;
+        uint32_t preDelay, postDelayRd, postDelayWr;
+
+        PAD();
         uint64_t lastAccesses;
         uint64_t lastRdAcc;
         uint64_t lastWrAcc;

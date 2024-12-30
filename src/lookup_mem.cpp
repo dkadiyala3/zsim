@@ -40,13 +40,31 @@ LookupMemory::LookupMemory(uint32_t _id, const g_string &_name, const g_string &
         zeroLoadLatency = (uint32_t)(40 * 1e-9 * sysFreqHz);
     }
 
+
     lastPhase = 0;
     smoothedPhaseAccesses = 0.0;
     curPhaseAccesses = 0;
     curLatencyInCycles = zeroLoadLatency;
 
     futex_init(&updateLock);
-    info("Instantiated a %s Lookup Memory with unloaded latency of %d cycles!",tech.c_str(),zeroLoadLatency);
+    std::cout<<std::endl;
+    info("%s : Instantiated a %s Lookup Memory with unloaded latency of %d cycles at %0.2f%% utilization ( %0.2f GB/s)!",
+                                                                name.c_str(), tech.c_str(),zeroLoadLatency, utilityPerc, availableBw/1e9);
+
+    controllerSysLatency = 0; // For now keep this as dummy
+    info("Memory controller Roundtrip system latency: %d", controllerSysLatency);
+
+    minInterfaceLatencyPerDirection = 0; // To account for the cases where CXL interface is not enabled!
+    if(interface != nullptr) {
+        minInterfaceLatencyPerDirection = interface->getUnloadedLat(); // Additional CXL bus latency.
+    }
+
+    minRdLatency = minInterfaceLatencyPerDirection + controllerSysLatency + minInterfaceLatencyPerDirection;
+    minWrLatency = minInterfaceLatencyPerDirection + controllerSysLatency;
+    preDelay = minInterfaceLatencyPerDirection + controllerSysLatency;
+    postDelayRd = minRdLatency - preDelay;
+    postDelayWr = 0;
+
 }
 
 void LookupMemory::initStats(AggregateStat *parentStat) {
@@ -81,6 +99,9 @@ void LookupMemory::updateLatency() {
             //info("Load exceeded threshold! Clamping the latency to 600ns")
             curLatencyInCycles = (uint32_t)(600 * 1e-9 * (double)sysFreqHz);
         } else {
+            // We compute the loadFraction based on the available memory BW we lookup that loadFraction
+            // in the curve obtained for 100% utility perc. Basically the loadFraction gets affected by
+            // the utilityPerc
             double usedMemBw = loadFraction * 38.4;
             curLatencyInCycles = (uint32_t)((-1841894.77 / ( pow((usedMemBw), 3) - 42935.49) - 3.74) * 1e-9 * (double)sysFreqHz);
             //info("curLatencyInCycle: %d",curLatencyInCycles);
@@ -118,7 +139,7 @@ void LookupMemory::updateLatency() {
         info("phase %ld mem-%d bandwidth in use: %0.2f GB/s",zinfo->numPhases,id,curBandwidth);
         lastPrintPhase = zinfo->numPhases;
     }
-
+    
     // reset the counters for next print phase.
     lastAccesses = totalAccesses;
     lastRdAcc = profReads.get();
@@ -209,10 +230,61 @@ uint64_t LookupMemory::access(MemReq &req) {
     latencyHist.inc(bucket, 1);
 
 
-    // return the currLatency here for the request.
-    if (no_record) {
-        return req.cycle;
+    // Declare a respCycle timepoint
+    uint64_t respCycle = req.cycle + controllerSysLatency; //default response cycle
+    assert(respCycle >= req.cycle); // Response should never be in past time point!
+
+    // return the response immediately.
+    if (no_record){ return respCycle; }
+
+    if (req.type != PUTS /*discard clean writebacks*/){
+        // check if the req is a read or a write
+        bool isWrite = (req.type == PUTX || req.flags & MemReq::PKTIN);
+
+        // Compute the estimated response time here for a read or write request
+        // for the bound phase.
+        respCycle = req.cycle + (isWrite? minWrLatency : minRdLatency);
+        assert(respCycle >= req.cycle);
+
+        // If CXL interface is attached, then pass the traffic through it!
+        if (interface != nullptr) {
+            // Account for the memory access through CXL interface.
+            if (isWrite) {
+                interface->accessTX(64+8, "mem"); //extra time to get to device
+                interface->accessRX(8, "mem"); //ack returning from memory
+                //interface->accessRX(64); //extra time to return from device
+                //info("Interface added %d cycles to write memory access latency.", extraLat);
+            } else {
+                interface->accessTX(8, "mem"); //send request to device
+                interface->accessRX(64+8, "mem"); //get cache block back - data plus metadata
+                //info("Interface added %d cycles to read memory access latency.", extraLat);
+            }
+
+            // Here we add the current Queueing latencies from the CXL interface based on the mem request type
+            // Remember, the current queueing latencies reported during this bound phase are computed based on CXL
+            // accesses happened during previous bound phase! Refer to CXLInterface::accessTX and CXLInterface::accessRX
+            assert(interface->currentExtraLatencyTX() >= 0);
+            assert(interface->currentExtraLatencyRX() >= 0);
+
+            respCycle += isWrite ? /* CXL latency for write*/  interface->currentExtraLatencyTX() :
+                                   /* CXL Latency for read */ (interface->currentExtraLatencyTX() +
+                                                               interface->currentExtraLatencyRX());
+            assert(respCycle >= req.cycle);
+        }
+
+        // NIC specific functions
+        if (req.type == PUTX) {
+            if (req.is(MemReq::INGR_EVCT)) {
+                dirty_evict_ing.inc();
+            } else if (req.is(MemReq::EGR_EVCT)) {
+                dirty_evict_egr.inc();
+            }
+        }
+        if (req.is(MemReq::PKTIN)) {
+            nic_ingr_get.inc();
+        }
+
     }
 
-    return req.cycle + ((req.type == PUTS)? 0 /*PUTS is not a real access*/ : curLatencyInCycles);
+    return (respCycle + ((req.type == PUTS) ? 0 /*PUTS is not a real access*/ : curLatencyInCycles));
 }
