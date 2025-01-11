@@ -1,5 +1,5 @@
 //
-// Created by dkadiyala3 on 11/24/24.
+// Created by dkadiyala3 on 12/31/24.
 //
 
 #ifndef LOOKUP_MEM_H_
@@ -10,21 +10,25 @@
 #include "pad.h"
 #include "stats.h"
 #include "mem_ctrls.h"
+#include "g_std/g_unordered_map.h"
 
 class LookupMemory : public MemObject {
     private:
         uint32_t id;
         g_string name;
         g_string tech;
+        g_string filePath;
         uint32_t requestSize;
         uint64_t sysFreqHz;
         double availableBw;
         double utilityPerc;
+        double stepSize;
         uint32_t smoothedPhaseAccesses;
         uint32_t zeroLoadLatency;
         uint32_t curLatencyInCycles;
         uint32_t curPhaseAccesses;
         lock_t updateLock;
+        g_unordered_map<double, double> demandLatencyMap;
 
         PAD();
 
@@ -62,15 +66,16 @@ class LookupMemory : public MemObject {
         void updateLatency();
         bool is_rb_addr_mine(Address lineaddr);
         void EstimateBandwidth();
+        void processFile(const std::string& filePath);
+        bool verifyDemandRange(double stepSize);
 
 public:
         LookupMemory(uint32_t _id, const g_string& _name, const g_string& _tech,
+                     const g_string& _filePath, const double _stepSize,
                      uint32_t _requestSize, double _utilityPerc, uint64_t _sysFreqHz,
                      CXLInterface* _interface);
         uint64_t access(MemReq& req);
         const char* getName() {return name.c_str();}
         void initStats (AggregateStat* parentStat);
 };
-
-
 #endif //LOOKUP_MEM_H_

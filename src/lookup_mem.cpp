@@ -1,9 +1,15 @@
 //
-// Created by dkadiyala3 on 11/24/24.
+// Created by dkadiyala3 on 12/31/24.
 //
 
 #include "lookup_mem.h"
 #include "zsim.h"
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <iomanip>
+#include <cmath>
 
 bool LookupMemory::is_rb_addr_mine(Address lineaddr){
     uint64_t num_cores = zinfo->numCores;
@@ -21,25 +27,93 @@ bool LookupMemory::is_rb_addr_mine(Address lineaddr){
     }
     return false;
 }
+bool LookupMemory::verifyDemandRange(double stepSize) {
+    if (!demandLatencyMap.empty()){
+        for (double demand = 0.0; demand <= 100.0; demand += stepSize) {
+            if (demandLatencyMap.find(demand) == demandLatencyMap.end()) {
+                warn("Missing demand value for: %0.2f %%",demand);
+                return false;
+            }
+        }
+        return true;
+    }
+    return false;
+}
+void LookupMemory::processFile(const std::string& filePath){
+
+    std::ifstream inputFile(filePath);
+    std::string line;
+    double demand, latency;
+
+    // Verify if the input file is accessible or not.
+    if (!inputFile.is_open()) {
+        panic("Error opening file: %s", filePath);
+    }
+
+    // Read line-by-line from the file
+    while (std::getline(inputFile, line)) {
+        // Ignore empty lines and lines starting with '#'
+        if (line.empty() || line[0] == '#') {
+            continue;
+        }
+
+        // Read the demand % and the latency values.
+        std::istringstream lineStream(line);
+        lineStream >> demand >> latency;
+
+        // Check if the latency value is missing (assuming it's a valid number)
+        if (lineStream.fail()) {
+            panic("Missing or invalid latency value at demand: %0.2f %%",demand);
+        }
+
+        // Check if the demand value already exists in the map and insert
+        auto result = demandLatencyMap.find(demand);
+        if (result==demandLatencyMap.end()){
+            demandLatencyMap.emplace(demand,latency);
+        }else{
+            panic("Duplicate value found for demand: %0.2f with latency: %0.2f %%",demand,latency);
+        }
+    }
+
+    // Verify that all demand values from 0 to 100 with step size 0.5 are present
+    if (!verifyDemandRange(stepSize)) {
+        panic("Not all demand values from 0.0%% to 100.0%% are present in the input file! Please check again");
+    }
+
+    // If everything is correct, print the map content
+    std::cout << "Demand(%)  Latency(ns)" << std::endl;
+    for (const auto& entry : demandLatencyMap) {
+        std::cout << std::fixed << std::setprecision(1) << entry.first << " " << entry.second << std::endl;
+    }
+
+    inputFile.close();
+}
 
 LookupMemory::LookupMemory(uint32_t _id, const g_string &_name, const g_string &_tech,
-                           uint32_t _requestSize, double _utilityPerc, uint64_t _sysFreqHz,
-                           CXLInterface *_interface
-                           ):id(_id), name(_name), tech(_tech), requestSize(_requestSize),
-                             sysFreqHz(_sysFreqHz),utilityPerc(_utilityPerc),
-                             interface(_interface){
+                           const g_string& _filePath, const double _stepSize,
+                           uint32_t _requestSize, double _utilityPerc,
+                           uint64_t _sysFreqHz, CXLInterface *_interface)
+                           : id(_id), name(_name), tech(_tech), filePath(_filePath),
+                             stepSize(_stepSize), requestSize(_requestSize), sysFreqHz(_sysFreqHz),
+                             utilityPerc(_utilityPerc),
+                             interface(_interface) {
+    // Process the input File here
+    if (!filePath.empty()){
+        // Process the input file path.
+        processFile(filePath.c_str());
+    }
 
 
-
-    if(tech=="DDR5-4800"){
+    if(tech=="DDR5-4800"){ /* Theoretical Peak BW is 38.4 GB/s */
         availableBw = 38.4 * 1e9 * utilityPerc / 100.0;
-        zeroLoadLatency =(uint32_t)(50 * 1e-9 * sysFreqHz);
     }
-    else if(tech == "DDR4-3200"){
+    else if(tech == "DDR4-3200"){ /* Theoretical Peak BW is 25.6 GB/s */
         availableBw = 25.6 * 1e9 * utilityPerc / 100.0;
-        zeroLoadLatency = (uint32_t)(40 * 1e-9 * sysFreqHz);
+    }else{
+        panic("Cannot find the technology parameter!");
     }
 
+    zeroLoadLatency = (uint32_t)(demandLatencyMap[0.0] * 1e-9 * sysFreqHz);
 
     lastPhase = 0;
     smoothedPhaseAccesses = 0.0;
@@ -85,29 +159,28 @@ void LookupMemory::initStats(AggregateStat *parentStat) {
 void LookupMemory::EstimateBandwidth() {
 
 }
-
 void LookupMemory::updateLatency() {
+    // Calculate the number of cyes elapsed in this phase.
     uint32_t phaseCycles = (zinfo->numPhases - lastPhase)*(zinfo->phaseLength);
 
     smoothedPhaseAccesses = (uint32_t)((curPhaseAccesses * 0.5) + (smoothedPhaseAccesses * 0.5));
     double requestsPerCycle = smoothedPhaseAccesses/((double) phaseCycles);
     double loadFraction = (requestsPerCycle * requestSize * (double)sysFreqHz) / availableBw;
 
-    if(tech=="DDR5-4800") {
-        if (loadFraction >= 0.90) {
-            profClampedLoads.atomicInc();
-            //info("Load exceeded threshold! Clamping the latency to 600ns")
-            curLatencyInCycles = (uint32_t)(600 * 1e-9 * (double)sysFreqHz);
-        } else {
-            // We compute the loadFraction based on the available memory BW we lookup that loadFraction
-            // in the curve obtained for 100% utility perc. Basically the loadFraction gets affected by
-            // the utilityPerc
-            double usedMemBw = loadFraction * 38.4;
-            curLatencyInCycles = (uint32_t)((-1841894.77 / ( pow((usedMemBw), 3) - 42935.49) - 3.74) * 1e-9 * (double)sysFreqHz);
-            //info("curLatencyInCycle: %d",curLatencyInCycles);
-            curLatencyInCycles = (curLatencyInCycles < zeroLoadLatency) ? zeroLoadLatency : curLatencyInCycles;
-        }
+    if (loadFraction >= 0.90) { /* Clamp the latency to 500 ns if load excceds 90%*/
+        profClampedLoads.atomicInc();
+        info("Load exceeded threshold! Clamping the latency to 1000ns")
+        curLatencyInCycles = (uint32_t)(1000.0 * 1e-9 * sysFreqHz); // ns * (cycles/sec)
     }
+    else{
+        //double nearestHalf = std::round(loadFraction * 100.0 * 2.0f) / 2.0f;
+        //curLatencyInCycles = demandLatencyMap[nearestHalf] * 1e-9 * sysFreqHz;
+        double nearest = std::round(loadFraction * 100.0 * 1.0f) / 1.0f;
+        curLatencyInCycles = demandLatencyMap[nearest] * 1e-9 * sysFreqHz; // ns * (cycles/sec)
+        //info("Phase: %u Utilization: %0.2f CurLatency: %u",zinfo->numPhases,loadFraction*100.0,curLatencyInCycles); // In cycles
+        //info("Phase: %u Utilization: %0.2f CurLatency(ns): %0.2f", zinfo->numPhases, loadFraction*100.0, demandLatencyMap[nearest]); // In ns
+    }
+
     profUpdates.atomicInc();
     //info("Phase: %ld, loadFraction: %0.2f, load(GB/s): %0.2f, curLatencyInCycles(cycles): %d, curLatencyInCycles(ns): %d", zinfo->numPhases,
     //     loadFraction,
@@ -139,7 +212,7 @@ void LookupMemory::updateLatency() {
         info("phase %ld mem-%d bandwidth in use: %0.2f GB/s",zinfo->numPhases,id,curBandwidth);
         lastPrintPhase = zinfo->numPhases;
     }
-    
+
     // reset the counters for next print phase.
     lastAccesses = totalAccesses;
     lastRdAcc = profReads.get();
@@ -150,8 +223,6 @@ void LookupMemory::updateLatency() {
     curPhaseAccesses = 0;
     __sync_synchronize();
 }
-
-
 uint64_t LookupMemory::access(MemReq &req) {
     // check if this is a no-record control message.
     bool no_record = ((req.flags) & (MemReq::NORECORD)) != 0;
@@ -160,7 +231,6 @@ uint64_t LookupMemory::access(MemReq &req) {
         *req.state = I;
         return req.cycle;
     }
-
     if(req.type == CLEAN_S) {
         *req.state = S;
         return req.cycle;
