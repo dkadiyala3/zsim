@@ -45,7 +45,7 @@ my %cumlative=(
 );
 
 #my @cores = (0..11);
-my @cores = (0);
+my @cores = (0..3);
    print "core, rdtscCycles, #instrs, #phases, #cycles, #cCyles, ipc\n";
 foreach (@cores) {
     my $ref = $data{"root"}{"OCore1"};
