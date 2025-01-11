@@ -74,6 +74,7 @@
 #include "tracing_cache.h"
 #include "virt/port_virtualizer.h"
 #include "weave_md1_mem.h" //validation, could be taken out...
+#include "analytical_mem.h"
 #include "lookup_mem.h"
 #include "zsim.h"
 
@@ -415,12 +416,21 @@ MemObject *BuildMemoryController(Config &config, const std::string &prefix, uint
         // FIXME(dsm): Don't use a separate config file... see DDRMemory
         g_string mcfg = config.get<const char *>(prefix + ".paramFile", "");
         mem = new MemControllerBase(mcfg, lineSize, frequency, domain, name);
+    } else if (type == "Analytical") {
+        uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
+        g_string tech = config.get<const char *>(prefix + ".tech", "DDR5-4800");
+        float utilityPerc = std::stod(config.get<const char *>(prefix + ".utilityPerc", "10.0"));
+        mem = new AnalyticalMemory(id, name, tech, lineSize, utilityPerc, cpuFreqHz, interface);
     } else if (type == "Lookup") {
         uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
         g_string tech = config.get<const char *>(prefix + ".tech", "DDR5-4800");
         float utilityPerc = std::stod(config.get<const char *>(prefix + ".utilityPerc", "10.0"));
-        mem = new LookupMemory(id, name, tech, lineSize, utilityPerc, cpuFreqHz, interface);
-    } else {
+        float stepSize = std::stod(config.get<const char *>(prefix + ".stepSize", "1.0"));
+        g_string filePath = config.get<const char*>(prefix + ".file","");
+        mem = new LookupMemory(id, name, tech, filePath, stepSize, lineSize, utilityPerc, cpuFreqHz, interface);
+    }
+
+    else {
         panic("Invalid memory controller type %s", type.c_str());
     }
     return mem;
