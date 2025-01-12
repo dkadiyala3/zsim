@@ -10,6 +10,7 @@
 #include "pad.h"
 #include "stats.h"
 #include "mem_ctrls.h"
+#include "pagestats.h"
 #include "g_std/g_unordered_map.h"
 
 class LookupMemory : public MemObject {
@@ -28,7 +29,11 @@ class LookupMemory : public MemObject {
         uint32_t curLatencyInCycles;
         uint32_t curPhaseAccesses;
         lock_t updateLock;
+        lock_t pageProfileLock;
         g_unordered_map<double, double> demandLatencyMap;
+
+        // Create a local PageStats object to collect page-level stats
+        pagestats_::PageStats memPageStats;
 
         PAD();
 
@@ -68,6 +73,7 @@ class LookupMemory : public MemObject {
         void EstimateBandwidth();
         void processFile(const std::string& filePath);
         bool verifyDemandRange(double stepSize);
+        void profilePage(MemReq& req);
 
 public:
         LookupMemory(uint32_t _id, const g_string& _name, const g_string& _tech,

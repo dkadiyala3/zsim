@@ -88,6 +88,28 @@ void LookupMemory::processFile(const std::string& filePath){
 
     inputFile.close();
 }
+void LookupMemory::profilePage(MemReq &req) {
+    // Shift the lineAddress by another 6 bits to get page address.(cacheline size is 64 bytes)
+    uint64_t pageAddr = req.lineAddr>>6;
+    switch(req.type){
+        // count the page writes.
+        // Only dirty writebacks are actual writebacks to memory.
+        case PUTX: {
+            this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::write);
+            break;
+        }
+        // count the page reads.
+        case GETS:
+        case GETX: {
+            this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::read);
+            break;
+        }
+        default: {
+            // ignore all other things;
+        }
+    }
+}
+
 
 LookupMemory::LookupMemory(uint32_t _id, const g_string &_name, const g_string &_tech,
                            const g_string& _filePath, const double _stepSize,
@@ -96,7 +118,8 @@ LookupMemory::LookupMemory(uint32_t _id, const g_string &_name, const g_string &
                            : id(_id), name(_name), tech(_tech), filePath(_filePath),
                              stepSize(_stepSize), requestSize(_requestSize), sysFreqHz(_sysFreqHz),
                              utilityPerc(_utilityPerc),
-                             interface(_interface) {
+                             interface(_interface),
+                             memPageStats(_name) {
     // Process the input File here
     if (!filePath.empty()){
         // Process the input file path.
@@ -121,6 +144,7 @@ LookupMemory::LookupMemory(uint32_t _id, const g_string &_name, const g_string &
     curLatencyInCycles = zeroLoadLatency;
 
     futex_init(&updateLock);
+    futex_init(&pageProfileLock);
     std::cout<<std::endl;
     info("%s : Instantiated a %s Lookup Memory with unloaded latency of %d cycles at %0.2f%% utilization ( %0.2f GB/s)!",
                                                                 name.c_str(), tech.c_str(),zeroLoadLatency, utilityPerc, availableBw/1e9);
@@ -139,6 +163,8 @@ LookupMemory::LookupMemory(uint32_t _id, const g_string &_name, const g_string &
     postDelayRd = minRdLatency - preDelay;
     postDelayWr = 0;
 
+    // Link the local trackers to the global handlers in zinfo struct.
+    zinfo->memPageStats[id] = &(this->memPageStats);
 }
 
 void LookupMemory::initStats(AggregateStat *parentStat) {
@@ -236,6 +262,9 @@ uint64_t LookupMemory::access(MemReq &req) {
         return req.cycle;
     }
 
+    futex_lock(&pageProfileLock);
+    profilePage(req);
+
     // Update the latency for each phase based on
     // number of accesses received in last phase
     if(zinfo->numPhases > lastPhase){
@@ -246,6 +275,7 @@ uint64_t LookupMemory::access(MemReq &req) {
         }
         futex_unlock(&updateLock);
     }
+    futex_unlock(&pageProfileLock);
 
     switch(req.type){
         case PUTS:{
