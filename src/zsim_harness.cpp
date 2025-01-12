@@ -316,8 +316,6 @@ void LaunchProcess(uint32_t procIdx) {
         }
     }
 }
-
-
 void dump_rb_use_counters(){
     glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
     for(int i=0; i<MAX_NUM_CORES; i++) {
@@ -330,7 +328,6 @@ void dump_rb_use_counters(){
         }
     }
 }
-
 void dump_IR_SR_stat(){
     
     load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
@@ -361,7 +358,6 @@ void dump_IR_SR_stat(){
     f3.close();
     
 }
-
 void generate_raw_timestamp_files(bool run_success){
 
 
@@ -518,7 +514,40 @@ void generate_raw_timestamp_files(bool run_success){
 
 	latency_hist_file.close();
 }
+/* custom stats reporting */
+void dump_page_stats(){
 
+    GlobSimInfo* zinfo  = static_cast<GlobSimInfo*>(gm_get_glob_ptr());
+
+    for(uint64_t id=0; id<zinfo->memPageStats.size(); ++id){
+        pagestats_::pageStatsSummary memPageStats; //= new pageStatsSummary();
+
+        if(zinfo->memPageStats[id]!=nullptr) {
+            //std::cout << "The Address is: " << zinfo->memPageStats[id] << std::endl;
+            //std::cout << "PREFIX IS: " << zinfo->memPageStats[id]->getName() << std::endl;
+            zinfo->memPageStats[id]->populatePageStatsSummary(&memPageStats);
+            zinfo->memPageStats[id]->reportPageStatsSummary(&memPageStats);
+            zinfo->memPageStats[id]->dumpMemoryAccessHistograms();
+            zinfo->memPageStats[id]->dumpPageAccessCDF();
+            zinfo->memPageStats[id]->dumpRawPageStats();
+            zinfo->memPageStats[id]->resetPageStats();
+            // zinfo->memPageStats[id]->dumpPerPageBwContribution(zinfo->lineSize,
+            //                                                    zinfo->freqMHz,
+            //                                                    zinfo->phaseLength,
+            //                                                    zinfo->numPhases);
+            // zinfo->memPageStats[id]->dumpPerPhaseBwContribution(zinfo->lineSize,
+            //                                                    zinfo->freqMHz,
+            //                                                    zinfo->phaseLength,
+            //                                                    zinfo->memDeviceBwInMBps[id]);
+
+            //zinfo->memPageStats[id]->dumpPerPhaseBwContribution(zinfo->phaseLength,
+            //                                                    zinfo->numPhases);
+        }else{
+            printf("%s:%d %s This is a null pointer\n",__FILE__,__LINE__,__FUNCTION__);
+            //std::cout<<"This is a null pointer"<<std::endl;
+        }
+    }
+}
 void dump_memory_stats(){
     GlobSimInfo* zinfo  = static_cast<GlobSimInfo*>(gm_get_glob_ptr());
     std::ofstream mem_bw_rpt("used_memory_bandwidth.csv");
@@ -807,6 +836,7 @@ int main(int argc, char *argv[]) {
     // Do not move this below as it fails to output.
     std::cout<<"Dumping IR_SR and memory stats here"<<std::endl;
     dump_memory_stats();
+    dump_page_stats();
     dump_IR_SR_stat();
 
     if(nicInfo->out_of_rbuf){

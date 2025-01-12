@@ -32,6 +32,11 @@
 #include "debug.h"
 #include "locks.h"
 #include "pad.h"
+#include "pagestats.h"
+
+#include "g_std/g_unordered_map.h"
+#include "g_std/g_string.h"
+#include "g_std/g_vector.h"
 
 #include "nic_defines.h"
 
@@ -79,10 +84,10 @@ enum ProcExitStatus {
 
 
 
-
 struct GlobSimInfo {
     //System configuration values, all read-only, set at initialization
     uint32_t numCores;
+    uint32_t numMemControllers;
     uint32_t lineSize;
 
     //Cores
@@ -206,7 +211,7 @@ struct GlobSimInfo {
     //std::unordered_map<std::string, BwTracker> memBwTracker;
     //g_unordered_map<g_string,BwTracker**> memBwTracker;
     //float bandwidths[200000];
-    uint32_t numMemControllers;
+
     uint32_t numMemReqTypes;
     g_vector<g_vector<g_vector<float>>> usedMemBws;
     g_vector<g_vector<g_vector<uint32_t>>> memArrvRatePerMillionCycles;
@@ -220,6 +225,15 @@ struct GlobSimInfo {
     //};
     //BwTracker** memBwTracker;
     //g_vector<BwTracker**> memBwTracker;
+
+
+    // Global per-controller page stats
+    g_vector<pagestats_::PageStats*> memPageStats;
+    g_vector<float> memDeviceBwInMBps;
+
+    // Global per-core page stats;
+    g_vector<pagestats_::PageStats*> corePageStats;
+
     lock_t statsDumpLock;
 };
 

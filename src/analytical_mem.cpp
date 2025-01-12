@@ -33,7 +33,8 @@ AnalyticalMemory::AnalyticalMemory(uint32_t _id, const g_string &_name, const g_
                            CXLInterface *_interface
                            ):id(_id), name(_name), tech(_tech), requestSize(_requestSize),
                              sysFreqHz(_sysFreqHz),utilityPerc(_utilityPerc),
-                             interface(_interface) {
+                             interface(_interface),
+                             memPageStats(_name) {
 
     if(tech=="DDR5-4800"){
         availableBw = 38.4 * 1e9 * utilityPerc / 100.0;
@@ -70,6 +71,9 @@ AnalyticalMemory::AnalyticalMemory(uint32_t _id, const g_string &_name, const g_
     postDelayRd = minRdLatency - preDelay;
     postDelayWr = 0;
 
+    // Link the local trackers to the global handlers in zinfo struct
+    zinfo->memPageStats[id] = &(this->memPageStats);
+
 }
 
 void AnalyticalMemory::initStats(AggregateStat *parentStat) {
@@ -90,7 +94,27 @@ void AnalyticalMemory::initStats(AggregateStat *parentStat) {
 void AnalyticalMemory::EstimateBandwidth() {
 
 }
-
+void AnalyticalMemory::profilePage(MemReq &req) {
+    // Shift the lineAddress by another 6 bits to get page address.(cacheline size is 64 bytes)
+    uint64_t pageAddr = req.lineAddr>>6;
+    switch(req.type){
+        // count the page writes.
+        // Only dirty writebacks are actual writebacks to memory.
+        case PUTX: {
+            this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::write);
+            break;
+        }
+        // count the page reads.
+        case GETS:
+        case GETX: {
+            this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::read);
+            break;
+        }
+        default: {
+            // ignore all other things;
+        }
+    }
+}
 void AnalyticalMemory::updateLatency() {
     uint32_t phaseCycles = (zinfo->numPhases - lastPhase)*(zinfo->phaseLength);
 
@@ -171,6 +195,8 @@ uint64_t AnalyticalMemory::access(MemReq &req) {
         return req.cycle;
     }
 
+    futex_lock(&pageProfileLock);
+    profilePage(req);
     // Update the latency for each phase based on
     // number of accesses received in last phase
     if(zinfo->numPhases > lastPhase){
@@ -181,6 +207,7 @@ uint64_t AnalyticalMemory::access(MemReq &req) {
         }
         futex_unlock(&updateLock);
     }
+    futex_unlock(&pageProfileLock);
 
     switch(req.type){
         case PUTS:{

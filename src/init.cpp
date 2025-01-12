@@ -644,6 +644,10 @@ static void InitSystem(Config &config, CXLInterface *interface) {
 
     zinfo->numMemControllers = numMemControllers;
 
+    // Also initialize the perController page stats trackers.
+    zinfo->memPageStats.resize(numMemControllers);
+
+
     zinfo->nic_ingress_bwdth = gm_calloc<float>(1000000);
     zinfo->nic_egress_bwdth = gm_calloc<float>(1000000);
     zinfo->nic_stat_len = 0;
