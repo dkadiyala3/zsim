@@ -79,6 +79,7 @@
 #include "g_std/g_vector.h"
 #include "log.h"
 
+// Base stat class which contain the name, description and initStat virtual function
 class Stat : public GlobAlloc {
     protected:
         const char* _name;
@@ -86,14 +87,11 @@ class Stat : public GlobAlloc {
 
     public:
         Stat() : _name(nullptr), _desc(nullptr) {}
-
         virtual ~Stat() {}
-
         const char* name() const {
             assert(_name);
             return _name;
         }
-
         const char* desc() const {
             assert(_desc);
             return _desc;
@@ -110,10 +108,11 @@ class Stat : public GlobAlloc {
         }
 };
 
+// Class that maintains all the hierarchical stats of an entity
 class AggregateStat : public Stat {
     private:
-        g_vector<Stat*> _children;
-        bool _isMutable;
+        g_vector<Stat*> _children; // Children stats containers (both scalar and vector)
+        bool _isMutable; // Whether the container & its children are mutable or not.
         bool _isRegular;
 
     public:
@@ -130,6 +129,7 @@ class AggregateStat : public Stat {
         }
 
         //Returns true if it is a non-empty type, false otherwise. Empty types are culled by the parent.
+        // Recursive function to make all the children object immutable.
         bool makeImmutable() {
             assert(_isMutable);
             assert(_name != nullptr); //Should have been initialized
@@ -150,21 +150,20 @@ class AggregateStat : public Stat {
             return _children.size() == 0;
         }
 
-        void append(Stat* child) {
+        void append(Stat* child) {  // If the container is mutable then add more children
             assert(_isMutable);
             _children.push_back(child);
         }
 
-        uint32_t size() const {
+        uint32_t size() const { // If the container is not mutable then return the size.
             assert(!_isMutable);
             return _children.size();
         }
-
-        bool isRegular() const {
+        bool isRegular() const {// Indicates if the aggregate is a regular or non-regular one
             return _isRegular;
         }
 
-        Stat* get(uint32_t idx) const {
+        Stat* get(uint32_t idx) const { // Return the statistics container
             return _children[idx];
         }
 
@@ -184,10 +183,9 @@ class ScalarStat : public Stat {
         virtual void init(const char* name, const char* desc) {
             initStat(name, desc);
         }
-        //virtual void clear();
+
         virtual uint64_t get() const = 0;
 };
-
 class VectorStat : public Stat {
     protected:
         const char** _counterNames;
@@ -209,102 +207,115 @@ class VectorStat : public Stat {
         virtual void init(const char* name, const char* desc) {
             initStat(name, desc);
         }
-        //virtual void clear();
+
 };
-
-
 class Counter : public ScalarStat {
     private:
         uint64_t _count;
 
     public:
         Counter() : ScalarStat(), _count(0) {}
-
         void init(const char* name, const char* desc) {
             initStat(name, desc);
             _count = 0;
         }
 
+        // Increment counter
         inline void inc(uint64_t delta) {
             _count += delta;
         }
-
         inline void inc() {
             _count++;
         }
 
+        // Increment counters atomically across multiple threads
         inline void atomicInc(uint64_t delta) {
             __sync_fetch_and_add(&_count, delta);
         }
-
         inline void atomicInc() {
             __sync_fetch_and_add(&_count, 1);
         }
 
+        // return the value of the counter.
         uint64_t get() const {
             return _count;
         }
 
+        // set the value of the counter
         inline void set(uint64_t data) {
             _count = data;
         }
-/*
-        void clear() {
-            _count = 0;
-        }
-*/
-};
 
+        // clear the counter
+        /*virtual void clear() {
+            _count = 0;
+        }*/
+
+};
 class VectorCounter : public VectorStat {
     private:
+        // A vector of counters (Note: Not a vector of scalar counters)
         g_vector<uint64_t> _counters;
 
     public:
         VectorCounter() : VectorStat() {}
 
         /* Without counter names */
-        virtual void init(const char* name, const char* desc, uint32_t size) {
-            initStat(name, desc);
-            assert(size > 0);
-            _counters.resize(size);
-            for (uint32_t i = 0; i < size; i++) _counters[i] = 0;
-            _counterNames = nullptr;
+        virtual void init(const char* _name, const char* _desc, uint32_t _size) {
+            initStat(_name, _desc);
+
+            assert(_size > 0); // Make sure the size passed in arguments is greater than zero.
+            _counters.resize(_size);
+            for (uint32_t i = 0; i < _size; i++) {
+                _counters[i] = 0;
+            }
+            _counterNames = nullptr; // No counter names for now
         }
 
         /* With counter names */
-        virtual void init(const char* name, const char* desc, uint32_t size, const char** counterNames) {
-            init(name, desc, size);
-            assert(counterNames);
-            _counterNames = gm_dup<const char*>(counterNames, size);
+        virtual void init(const char* _name, const char* _desc, uint32_t _size, const char** _counterNames) {
+            init(_name, _desc, _size);
+
+            // Simply copy the counter names if they are available.
+            assert(_counterNames);
+            _counterNames = gm_dup<const char*>(_counterNames, _size);
         }
 
+        // Helpers to increment the value of a counter
         inline void inc(uint32_t idx, uint64_t value) {
             _counters[idx] += value;
         }
-
         inline void inc(uint32_t idx) {
              _counters[idx]++;
         }
 
+        inline void set(uint32_t idx, uint64_t value){
+            _counters[idx] = value;
+        }
+
+        // Helpers to atomically increment the value of a counter
         inline void atomicInc(uint32_t idx, uint64_t delta) {
             __sync_fetch_and_add(&_counters[idx], delta);
         }
-
         inline void atomicInc(uint32_t idx) {
             __sync_fetch_and_add(&_counters[idx], 1);
         }
 
+        // Return the value of a counter in a index
         inline virtual uint64_t count(uint32_t idx) const {
             return _counters[idx];
         }
 
+        // Retuns the number of counters present in the vector
         inline uint32_t size() const {
             return _counters.size();
         }
 
-        /*inline void clear () {
-            for (uint32_t i = 0; i < _counters.size(); i++) 
+        // Clear the counter in the vector
+        /*virtual void clear () {
+            for (uint32_t i = 0; i < _counters.size(); i++) {
                 _counters[i] = 0;
+            }
         }*/
 };
 
@@ -331,8 +342,6 @@ class ProxyStat : public ScalarStat {
             return *_statPtr;
         }
 };
-
-
 class ProxyFuncStat : public ScalarStat {
     private:
         uint64_t (*_func)();
@@ -368,7 +377,12 @@ class LambdaStat : public ScalarStat {
     public:
         explicit LambdaStat(F _f) : f(_f) {} //copy the lambda
         uint64_t get() const {return f();}
-       // void clear();
+
+        // void clear() is useless as this gets values from the OOO coreRecoder.
+        // And we cannot nuke the counters in it. Otherwise, it will mess up timings.
+        // Best way is to dump the stats two times and get the difference.
+        //void clear(){}
+
 };
 
 template<typename F>
@@ -395,12 +409,12 @@ LambdaVectorStat<F>* makeLambdaVectorStat(F f, uint32_t size) { return new Lambd
 
 //Stat Backends declarations.
 
+// Make this an abstract class to avoid compilation issues.
 class StatsBackend : public GlobAlloc {
     public:
         StatsBackend() {}
         virtual ~StatsBackend() {}
-        virtual void dump(bool buffered)=0;
-       // virtual void clear();
+        virtual void dump(bool buffered)=0; // Make this a pure virtual function.
 };
 
 
@@ -413,7 +427,6 @@ class TextBackend : public StatsBackend {
     public:
         TextBackend(const char* filename, AggregateStat* rootStat);
         virtual void dump(bool buffered);
-        //virtual void clear();
 };
 
 
@@ -426,7 +439,6 @@ class HDF5Backend : public StatsBackend {
     public:
         HDF5Backend(const char* filename, AggregateStat* rootStat, size_t bytesPerWrite, bool skipVectors, bool sumRegularAggregates);
         virtual void dump(bool buffered);
-      //  virtual void clear();
 };
 
 #endif  // STATS_H_

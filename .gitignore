@@ -44,4 +44,8 @@ tests/debug_tests/network-app-testing/*.txt
 tests/debug_tests/network-app-testing/*.csv
 tests/debug_tests/network-app-testing/*/
 tests/debug_tests/network-app-testing/*.json
+*.summary
+*.raw
+*.cdf
+*.histogram
 cmake-build-debug/

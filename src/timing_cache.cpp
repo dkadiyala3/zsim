@@ -99,7 +99,6 @@ TimingCache::TimingCache(uint32_t _numLines, CC* _cc, CacheArray* _array, ReplPo
     info("%s: mshrs %d domain %d", name.c_str(), numMSHRs, domain);
 
     lastPhase = 0;
-    futex_init(&cacheLock);
 }
 
 void TimingCache::initStats(AggregateStat* parentStat) {

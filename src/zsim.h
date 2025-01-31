@@ -240,9 +240,10 @@ struct GlobSimInfo {
 
     lock_t statsDumpLock;
 
-    const char* llc;
-    std::unordered_map<std::string, CacheGroup *>* ptrcMaP;
-    bool cacheWarmedUp;
+    // hooks to track the cache objects globally
+    const char* llc;  // holds the name of llc cache group
+    std::unordered_map<std::string, CacheGroup *>* ptrcMaP; // pointer to cMap structure. Assigned to cMap in init.cpp
+    bool cacheWarmedUp; // global flag to indicate the llc warmup.
 };
 
 

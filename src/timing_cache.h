@@ -57,7 +57,6 @@ class TimingCache : public Cache {
         PAD();
 
         uint64_t lastPhase;
-        lock_t cacheLock;
 
     public:
         TimingCache(uint32_t _numLines, CC* _cc, CacheArray* _array, ReplPolicy* _rp, uint32_t _accLat, uint32_t _invLat, uint32_t mshrs,
