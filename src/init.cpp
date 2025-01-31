@@ -78,259 +78,20 @@
 #include "lookup_mem.h"
 #include "zsim.h"
 
+// Global variable to define a cachegroup.
+/*  First dimension is cache level (concatenated) while the second or
+ *  inner dimension(interleaved) are the banks present in that cache.
+*/
+typedef std::vector<std::vector<BaseCache *> > CacheGroup;
+// Build each of the groups, starting with the LLC
+std::unordered_map<std::string, CacheGroup *> cMap;
+
 extern void EndOfPhaseActions(); //in zsim.cpp
 
 /* zsim should be initialized in a deterministic and logical order, to avoid re-reading config vars
  * all over the place and give a predictable global state to constructors. Ideally, this should just
  * follow the layout of zinfo, top-down.
  */
-
-BaseCache *BuildCacheBank(Config &config, const std::string &prefix, g_string &name,
-                          uint32_t bankSize, bool isTerminal, uint32_t domain, int level) {
-    std::string type = config.get<const char *>(prefix + "type", "Simple");
-    // Shortcut for TraceDriven type
-    if (type == "TraceDriven") {
-        assert(zinfo->traceDriven);
-        assert(isTerminal);
-        return new TraceDriverProxyCache(name);
-    }
-
-    uint32_t lineSize = zinfo->lineSize;
-    assert(lineSize > 0); //avoid config deps
-    if (bankSize % lineSize != 0) panic("%s: Bank size must be a multiple of line size. bankSize: %ld lineSize: %ld",
-                                        name.c_str(), bankSize, lineSize);
-
-    uint32_t numLines = bankSize / lineSize;
-
-    //Array
-    uint32_t numHashes = 1;
-    uint32_t ways = config.get<uint32_t>(prefix + "array.ways", 4);
-    std::string arrayType = config.get<const char *>(prefix + "array.type", "SetAssoc");
-    uint32_t candidates = (arrayType == "Z") ? config.get<uint32_t>(prefix + "array.candidates", 16) : ways;
-
-    //Need to know number of hash functions before instantiating array
-    if (arrayType == "SetAssoc") {
-        numHashes = 1;
-    } else if (arrayType == "Z") {
-        numHashes = ways;
-        assert(ways > 1);
-    } else if (arrayType == "IdealLRU" || arrayType == "IdealLRUPart") {
-        ways = numLines;
-        numHashes = 0;
-    } else {
-        panic("%s: Invalid array type %s", name.c_str(), arrayType.c_str());
-    }
-
-    // Power of two sets check; also compute setBits, will be useful later
-    uint32_t numSets = numLines / ways;
-    uint32_t setBits = 31 - __builtin_clz(numSets);
-    //if ((1u << setBits) != numSets) panic("%s: Number of sets must be a power of two (you specified %d sets)", name.c_str(), numSets);
-
-    //Hash function
-    HashFamily *hf = nullptr;
-    std::string hashType = config.get<const char *>(prefix + "array.hash", (arrayType == "Z") ? "H3" : "None");
-    //zcaches must be hashed by default
-    if (numHashes) {
-        if (hashType == "None") {
-            if (arrayType == "Z") panic("ZCaches must be hashed!"); //double check for stupid user
-            assert(numHashes == 1);
-            hf = new IdHashFamily;
-        } else if (hashType == "H3") {
-            //STL hash function
-            size_t seed = _Fnv_hash_bytes(prefix.c_str(), prefix.size() + 1, 0xB4AC5B);
-            //info("%s -> %lx", prefix.c_str(), seed);
-            hf = new H3HashFamily(numHashes, setBits, 0xCAC7EAFFA1 + seed /*make randSeed depend on prefix*/);
-        } else if (hashType == "SHA1") {
-            hf = new SHA1HashFamily(numHashes);
-        } else {
-            panic("%s: Invalid value %s on array.hash", name.c_str(), hashType.c_str());
-        }
-    }
-
-    //Replacement policy
-    std::string replType = config.get<const char *>(prefix + "repl.type",
-                                                    (arrayType == "IdealLRUPart") ? "IdealLRUPart" : "LRU");
-    ReplPolicy *rp = nullptr;
-
-    if (replType == "LRU" || replType == "LRUNoSh") {
-        bool sharersAware = (replType == "LRU") && !isTerminal;
-        if (sharersAware) {
-            rp = new LRUReplPolicy<true>(numLines);
-        } else {
-            rp = new LRUReplPolicy<false>(numLines);
-        }
-    } else if (replType == "LFU") {
-        rp = new LFUReplPolicy(numLines);
-    } else if (replType == "LRUProfViol") {
-        ProfViolReplPolicy<LRUReplPolicy<true> > *pvrp = new ProfViolReplPolicy<LRUReplPolicy<true> >(numLines);
-        pvrp->init(numLines);
-        rp = pvrp;
-    } else if (replType == "TreeLRU") {
-        rp = new TreeLRUReplPolicy(numLines, candidates);
-    } else if (replType == "NRU") {
-        rp = new NRUReplPolicy(numLines, candidates);
-    } else if (replType == "Rand") {
-        rp = new RandReplPolicy(candidates);
-    } else if (replType == "WayPart" || replType == "Vantage" || replType == "IdealLRUPart" || replType == "DDIOPart") {
-        if (replType == "WayPart" && arrayType != "SetAssoc") panic("WayPart replacement requires SetAssoc array");
-
-        //Partition mapper
-        // TODO: One partition mapper per cache (not bank).
-        std::string partMapper = config.get<const char *>(prefix + "repl.partMapper", "Core");
-        PartMapper *pm = nullptr;
-        if (partMapper == "Core") {
-            pm = new CorePartMapper(zinfo->numCores);
-            //NOTE: If the cache is not fully shared, trhis will be inefficient...
-        } else if (partMapper == "InstrData") {
-            pm = new InstrDataPartMapper();
-        } else if (partMapper == "InstrDataCore") {
-            pm = new InstrDataCorePartMapper(zinfo->numCores);
-        } else if (partMapper == "Process") {
-            pm = new ProcessPartMapper(zinfo->numProcs);
-        } else if (partMapper == "InstrDataProcess") {
-            pm = new InstrDataProcessPartMapper(zinfo->numProcs);
-        } else if (partMapper == "ProcessGroup") {
-            pm = new ProcessGroupPartMapper();
-        } else if (partMapper == "DDIO") {
-            std::unordered_map<int, std::vector<std::string> > partMap;
-            uint32_t num_partitions = config.get<uint32_t>(prefix + "repl.num_partitions", 0);
-            for (int i = 0; i < zinfo->numProcs; i++) {
-                std::string ways = config.get<const char *>(prefix + "repl.mapping.process" + std::to_string(i), "");
-                if (ways == "") {
-                    partMap[i] = {"all"};
-                } else {
-                    partMap[i] = ParseList<std::string>(ways, ",");
-                }
-            }
-            pm = new DDIOPartMapper(zinfo->numProcs, num_partitions, partMap);
-        } else {
-            panic("Invalid repl.partMapper %s on %s", partMapper.c_str(), name.c_str());
-        }
-
-        // Partition monitor
-        uint32_t umonLines = config.get<uint32_t>(prefix + "repl.umonLines", 256);
-        uint32_t umonWays = config.get<uint32_t>(prefix + "repl.umonWays", ways);
-        uint32_t buckets;
-        if (replType == "WayPart") {
-            buckets = ways; //not an option with WayPart
-        } else {
-            //Vantage or Ideal
-            buckets = config.get<uint32_t>(prefix + "repl.buckets", 256);
-        }
-
-        PartitionMonitor *mon = new UMonMonitor(numLines, umonLines, umonWays, pm->getNumPartitions(), buckets);
-
-        //Finally, instantiate the repl policy
-        PartReplPolicy *prp;
-        double allocPortion = 1.0;
-        if (replType == "WayPart") {
-            //if set, drives partitioner but doesn't actually do partitioning
-            bool testMode = config.get<bool>(prefix + "repl.testMode", false);
-            prp = new WayPartReplPolicy(mon, pm, numLines, ways, testMode);
-        } else if (replType == "IdealLRUPart") {
-            prp = new IdealLRUPartReplPolicy(mon, pm, numLines, buckets);
-        } else if (replType == "DDIOPart") {
-            bool testMode = config.get<bool>(prefix + "repl.testMode", false);
-            uint32_t ddio_ways = config.get<uint32_t>(prefix + "repl.ddio_ways", 0);
-            uint32_t policy = config.get<uint32_t>(prefix + "repl.policy", 0);
-            prp = new DDIOPartReplPolicy(mon, pm, numLines, ways, testMode, ddio_ways, policy);
-        } else {
-            //Vantage
-            uint32_t assoc = (arrayType == "Z") ? candidates : ways;
-            allocPortion = .85;
-            bool smoothTransients = config.get<bool>(prefix + "repl.smoothTransients", false);
-            prp = new VantageReplPolicy(mon, pm, numLines, assoc, (uint32_t) (allocPortion * 100), 10, 50, buckets,
-                                        smoothTransients);
-        }
-        rp = prp;
-
-        if (replType != "DDIOPart") {
-            // Partitioner
-            // TODO: Depending on partitioner type, we want one per bank or one per cache.
-            Partitioner *p = new LookaheadPartitioner(prp, pm->getNumPartitions(), buckets, 1, allocPortion);
-
-            //Schedule its tick
-            uint32_t interval = config.get<uint32_t>(prefix + "repl.interval", 5000); //phases
-            zinfo->eventQueue->insert(new Partitioner::PartitionEvent(p, interval));
-        }
-    } else {
-        panic("%s: Invalid replacement type %s", name.c_str(), replType.c_str());
-    }
-    assert(rp);
-
-
-    //Alright, build the array
-    CacheArray *array = nullptr;
-    if (arrayType == "SetAssoc") {
-        array = new SetAssocArray(numLines, ways, rp, hf);
-    } else if (arrayType == "Z") {
-        array = new ZArray(numLines, ways, candidates, rp, hf);
-    } else if (arrayType == "IdealLRU") {
-        assert(replType == "LRU");
-        assert(!hf);
-        IdealLRUArray *ila = new IdealLRUArray(numLines);
-        rp = ila->getRP();
-        array = ila;
-    } else if (arrayType == "IdealLRUPart") {
-        assert(!hf);
-        IdealLRUPartReplPolicy *irp = dynamic_cast<IdealLRUPartReplPolicy *>(rp);
-        if (!irp) panic("IdealLRUPart array needs IdealLRUPart repl policy!");
-        array = new IdealLRUPartArray(numLines, irp);
-    } else {
-        panic("This should not happen, we already checked for it!"); //unless someone changed arrayStr...
-    }
-
-    //Latency
-    uint32_t latency = config.get<uint32_t>(prefix + "latency", 10);
-    uint32_t accLat = (isTerminal) ? 0 : latency;
-    //terminal caches has no access latency b/c it is assumed accLat is hidden by the pipeline
-    uint32_t invLat = latency;
-
-    // Inclusion?
-    bool nonInclusiveHack = config.get<bool>(prefix + "nonInclusiveHack", false);
-    //if (nonInclusiveHack) assert(type == "Simple" && !isTerminal);
-
-    // Finally, build the cache
-    Cache *cache;
-    CC *cc;
-    if (isTerminal) {
-        cc = new MESITerminalCC(numLines, name);
-    } else {
-        cc = new MESICC(numLines, nonInclusiveHack, name);
-    }
-    rp->setCC(cc);
-    if (!isTerminal) {
-        if (type == "Simple") {
-            cache = new Cache(numLines, cc, array, rp, accLat, invLat, name, level);
-        } else if (type == "Timing") {
-            uint32_t mshrs = config.get<uint32_t>(prefix + "mshrs", 16);
-            uint32_t tagLat = config.get<uint32_t>(prefix + "tagLat", 5);
-            uint32_t timingCandidates = config.get<uint32_t>(prefix + "timingCandidates", candidates);
-            cache = new TimingCache(numLines, cc, array, rp, accLat, invLat, mshrs, tagLat, ways, timingCandidates,
-                                    domain, name, level);
-        } else if (type == "Tracing") {
-            g_string traceFile = config.get<const char *>(prefix + "traceFile", "");
-            if (traceFile.empty()) traceFile = g_string(zinfo->outputDir) + "/" + name + ".trace";
-            cache = new TracingCache(numLines, cc, array, rp, accLat, invLat, traceFile, name);
-        } else {
-            panic("Invalid cache type %s", type.c_str());
-        }
-    } else {
-        //Filter cache optimization
-        if (type != "Simple") panic("Terminal cache %s can only have type == Simple", name.c_str());
-        if (arrayType != "SetAssoc" || hashType != "None" || replType != "LRU") panic(
-            "Invalid FilterCache config %s", name.c_str());
-        uint32_t extra_latency = config.get<uint32_t>(prefix + "extra_latency", 0);
-        cache = new FilterCache(numSets, numLines, cc, array, rp, accLat, invLat, name, level, extra_latency);
-    }
-
-#if 0
-    info("Built L%d bank, %d bytes, %d lines, %d ways (%d candidates if array is Z), %s array, %s hash, %s replacement, accLat %d, invLat %d name %s",
-            level, bankSize, numLines, ways, candidates, arrayType.c_str(), hashType.c_str(), replType.c_str(), accLat, invLat, name.c_str());
-#endif
-
-    return cache;
-}
 
 // NOTE: frequency is SYSTEM frequency; mem freq specified in tech
 DDRMemory *BuildDDRMemory(Config &config, uint32_t lineSize, uint32_t frequency,
@@ -436,8 +197,341 @@ MemObject *BuildMemoryController(Config &config, const std::string &prefix, uint
     return mem;
 }
 
-typedef std::vector<std::vector<BaseCache *> > CacheGroup;
+/**
+ * @brief Builds and configures a cache bank of the BaseCache type based on the provided configuration.
+ *
+ * This function is responsible for constructing and configuring a cache bank (of type BaseCache) with
+ * various options such as cache type, size, array type, replacement policy, and hash function.
+ * The function supports multiple cache configurations such as Simple, Timing, and Tracing caches,
+ * and provides flexibility in setting the cache's line size, replacement policy, and partitioning.
+ * It also ensures that the cache's settings (e.g., bank size, cache array type, and replacement policy)
+ * are valid and compatible.
+ *
+ * @param config A reference to the configuration object that contains cache-related settings.
+ * @param prefix A string prefix used to retrieve specific settings for the cache from the configuration.
+ * @param name The name of the cache, used for debugging and error reporting.
+ * @param bankSize The size of the cache bank in bytes.
+ * @param isTerminal A flag indicating whether the cache is terminal (e.g., L1 cache).
+ * @param domain The domain identifier, relevant for multi-core or multi-threaded simulations.
+ * @param level The cache level (e.g., L1, L2, L3) in the memory hierarchy.
+ *
+ * @return A pointer to a BaseCache object representing the configured cache bank.
+ *
+ * @details
+ * This function performs the following tasks:
+ * - Determines the cache type (e.g., "Simple", "TraceDriven", "Timing", "Tracing").
+ * - Validates the bank size and ensures it's a multiple of the cache's line size.
+ * - Configures hash functions based on the array type.
+ * - Selects and configures a replacement policy (e.g., LRU, LFU, NRU, custom policies).
+ * - Instantiates and configures the appropriate cache array type (e.g., SetAssoc, Z, IdealLRU).
+ * - Configures cache latency and ensures compatibility for terminal caches (e.g., L1).
+ * - Handles partitioning and mapping for certain replacement policies (e.g., WayPart, IdealLRUPart).
+ * - Returns a pointer to the created cache bank.
+ *
+ * @note This function asserts and checks for invalid configurations (e.g., incompatible array types,
+ *       invalid cache types, etc.), and will panic if an invalid configuration is detected.
+ */
+BaseCache *BuildCacheBank(Config &config, const std::string &prefix, g_string &name,
+                          uint32_t bankSize, bool isTerminal, uint32_t domain, int level) {
+    std::string type = config.get<const char *>(prefix + "type", "Simple");
+    // Shortcut for TraceDriven type
+    if (type == "TraceDriven") {
+        assert(zinfo->traceDriven);
+        assert(isTerminal);
+        return new TraceDriverProxyCache(name);
+    }
 
+    uint32_t lineSize = zinfo->lineSize;
+    assert(lineSize > 0); //avoid config deps
+    if (bankSize % lineSize != 0) panic("%s: Bank size must be a multiple of line size. bankSize: %ld lineSize: %ld",
+                                        name.c_str(), bankSize, lineSize);
+
+    uint32_t numLines = bankSize / lineSize;
+
+    //Array
+    uint32_t numHashes = 1;
+    uint32_t ways = config.get<uint32_t>(prefix + "array.ways", 4);
+    std::string arrayType = config.get<const char *>(prefix + "array.type", "SetAssoc");
+    uint32_t candidates = (arrayType == "Z") ? config.get<uint32_t>(prefix + "array.candidates", 16) : ways;
+
+    //Need to know number of hash functions before instantiating array
+    if (arrayType == "SetAssoc") {
+        numHashes = 1;
+    }
+    else if (arrayType == "Z") {
+        numHashes = ways;
+        assert(ways > 1);
+    }
+    else if (arrayType == "IdealLRU" || arrayType == "IdealLRUPart") {
+        ways = numLines;
+        numHashes = 0;
+    }
+    else {
+        panic("%s: Invalid array type %s", name.c_str(), arrayType.c_str());
+    }
+
+    // Power of two sets check; also compute setBits, will be useful later
+    uint32_t numSets = numLines / ways;
+    uint32_t setBits = 31 - __builtin_clz(numSets);
+    //if ((1u << setBits) != numSets) panic("%s: Number of sets must be a power of two (you specified %d sets)", name.c_str(), numSets);
+
+    //Hash function
+    HashFamily *hf = nullptr;
+    std::string hashType = config.get<const char *>(prefix + "array.hash", (arrayType == "Z") ? "H3" : "None");
+    //zcaches must be hashed by default
+    if (numHashes) {
+        if (hashType == "None") {
+            if (arrayType == "Z") panic("ZCaches must be hashed!"); //double check for stupid user
+            assert(numHashes == 1);
+            hf = new IdHashFamily;
+        }
+        else if (hashType == "H3") {
+            //STL hash function
+            size_t seed = _Fnv_hash_bytes(prefix.c_str(), prefix.size() + 1, 0xB4AC5B);
+            //info("%s -> %lx", prefix.c_str(), seed);
+            hf = new H3HashFamily(numHashes, setBits, 0xCAC7EAFFA1 + seed /*make randSeed depend on prefix*/);
+        }
+        else if (hashType == "SHA1") {
+            hf = new SHA1HashFamily(numHashes);
+        }
+        else {
+            panic("%s: Invalid value %s on array.hash", name.c_str(), hashType.c_str());
+        }
+    }
+
+    //Replacement policy
+    std::string replType = config.get<const char *>(prefix + "repl.type",
+                                                    (arrayType == "IdealLRUPart") ? "IdealLRUPart" : "LRU");
+    ReplPolicy *rp = nullptr;
+
+    if (replType == "LRU" || replType == "LRUNoSh") {
+        bool sharersAware = (replType == "LRU") && !isTerminal;
+        if (sharersAware) {
+            rp = new LRUReplPolicy<true>(numLines);
+        } else {
+            rp = new LRUReplPolicy<false>(numLines);
+        }
+    }
+    else if (replType == "LFU") {
+        rp = new LFUReplPolicy(numLines);
+    }
+    else if (replType == "LRUProfViol") {
+        ProfViolReplPolicy<LRUReplPolicy<true> > *pvrp = new ProfViolReplPolicy<LRUReplPolicy<true> >(numLines);
+        pvrp->init(numLines);
+        rp = pvrp;
+    }
+    else if (replType == "TreeLRU") {
+        rp = new TreeLRUReplPolicy(numLines, candidates);
+    }
+    else if (replType == "NRU") {
+        rp = new NRUReplPolicy(numLines, candidates);
+    }
+    else if (replType == "Rand") {
+        rp = new RandReplPolicy(candidates);
+    }
+    else if (replType == "WayPart" || replType == "Vantage" || replType == "IdealLRUPart" || replType == "DDIOPart") {
+        if (replType == "WayPart" && arrayType != "SetAssoc") panic("WayPart replacement requires SetAssoc array");
+
+        //Partition mapper
+        // TODO: One partition mapper per cache (not bank).
+        std::string partMapper = config.get<const char *>(prefix + "repl.partMapper", "Core");
+        PartMapper *pm = nullptr;
+        if (partMapper == "Core") {
+            pm = new CorePartMapper(zinfo->numCores);
+            //NOTE: If the cache is not fully shared, trhis will be inefficient...
+        } else if (partMapper == "InstrData") {
+            pm = new InstrDataPartMapper();
+        } else if (partMapper == "InstrDataCore") {
+            pm = new InstrDataCorePartMapper(zinfo->numCores);
+        } else if (partMapper == "Process") {
+            pm = new ProcessPartMapper(zinfo->numProcs);
+        } else if (partMapper == "InstrDataProcess") {
+            pm = new InstrDataProcessPartMapper(zinfo->numProcs);
+        } else if (partMapper == "ProcessGroup") {
+            pm = new ProcessGroupPartMapper();
+        } else if (partMapper == "DDIO") {
+            std::unordered_map<int, std::vector<std::string> > partMap;
+            uint32_t num_partitions = config.get<uint32_t>(prefix + "repl.num_partitions", 0);
+            for (int i = 0; i < zinfo->numProcs; i++) {
+                std::string ways = config.get<const char *>(prefix + "repl.mapping.process" + std::to_string(i), "");
+                if (ways == "") {
+                    partMap[i] = {"all"};
+                } else {
+                    partMap[i] = ParseList<std::string>(ways, ",");
+                }
+            }
+            pm = new DDIOPartMapper(zinfo->numProcs, num_partitions, partMap);
+        } else {
+            panic("Invalid repl.partMapper %s on %s", partMapper.c_str(), name.c_str());
+        }
+
+        // Partition monitor
+        uint32_t umonLines = config.get<uint32_t>(prefix + "repl.umonLines", 256);
+        uint32_t umonWays = config.get<uint32_t>(prefix + "repl.umonWays", ways);
+        uint32_t buckets;
+        if (replType == "WayPart") {
+            buckets = ways; //not an option with WayPart
+        } else {
+            //Vantage or Ideal
+            buckets = config.get<uint32_t>(prefix + "repl.buckets", 256);
+        }
+
+        PartitionMonitor *mon = new UMonMonitor(numLines, umonLines, umonWays, pm->getNumPartitions(), buckets);
+
+        //Finally, instantiate the repl policy
+        PartReplPolicy *prp;
+        double allocPortion = 1.0;
+        if (replType == "WayPart") {
+            //if set, drives partitioner but doesn't actually do partitioning
+            bool testMode = config.get<bool>(prefix + "repl.testMode", false);
+            prp = new WayPartReplPolicy(mon, pm, numLines, ways, testMode);
+        } else if (replType == "IdealLRUPart") {
+            prp = new IdealLRUPartReplPolicy(mon, pm, numLines, buckets);
+        } else if (replType == "DDIOPart") {
+            bool testMode = config.get<bool>(prefix + "repl.testMode", false);
+            uint32_t ddio_ways = config.get<uint32_t>(prefix + "repl.ddio_ways", 0);
+            uint32_t policy = config.get<uint32_t>(prefix + "repl.policy", 0);
+            prp = new DDIOPartReplPolicy(mon, pm, numLines, ways, testMode, ddio_ways, policy);
+        } else {
+            //Vantage
+            uint32_t assoc = (arrayType == "Z") ? candidates : ways;
+            allocPortion = .85;
+            bool smoothTransients = config.get<bool>(prefix + "repl.smoothTransients", false);
+            prp = new VantageReplPolicy(mon, pm, numLines, assoc, (uint32_t) (allocPortion * 100), 10, 50, buckets,
+                                        smoothTransients);
+        }
+        rp = prp;
+
+        if (replType != "DDIOPart") {
+            // Partitioner
+            // TODO: Depending on partitioner type, we want one per bank or one per cache.
+            Partitioner *p = new LookaheadPartitioner(prp, pm->getNumPartitions(), buckets, 1, allocPortion);
+
+            //Schedule its tick
+            uint32_t interval = config.get<uint32_t>(prefix + "repl.interval", 5000); //phases
+            zinfo->eventQueue->insert(new Partitioner::PartitionEvent(p, interval));
+        }
+    }
+    else {
+        panic("%s: Invalid replacement type %s", name.c_str(), replType.c_str());
+    }
+    assert(rp);
+
+
+    //Alright, build the array first
+    CacheArray *array = nullptr;
+    if (arrayType == "SetAssoc") {
+        array = new SetAssocArray(numLines, ways, rp, hf);
+    }
+    else if (arrayType == "Z") {
+        array = new ZArray(numLines, ways, candidates, rp, hf);
+    }
+    else if (arrayType == "IdealLRU") {
+        assert(replType == "LRU");
+        assert(!hf);
+        IdealLRUArray *ila = new IdealLRUArray(numLines);
+        rp = ila->getRP();
+        array = ila;
+    }
+    else if (arrayType == "IdealLRUPart") {
+        assert(!hf);
+        IdealLRUPartReplPolicy *irp = dynamic_cast<IdealLRUPartReplPolicy *>(rp);
+        if (!irp) panic("IdealLRUPart array needs IdealLRUPart repl policy!");
+        array = new IdealLRUPartArray(numLines, irp);
+    }
+    else {
+        panic("This should not happen, we already checked for it!"); //unless someone changed arrayStr...
+    }
+
+    //Latency
+    uint32_t latency = config.get<uint32_t>(prefix + "latency", 10);
+    uint32_t accLat = (isTerminal) ? 0 : latency;
+    //terminal caches has no access latency b/c it is assumed accLat is hidden by the pipeline
+    uint32_t invLat = latency;
+
+    // Inclusion?
+    bool nonInclusiveHack = config.get<bool>(prefix + "nonInclusiveHack", false);
+    //if (nonInclusiveHack) assert(type == "Simple" && !isTerminal);
+
+    // Finally, build the cache
+    Cache *cache;
+    CC *cc;
+    if (isTerminal) { // For L1 caches without any children
+        cc = new MESITerminalCC(numLines, name);
+
+    } else { // For all other caches including LLC
+        cc = new MESICC(numLines, nonInclusiveHack, name);
+    }
+    rp->setCC(cc);
+
+
+    if (!isTerminal) { // Caches other than L1
+
+        if (type == "Simple") {
+            cache = new Cache(numLines, cc, array, rp, accLat, invLat, name, level);
+        }
+        else if (type == "Timing") {
+            uint32_t mshrs = config.get<uint32_t>(prefix + "mshrs", 16);
+            uint32_t tagLat = config.get<uint32_t>(prefix + "tagLat", 5);
+            uint32_t timingCandidates = config.get<uint32_t>(prefix + "timingCandidates", candidates);
+            cache = new TimingCache(numLines, cc, array, rp, accLat, invLat, mshrs, tagLat, ways, timingCandidates,
+                                    domain, name, level);
+        }
+        else if (type == "Tracing") {
+            g_string traceFile = config.get<const char *>(prefix + "traceFile", "");
+            if (traceFile.empty()) traceFile = g_string(zinfo->outputDir) + "/" + name + ".trace";
+            cache = new TracingCache(numLines, cc, array, rp, accLat, invLat, traceFile, name);
+        }
+        else {
+            panic("Invalid cache type %s", type.c_str());
+        }
+
+    } else { // Only L1 caches are considered terminal as they do not have any children
+        //Filter cache optimization
+        if (type != "Simple") panic("Terminal cache %s can only have type == Simple", name.c_str());
+        if (arrayType != "SetAssoc" || hashType != "None" || replType != "LRU") panic(
+            "Invalid FilterCache config %s", name.c_str());
+
+        uint32_t extra_latency = config.get<uint32_t>(prefix + "extra_latency", 0);
+        cache = new FilterCache(numSets, numLines, cc, array, rp, accLat, invLat, name, level, extra_latency);
+    }
+
+#if 0
+    info("Built L%d bank, %d bytes, %d lines, %d ways (%d candidates if array is Z), %s array, %s hash, %s replacement, accLat %d, invLat %d name %s",
+            level, bankSize, numLines, ways, candidates, arrayType.c_str(), hashType.c_str(), replType.c_str(), accLat, invLat, name.c_str());
+#endif
+
+    return cache;
+}
+
+/**
+ * @brief Builds and configures a cache group based on the provided configuration.
+ *
+ * This function constructs a `CacheGroup` object and configures it based on the cache-related settings
+ * in the configuration. The function supports two types of cache groups: a general cache group with a
+ * specified number of caches and banks, and a prefetcher group. It dynamically allocates and initializes
+ * cache banks or prefetchers as specified in the configuration, ensuring that the size and configuration
+ * are consistent.
+ *
+ * @param config A reference to the configuration object that contains cache group-related settings.
+ * @param name The name of the cache group, used for generating cache bank names and debugging.
+ * @param isTerminal A flag indicating whether the cache group is terminal (e.g., L1 cache group).
+ * @param level The cache level (e.g., L1, L2, L3) in the memory hierarchy.
+ *
+ * @return A pointer to a CacheGroup object representing the configured cache group.
+ *
+ * @details
+ * This function performs the following tasks:
+ * - Checks if the cache group is a prefetcher group (`isPrefetcher` flag). If so, it configures
+ *   the group with the specified number of prefetchers and assigns them `StreamPrefetcher` objects.
+ * - If not a prefetcher group, it configures the cache group with a specified number of caches and banks.
+ * - Ensures that the cache size is divisible by the number of banks, and calculates the bank size accordingly.
+ * - For each cache in the group, it calls `BuildCacheBank` to create and configure individual cache banks.
+ * - Returns a pointer to the constructed `CacheGroup` object.
+ *
+ * @note The function uses the `BuildCacheBank` function to create individual cache banks within the group,
+ *       and ensures that the cache group's configuration aligns with the provided parameters.
+ */
 CacheGroup *BuildCacheGroup(Config &config, const std::string &name, bool isTerminal, int level) {
     CacheGroup *cgp = new CacheGroup;
     CacheGroup &cg = *cgp;
@@ -548,13 +642,16 @@ static void InitSystem(Config &config, CXLInterface *interface) {
     if (parentlessCacheGroups.size() != 1) panic("Only one last-level cache allowed, found: %s",
                                                  Str(parentlessCacheGroups).c_str());
     std::string llc = parentlessCacheGroups[0];
+    zinfo->llc = llc.c_str();
 
     auto isTerminal = [&](std::string group) -> bool {
         return childMap[group].size() == 0;
     };
 
     // Build each of the groups, starting with the LLC
-    std::unordered_map<std::string, CacheGroup *> cMap;
+    //std::unordered_map<std::string, CacheGroup *> cMap;
+    zinfo->cacheWarmedUp = false;
+    zinfo->ptrcMaP = &cMap;
     std::list<std::string> fringe; // FIFO
     fringe.push_back(llc);
     std::list<int> lvls;
@@ -1104,8 +1201,8 @@ static void InitSystem(Config &config, CXLInterface *interface) {
 
 
     //Odds and ends: BuildCacheGroup new'd the cache groups, we need to delete them
-    for (std::pair<std::string, CacheGroup *> kv: cMap) delete kv.second;
-    cMap.clear();
+    //for (std::pair<std::string, CacheGroup *> kv: cMap) delete kv.second;
+    //cMap.clear();
 
     std::string mem_type = config.get<const char *>("sys.mem.type", "Simple");
     if (mem_type == "Simple") {
@@ -1197,11 +1294,11 @@ static void InitSystem(Config &config, CXLInterface *interface) {
     info("Initialized system");
 }
 
+/* Stats related helpers*/
 static void PreInitStats() {
     zinfo->rootStat = new AggregateStat();
     zinfo->rootStat->init("root", "Stats");
 }
-
 static void PostInitStats(bool perProcessDir, Config &config) {
     zinfo->rootStat->makeImmutable();
     zinfo->trigger = 15000;
@@ -1271,7 +1368,6 @@ static void PostInitStats(bool perProcessDir, Config &config) {
     zinfo->statsBackends->push_back(compactStats);
     zinfo->statsBackends->push_back(textStats);
 }
-
 static void InitGlobalStats() {
     zinfo->profSimTime = new TimeBreakdownStat();
     const char *stateNames[] = {"init", "bound", "weave", "ff"};

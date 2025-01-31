@@ -86,6 +86,7 @@ class WritebackOnInvalsEvent : public TimingEvent {
         void simulate(uint64_t startCycle) {cache->simulateWritebackOnInvals(this, startCycle);}
 };
 
+
 TimingCache::TimingCache(uint32_t _numLines, CC* _cc, CacheArray* _array, ReplPolicy* _rp,
         uint32_t _accLat, uint32_t _invLat, uint32_t mshrs, uint32_t _tagLat, uint32_t _ways, uint32_t _cands, uint32_t _domain, const g_string& _name, int _level)
     : Cache(_numLines, _cc, _array, _rp, _accLat, _invLat, _name, _level), numMSHRs(mshrs), tagLat(_tagLat), ways(_ways), cands(_cands)
@@ -96,6 +97,9 @@ TimingCache::TimingCache(uint32_t _numLines, CC* _cc, CacheArray* _array, ReplPo
     activeMisses = 0;
     domain = _domain;
     info("%s: mshrs %d domain %d", name.c_str(), numMSHRs, domain);
+
+    lastPhase = 0;
+    futex_init(&cacheLock);
 }
 
 void TimingCache::initStats(AggregateStat* parentStat) {
@@ -120,11 +124,52 @@ void TimingCache::initStats(AggregateStat* parentStat) {
 
 // TODO(dsm): This is copied verbatim from Cache. We should split Cache into different methods, then call those.
 uint64_t TimingCache::access(MemReq& req) {
-
     bool is_llc=false;
     //for plotting
     if(level==1){//llc
         is_llc=true;
+    }
+
+    // mechanism to check if the cache is warmed up or not
+    // cMap structure is thread private to thread-0
+    // Also trigger this dump always from bank 0 of l3 cache to avoid multiple triggers from remaining banks.
+    if ( !zinfo->cacheWarmedUp && procIdx == 0 && (zinfo->numPhases > lastPhase) && name=="l3-0b0") {
+        //dmsg("======= Begin Phase: %u ========",zinfo->numPhases);
+        CacheGroup* group = zinfo->ptrcMaP->at((zinfo->llc));
+        if (!group || group->size() != 1)  //
+            panic("Unknown LLC cache group!");
+
+        uint32_t totalValidLines = 0, totalNumLines = 0; // Counters to track the total number of valid lines in llc.
+
+        for (auto& cache: *group) {
+            for (auto& bank: cache) {
+                if (TimingCache *cachePtr = dynamic_cast<TimingCache *>(bank)) { // since we are dealing with llc
+                    uint32_t numValidLines = 0;
+                    for (uint32_t idx = 0; idx < numLines; idx++) {
+                        if (cachePtr->cc->isValid(idx))
+                            ++numValidLines;
+                    }
+                    totalNumLines += numLines;
+                    totalValidLines += numValidLines;
+                }
+            }
+        }
+        //dmsg("======= Phase: %lu totalValid: %u totalLines: %u ========",zinfo->numPhases, totalValidLines, totalNumLines);
+        // check if the cache is warmed up to 95%
+        if(totalNumLines > 0 && (static_cast<double>(totalValidLines) / totalNumLines) > 0.95){
+            info("======= Phase: %lu totalValid: %u totalLines: %u ========",
+                 zinfo->numPhases, totalValidLines, totalNumLines);
+
+            zinfo->cacheWarmedUp = true;
+            __sync_synchronize();
+            info("====== L3 Cache is Warmed up!  Dumping the stats ======= \n");
+            futex_lock(&zinfo->statsDumpLock);
+                info("Dumping the stats accumulated so far with trigger 30000");
+                zinfo->trigger = (30000 + procIdx);
+                for (StatsBackend *backend: *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
+            futex_unlock(&zinfo->statsDumpLock);
+        }
+        lastPhase = zinfo->numPhases;
     }
 
     int req_level = req.flags >> 16;
@@ -186,8 +231,6 @@ uint64_t TimingCache::access(MemReq& req) {
             }
         }
     };
-                    
-
     bool skipAccess = cc->startAccess(req); //may need to skip access due to races (NOTE: may change req.type!)
     if (likely(!skipAccess)) {
         if (correct_level) {
@@ -195,7 +238,7 @@ uint64_t TimingCache::access(MemReq& req) {
             req.flags  = (req.flags & 0xffff) | (temp << 16);
             
             bool updateReplacement = (req.type == GETS) || (req.type == GETX) || (req.type == CLEAN);
-            lineId = array->lookup(req.lineAddr, &req, updateReplacement);                                   
+            lineId = array->lookup(req.lineAddr, &req, updateReplacement);
             respCycle += accLat;
 
             bool alloc = 0;
@@ -203,7 +246,6 @@ uint64_t TimingCache::access(MemReq& req) {
             if (lineId == -1) {
                 //assert(req.type != CLEAN);
             }
-
             if (lineId == -1 && cc->shouldAllocate(req)) {     // a NIC egress access that misses in the LLC should not allocate a line
                 //assert(cc->shouldAllocate(req)); //dsm: for now, we don't deal with non-inclusion in TimingCache
 
@@ -211,6 +253,7 @@ uint64_t TimingCache::access(MemReq& req) {
                 alloc = 1;
                 Address wbLineAddr;
                 lineId = array->preinsert(req.lineAddr, &req, &wbLineAddr); //find the lineId to replace
+
                 //info("[%s] Evicting 0x%lx", name.c_str(), wbLineAddr);
                 req.clear(MemReq::INGR_EVCT);
                 req.clear(MemReq::EGR_EVCT);
@@ -237,12 +280,10 @@ uint64_t TimingCache::access(MemReq& req) {
                 //Evictions are not in the critical path in any sane implementation -- we do not include their delays
                 //NOTE: We might be "evicting" an invalid line for all we know. Coherence controllers will know what to do
                 evDoneCycle = cc->processEviction(req, wbLineAddr, lineId, respCycle); //if needed, send invalidates/downgrades to lower level, and wb to upper level
-
                 req.clear(MemReq::INGR_EVCT);
                 req.clear(MemReq::EGR_EVCT);
 
                 array->postinsert(req.lineAddr, &req, lineId); //do the actual insertion. NOTE: Now we must split insert into a 2-phase thing because cc unlocks us.
-
                 if (evRec->hasRecord()) writebackRecord = evRec->popRecord();
             }
 
@@ -408,7 +449,6 @@ uint64_t TimingCache::access(MemReq& req) {
                 }
             }
         }
-    
         else {
             //info("passing to mem");
             uint64_t invalCycle = 0;

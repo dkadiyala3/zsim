@@ -47,12 +47,22 @@ AnalyticalMemory::AnalyticalMemory(uint32_t _id, const g_string &_name, const g_
         panic("Cannot find the technology parameter!");
     }
 
-    lastPhase = 0;
     smoothedPhaseAccesses = 0.0;
     curPhaseAccesses = 0;
     curLatencyInCycles = zeroLoadLatency;
 
+    totalReads = 0;
+    totalWrites = 0;
+    totalAccesses = 0;
+
+    lastRdAcc = 0;
+    lastWrAcc = 0;
+    lastAccesses = 0;
+    lastPhase = 0;
+    lastPrintPhase = 0;
+
     futex_init(&updateLock);
+    futex_init(&pageProfileLock);
     std::cout<<std::endl;
     info("%s : Instantiated a %s Analytical Memory with unloaded latency of %d cycles at %0.2f%% utilization ( %0.2f GB/s)!",
                                                                 name.c_str(), tech.c_str(),zeroLoadLatency, utilityPerc, availableBw/1e9);
@@ -97,86 +107,98 @@ void AnalyticalMemory::EstimateBandwidth() {
 void AnalyticalMemory::profilePage(MemReq &req) {
     // Shift the lineAddress by another 6 bits to get page address.(cacheline size is 64 bytes)
     uint64_t pageAddr = req.lineAddr>>6;
-    switch(req.type){
-        // count the page writes.
-        // Only dirty writebacks are actual writebacks to memory.
-        case PUTX: {
-            this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::write);
-            break;
-        }
-        // count the page reads.
-        case GETS:
-        case GETX: {
-            this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::read);
-            break;
-        }
-        default: {
-            // ignore all other things;
+    if(zinfo->cacheWarmedUp) {
+        switch (req.type) {
+            // count the page writes.
+            // Only dirty writebacks are actual writebacks to memory.
+            case PUTX: {
+                this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::write);
+                break;
+            }
+                // count the page reads.
+            case GETS:
+            case GETX: {
+                this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::read);
+                break;
+            }
+            default: {
+                // ignore all other things;
+            }
         }
     }
 }
 void AnalyticalMemory::updateLatency() {
-    uint32_t phaseCycles = (zinfo->numPhases - lastPhase)*(zinfo->phaseLength);
+    if(!zinfo->cacheWarmedUp){
+        curPhaseAccesses = 0;
+        profReads.set(0);
+        profWrites.set(0);
+    }
+    else {
+        uint32_t phaseCycles = (zinfo->numPhases - lastPhase) * (zinfo->phaseLength);
+        smoothedPhaseAccesses = (uint32_t) ((curPhaseAccesses * 0.5) + (smoothedPhaseAccesses * 0.5));
+        double requestsPerCycle = smoothedPhaseAccesses / ((double) phaseCycles);
+        double loadFraction = (requestsPerCycle * requestSize * (double) sysFreqHz) / availableBw;
 
-    smoothedPhaseAccesses = (uint32_t)((curPhaseAccesses * 0.5) + (smoothedPhaseAccesses * 0.5));
-    double requestsPerCycle = smoothedPhaseAccesses/((double) phaseCycles);
-    double loadFraction = (requestsPerCycle * requestSize * (double)sysFreqHz) / availableBw;
-
-    if(tech=="DDR5-4800") {
-        if (loadFraction >= 0.90) {
-            profClampedLoads.atomicInc();
-            //info("Load exceeded threshold! Clamping the latency to 600ns")
-            curLatencyInCycles = (uint32_t)(600 * 1e-9 * (double)sysFreqHz);
-        } else {
-            // We compute the loadFraction based on the available memory BW we lookup that loadFraction
-            // in the curve obtained for 100% utility perc. Basically the loadFraction gets affected by
-            // the utilityPerc
-            double usedMemBw = loadFraction * 38.4;
-            curLatencyInCycles = (uint32_t)((-1841894.77 / ( pow((usedMemBw), 3) - 42935.49) - 3.74) * 1e-9 * (double)sysFreqHz);
-            //info("curLatencyInCycle: %d",curLatencyInCycles);
-            curLatencyInCycles = (curLatencyInCycles < zeroLoadLatency) ? zeroLoadLatency : curLatencyInCycles;
+        if (tech == "DDR5-4800") {
+            if (loadFraction >= 0.90) {
+                profClampedLoads.atomicInc();
+                //info("Load exceeded threshold! Clamping the latency to 600ns")
+                curLatencyInCycles = (uint32_t) (600 * 1e-9 * (double) sysFreqHz);
+            } else {
+                // We compute the loadFraction based on the available memory BW we lookup that loadFraction
+                // in the curve obtained for 100% utility perc. Basically the loadFraction gets affected by
+                // the utilityPerc
+                double usedMemBw = loadFraction * 38.4;
+                curLatencyInCycles = (uint32_t) ((-1841894.77 / (pow((usedMemBw), 3) - 42935.49) - 3.74) * 1e-9 *
+                                                 (double) sysFreqHz);
+                //info("curLatencyInCycle: %d",curLatencyInCycles);
+                curLatencyInCycles = (curLatencyInCycles < zeroLoadLatency) ? zeroLoadLatency : curLatencyInCycles;
+            }
         }
+        profUpdates.atomicInc();
+        //info("Phase: %ld, loadFraction: %0.2f, load(GB/s): %0.2f, curLatencyInCycles(cycles): %d, curLatencyInCycles(ns): %d", zinfo->numPhases,
+        //     loadFraction,
+        //     (loadFraction*38.4),
+        //     curLatencyInCycles,
+        //     (uint32_t)ceilf(((double)curLatencyInCycles / sysFreqHz) * 1e9));
+
+
+        // Access Count
+        // Parse the controller id from its name
+        totalReads = profReads.get();
+        totalWrites = profWrites.get();
+        totalAccesses = totalReads + totalWrites;
+
+        // Formula to compute the bandwidth:
+        // bytes     cycles      1         GiB
+        // -----  *  ------  *  ---    =   ----
+        // cycle     sec       (10^9)      sec
+
+        float curBandwidth = ((totalAccesses - lastAccesses) * requestSize * sysFreqHz * 1e-9) /
+                             ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+        float curRdBw = ((totalReads - lastRdAcc) * requestSize * sysFreqHz * 1e-9) /
+                        ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+        float curWrBw = ((totalWrites - lastWrAcc) * requestSize * sysFreqHz * 1e-9) /
+                        ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+        zinfo->usedMemBws[id][0].push_back(curBandwidth);
+        zinfo->usedMemBws[id][1].push_back(curRdBw);
+        zinfo->usedMemBws[id][2].push_back(curWrBw);
+
+        uint64_t cycles = (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
+
+        // Print for every million cycles to std:out
+        if (cycles >= 1000000) {
+            info("phase %ld mem-%d bandwidth in use: %0.2f GB/s", zinfo->numPhases, id, curBandwidth);
+            lastPrintPhase = zinfo->numPhases;
+        }
+
+        // reset the counters for next print phase.
+        lastAccesses = totalAccesses;
+        lastRdAcc = totalReads;
+        lastWrAcc = totalWrites;
+        curPhaseAccesses = 0;
     }
-    profUpdates.atomicInc();
-    //info("Phase: %ld, loadFraction: %0.2f, load(GB/s): %0.2f, curLatencyInCycles(cycles): %d, curLatencyInCycles(ns): %d", zinfo->numPhases,
-    //     loadFraction,
-    //     (loadFraction*38.4),
-    //     curLatencyInCycles,
-    //     (uint32_t)ceilf(((double)curLatencyInCycles / sysFreqHz) * 1e9));
-
-
-    // Access Count
-    // Parse the controller id from its name
-    uint64_t totalAccesses = profReads.get() + profWrites.get();
-
-    // Formula to compute the bandwidth:
-    // bytes     cycles      1         GiB
-    // -----  *  ------  *  ---    =   ----
-    // cycle     sec       (10^9)      sec
-
-    float curBandwidth = ((totalAccesses - lastAccesses) * requestSize * sysFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
-    float curRdBw = ((profReads.get() - lastRdAcc) * requestSize * sysFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
-    float curWrBw = ((profWrites.get() - lastWrAcc) * requestSize * sysFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
-    zinfo->usedMemBws[id][0].push_back(curBandwidth);
-    zinfo->usedMemBws[id][1].push_back(curRdBw);
-    zinfo->usedMemBws[id][2].push_back(curWrBw);
-
-    uint64_t cycles =  (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
-
-    // Print for every million cycles to std:out
-    if(cycles >= 1000000) {
-        info("phase %ld mem-%d bandwidth in use: %0.2f GB/s",zinfo->numPhases,id,curBandwidth);
-        lastPrintPhase = zinfo->numPhases;
-    }
-
-    // reset the counters for next print phase.
-    lastAccesses = totalAccesses;
-    lastRdAcc = profReads.get();
-    lastWrAcc = profWrites.get();
-
     lastPhase = zinfo->numPhases;
-
-    curPhaseAccesses = 0;
     __sync_synchronize();
 }
 

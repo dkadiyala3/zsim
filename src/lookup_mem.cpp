@@ -47,7 +47,7 @@ void LookupMemory::processFile(const std::string& filePath){
 
     // Verify if the input file is accessible or not.
     if (!inputFile.is_open()) {
-        panic("Error opening file: %s", filePath);
+        panic("Error opening file: %s", filePath.c_str());
     }
 
     // Read line-by-line from the file
@@ -91,21 +91,23 @@ void LookupMemory::processFile(const std::string& filePath){
 void LookupMemory::profilePage(MemReq &req) {
     // Shift the lineAddress by another 6 bits to get page address.(cacheline size is 64 bytes)
     uint64_t pageAddr = req.lineAddr>>6;
-    switch(req.type){
-        // count the page writes.
-        // Only dirty writebacks are actual writebacks to memory.
-        case PUTX: {
-            this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::write);
-            break;
-        }
-        // count the page reads.
-        case GETS:
-        case GETX: {
-            this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::read);
-            break;
-        }
-        default: {
-            // ignore all other things;
+    if(zinfo->cacheWarmedUp) {
+        switch (req.type) {
+            // count the page writes.
+            // Only dirty writebacks are actual writebacks to memory.
+            case PUTX: {
+                this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::write);
+                break;
+            }
+                // count the page reads.
+            case GETS:
+            case GETX: {
+                this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::read);
+                break;
+            }
+            default: {
+                // ignore all other things;
+            }
         }
     }
 }
@@ -138,10 +140,19 @@ LookupMemory::LookupMemory(uint32_t _id, const g_string &_name, const g_string &
 
     zeroLoadLatency = (uint32_t)(demandLatencyMap[0.0] * 1e-9 * sysFreqHz);
 
-    lastPhase = 0;
     smoothedPhaseAccesses = 0.0;
     curPhaseAccesses = 0;
     curLatencyInCycles = zeroLoadLatency;
+
+    totalAccesses = 0;
+    totalReads = 0;
+    totalWrites = 0;
+
+    lastRdAcc = 0;
+    lastWrAcc = 0;
+    lastAccesses = 0;
+    lastPhase = 0;
+    lastPrintPhase = 0;
 
     futex_init(&updateLock);
     futex_init(&pageProfileLock);
@@ -186,67 +197,74 @@ void LookupMemory::EstimateBandwidth() {
 
 }
 void LookupMemory::updateLatency() {
-    // Calculate the number of cyes elapsed in this phase.
-    uint32_t phaseCycles = (zinfo->numPhases - lastPhase)*(zinfo->phaseLength);
-
-    smoothedPhaseAccesses = (uint32_t)((curPhaseAccesses * 0.5) + (smoothedPhaseAccesses * 0.5));
-    double requestsPerCycle = smoothedPhaseAccesses/((double) phaseCycles);
-    double loadFraction = (requestsPerCycle * requestSize * (double)sysFreqHz) / availableBw;
-
-    if (loadFraction >= 0.90) { /* Clamp the latency to 500 ns if load excceds 90%*/
-        profClampedLoads.atomicInc();
-        info("Load exceeded threshold! Clamping the latency to 1000ns")
-        curLatencyInCycles = (uint32_t)(1000.0 * 1e-9 * sysFreqHz); // ns * (cycles/sec)
+    if(!zinfo->cacheWarmedUp){
+        curPhaseAccesses = 0;
+        profReads.set(0);
+        profWrites.set(0);
     }
-    else{
-        //double nearestHalf = std::round(loadFraction * 100.0 * 2.0f) / 2.0f;
-        //curLatencyInCycles = demandLatencyMap[nearestHalf] * 1e-9 * sysFreqHz;
-        double nearest = std::round(loadFraction * 100.0 * 1.0f) / 1.0f;
-        curLatencyInCycles = demandLatencyMap[nearest] * 1e-9 * sysFreqHz; // ns * (cycles/sec)
-        //info("Phase: %u Utilization: %0.2f CurLatency: %u",zinfo->numPhases,loadFraction*100.0,curLatencyInCycles); // In cycles
-        //info("Phase: %u Utilization: %0.2f CurLatency(ns): %0.2f", zinfo->numPhases, loadFraction*100.0, demandLatencyMap[nearest]); // In ns
+    else {
+        // Calculate the number of cyes elapsed in this phase.
+        uint32_t phaseCycles = (zinfo->numPhases - lastPhase) * (zinfo->phaseLength);
+        smoothedPhaseAccesses = (uint32_t) ((curPhaseAccesses * 0.5) + (smoothedPhaseAccesses * 0.5));
+        double requestsPerCycle = smoothedPhaseAccesses / ((double) phaseCycles);
+        double loadFraction = (requestsPerCycle * requestSize * (double) sysFreqHz) / availableBw;
+
+        if (loadFraction >= 0.90) { /* Clamp the latency to 500 ns if load excceds 90%*/
+            profClampedLoads.atomicInc();
+            info("Load exceeded threshold! Clamping the latency to 1000ns")
+            curLatencyInCycles = (uint32_t) (1000.0 * 1e-9 * sysFreqHz); // ns * (cycles/sec)
+        } else {
+            //double nearestHalf = std::round(loadFraction * 100.0 * 2.0f) / 2.0f;
+            //curLatencyInCycles = demandLatencyMap[nearestHalf] * 1e-9 * sysFreqHz;
+            double nearest = std::round(loadFraction * 100.0 * 1.0f) / 1.0f;
+            curLatencyInCycles = demandLatencyMap[nearest] * 1e-9 * sysFreqHz; // ns * (cycles/sec)
+            //info("Phase: %u Utilization: %0.2f CurLatency: %u",zinfo->numPhases,loadFraction*100.0,curLatencyInCycles); // In cycles
+            //info("Phase: %u Utilization: %0.2f CurLatency(ns): %0.2f", zinfo->numPhases, loadFraction*100.0, demandLatencyMap[nearest]); // In ns
+        }
+
+        profUpdates.atomicInc();
+        //info("Phase: %ld, loadFraction: %0.2f, load(GB/s): %0.2f, curLatencyInCycles(cycles): %d, curLatencyInCycles(ns): %d", zinfo->numPhases,
+        //     loadFraction,
+        //     (loadFraction*38.4),
+        //     curLatencyInCycles,
+        //     (uint32_t)ceilf(((double)curLatencyInCycles / sysFreqHz) * 1e9));
+
+
+        // Access Count
+        // Parse the controller id from its name
+        totalReads = profReads.get();
+        totalWrites = profWrites.get();
+        totalAccesses = totalReads + totalWrites;
+        // Formula to compute the bandwidth:
+        // bytes     cycles      1         GiB
+        // -----  *  ------  *  ---    =   ----
+        // cycle     sec       (10^9)      sec
+        float curBandwidth = ((totalAccesses - lastAccesses) * requestSize * sysFreqHz * 1e-9) /
+                             ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+        float curRdBw = ((totalReads - lastRdAcc) * requestSize * sysFreqHz * 1e-9) /
+                        ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+        float curWrBw = ((totalWrites - lastWrAcc) * requestSize * sysFreqHz * 1e-9) /
+                        ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+
+        zinfo->usedMemBws[id][0].push_back(curBandwidth);
+        zinfo->usedMemBws[id][1].push_back(curRdBw);
+        zinfo->usedMemBws[id][2].push_back(curWrBw);
+
+        uint64_t cycles = (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
+
+        // Print for every million cycles to std:out
+        if (cycles >= 1000000) {
+            info("phase %ld mem-%d bandwidth in use: %0.2f GB/s", zinfo->numPhases, id, curBandwidth);
+            lastPrintPhase = zinfo->numPhases;
+        }
+
+        // reset the counters for next print phase.
+        lastAccesses = totalAccesses;
+        lastRdAcc = totalReads;
+        lastWrAcc = totalWrites;
+        curPhaseAccesses = 0;
     }
-
-    profUpdates.atomicInc();
-    //info("Phase: %ld, loadFraction: %0.2f, load(GB/s): %0.2f, curLatencyInCycles(cycles): %d, curLatencyInCycles(ns): %d", zinfo->numPhases,
-    //     loadFraction,
-    //     (loadFraction*38.4),
-    //     curLatencyInCycles,
-    //     (uint32_t)ceilf(((double)curLatencyInCycles / sysFreqHz) * 1e9));
-
-
-    // Access Count
-    // Parse the controller id from its name
-    uint64_t totalAccesses = profReads.get() + profWrites.get();
-
-    // Formula to compute the bandwidth:
-    // bytes     cycles      1         GiB
-    // -----  *  ------  *  ---    =   ----
-    // cycle     sec       (10^9)      sec
-
-    float curBandwidth = ((totalAccesses - lastAccesses) * requestSize * sysFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
-    float curRdBw = ((profReads.get() - lastRdAcc) * requestSize * sysFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
-    float curWrBw = ((profWrites.get() - lastWrAcc) * requestSize * sysFreqHz * 1e-9) / ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
-    zinfo->usedMemBws[id][0].push_back(curBandwidth);
-    zinfo->usedMemBws[id][1].push_back(curRdBw);
-    zinfo->usedMemBws[id][2].push_back(curWrBw);
-
-    uint64_t cycles =  (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
-
-    // Print for every million cycles to std:out
-    if(cycles >= 1000000) {
-        info("phase %ld mem-%d bandwidth in use: %0.2f GB/s",zinfo->numPhases,id,curBandwidth);
-        lastPrintPhase = zinfo->numPhases;
-    }
-
-    // reset the counters for next print phase.
-    lastAccesses = totalAccesses;
-    lastRdAcc = profReads.get();
-    lastWrAcc = profWrites.get();
-
     lastPhase = zinfo->numPhases;
-
-    curPhaseAccesses = 0;
     __sync_synchronize();
 }
 uint64_t LookupMemory::access(MemReq &req) {

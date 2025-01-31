@@ -1212,7 +1212,6 @@ VOID SimEnd() {
             for (StatsBackend* backend : *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
             for (AccessTraceWriter* t : *(zinfo->traceWriters)) t->dump(false);  // flushes trace writer
         futex_unlock(&zinfo->statsDumpLock);
-
         if (zinfo->sched) zinfo->sched->notifyTermination();
     }
 

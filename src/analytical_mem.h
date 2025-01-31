@@ -42,6 +42,10 @@ class AnalyticalMemory : public MemObject {
         uint32_t preDelay, postDelayRd, postDelayWr;
 
         PAD();
+        uint64_t totalReads;
+        uint64_t totalWrites;
+        uint64_t totalAccesses;
+
         uint64_t lastAccesses;
         uint64_t lastRdAcc;
         uint64_t lastWrAcc;

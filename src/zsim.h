@@ -59,6 +59,10 @@ class TraceDriver;
 class FilterCache;
 template <typename T> class g_vector;
 
+typedef std::vector<std::vector<BaseCache *> > CacheGroup;
+
+
+
 struct ClockDomainInfo {
     uint64_t realtimeOffsetNs;
     uint64_t monotonicOffsetNs;
@@ -235,6 +239,10 @@ struct GlobSimInfo {
     g_vector<pagestats_::PageStats*> corePageStats;
 
     lock_t statsDumpLock;
+
+    const char* llc;
+    std::unordered_map<std::string, CacheGroup *>* ptrcMaP;
+    bool cacheWarmedUp;
 };
 
 
