@@ -66,12 +66,14 @@ if __name__ == "__main__":
 
     # Check if command-line arguments were passed
     if len(sys.argv) > 1:
-        skip_start_percentage = int(sys.argv[1])  # First argument: start skip percentage
+        file_path = sys.argv[1]
     if len(sys.argv) > 2:
-        skip_end_percentage = int(sys.argv[2])    # Second argument: end skip percentage
+        skip_start_percentage = int(sys.argv[2])  # First argument: start skip percentage
+    if len(sys.argv) > 3:
+        skip_end_percentage = int(sys.argv[3])    # Second argument: end skip percentage
 
     # Example CSV file path (update this to the actual path of your CSV)
-    file_path = "used_memory_bandwidth.csv"
+    #file_path = "used_memory_bandwidth.csv"
 
     avg_bw_result = calculate_average_bw(file_path, skip_start_percentage, skip_end_percentage)
 
