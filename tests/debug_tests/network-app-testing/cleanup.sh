@@ -28,6 +28,8 @@ zsim.out \
 zsim.out.* \
 results \
 *epoch.json \
+run.log \
+procs.ext \
 "
 
 echo -e "Removing the files ${FILES}\n"		

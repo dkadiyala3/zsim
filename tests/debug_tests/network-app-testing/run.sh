@@ -3,6 +3,6 @@
 time $ZSIM/build/opt/zsim ./standalone.cfg 2>&1 | tee run.log 
 #time $ZSIM/temp/opt/zsim ./standalone.cfg 2>&1 | tee run.log
 perl $ZSIM/scripts/split_zsim_dump.pl ./zsim.out
-perl extract.pl
+perl diff_extract.pl
 chmod -R 777 *
 
