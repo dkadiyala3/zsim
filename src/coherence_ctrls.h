@@ -27,6 +27,7 @@
 #define COHERENCE_CTRLS_H_
 
 #include <bitset>
+#include <random>
 #include "constants.h"
 #include "g_std/g_string.h"
 #include "g_std/g_vector.h"
@@ -109,6 +110,8 @@ class MESIBottomCC : public GlobAlloc {
         MESIState* array;
         g_vector<MemObject*> parents;
         g_vector<uint32_t> parentRTTs;
+        g_vector<uint32_t> cxlMemIndices;
+        g_vector<uint32_t> ddrMemIndices;
         uint32_t numLines;
         uint32_t selfId;
 
@@ -142,6 +145,8 @@ class MESIBottomCC : public GlobAlloc {
         Counter appPutMiss_NNF, appPutHit_NNF;
 
         bool nonInclusiveHack;
+        static std::mt19937_64 generator; // Only one random generator for all objects!
+        static std::uniform_real_distribution<double> dist; // only distribution generator!
 
         PAD();
         lock_t ccLock;
@@ -156,6 +161,11 @@ class MESIBottomCC : public GlobAlloc {
                 array[i] = I;
             }
             futex_init(&ccLock);
+
+            // Initializing the random generator.
+            const std::string key = "ABRAKADABRA";
+            std::seed_seq seed (key.begin(),key.end());
+            generator.seed(seed);
         }
 
         void init(const g_vector<MemObject*>& _parents, Network* network, const char* name);

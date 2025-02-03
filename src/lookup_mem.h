@@ -88,5 +88,7 @@ public:
         uint64_t access(MemReq& req);
         const char* getName() {return name.c_str();}
         void initStats (AggregateStat* parentStat);
+        bool inline isCXLMem(){return (interface!= nullptr);}
+        uint32_t inline getId(){return id;}
 };
 #endif //LOOKUP_MEM_H_

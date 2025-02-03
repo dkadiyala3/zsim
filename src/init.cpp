@@ -1552,11 +1552,17 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
     g_string name(ss.str().c_str());
     uint32_t iface_bw = config.get<uint32_t>("sys.cxl.bandwidthPerDirection_GiBps", 128); //GB/s
     uint32_t iface_lat = config.get<uint32_t>("sys.cxl.latencyPerDirection_ns", 50); //ns
-    bool use_cxl = config.get<bool>("sys.cxl.enableCXL", false);
+    zinfo->useCXL = config.get<bool>("sys.cxl.enableCXL", false);
     double load_thresh = config.get<double>("sys.cxl.loadThreshold", 0.9990);
     std::string linkedCtrls = config.get<const char *>("sys.cxl.memoryControllersAttachedToCXL", "");
+    zinfo->useStateLessAlloc = config.get<bool>("sys.cxl.enableStatelessAllocation", false);
+    zinfo->percStatelessAllocToCXL = config.get<double>("sys.cxl.percStatelessAllocToCXL", 0.00);
+    if(zinfo->useStateLessAlloc){
+        assert(zinfo->percStatelessAllocToCXL > 0.00);
+        info("Percent allocation to CXL is %0.2f",zinfo->percStatelessAllocToCXL);
+    }
 
-    if (use_cxl) {
+    if (zinfo->useCXL) {
         info("\nInstantiating a CXL interface with %d GiB/s bandwidth and %d ns unloaded latency PER DIRECTION.\n",
              iface_bw, iface_lat);
         nicInfo->interface = new CXLInterface(iface_bw, iface_lat, load_thresh, name);

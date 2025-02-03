@@ -27,7 +27,10 @@
 #include "cache.h"
 #include "network.h"
 #include "zsim.h"
+#include "lookup_mem.h"
 
+std::mt19937_64 MESIBottomCC::generator;
+std::uniform_real_distribution<double> MESIBottomCC::dist(0.0,1.0);
 
 uint64_t get_stat_group(uint64_t srcId){
     //assuming we will only run upto 2 distinct loadgen
@@ -84,10 +87,10 @@ int get_target_core_id_from_lb_addr(Address lineaddr){
  * should probably have a class that deals with this with a real hash function
  * (TODO)
  */
+
 uint32_t
 MESIBottomCC::getParentId(Address lineAddr) {
-
-
+    uint32_t parentId = 0;
 
     //Hash things a bit
     uint32_t res = 0;
@@ -96,9 +99,29 @@ MESIBottomCC::getParentId(Address lineAddr) {
         res ^= (uint32_t) ( ((uint64_t)0xffff) & tmp);
         tmp = tmp >> 16;
     }
-    // want to find who is the parent
-    //dmsg("BottomCC: %d  Parent: %s", this->selfId, parents[res % parents.size()]->getName());
-    return (res % parents.size());
+    parentId = res % parents.size();
+
+    // If the parent happens to be a memory then follow the logic below
+    std::string parentName = parents[res % parents.size()]->getName();
+    if(parentName.find("mem") != std::string::npos) {
+        // if cxl is enabled and uses the weighted stateLessAlloc, then
+        if(zinfo->useCXL && zinfo->useStateLessAlloc){
+            // Here I need a way to roll a dice and select the memories
+            // with weighted percentage of accesses. Say 30% CXL and 70% DDR.
+            double randValue = dist(generator); // Roll the dice or coin, whatever!
+            // RandValue always returns a value between 0.0 and 1.0!
+            if(randValue <= zinfo->percStatelessAllocToCXL) // select a cxl mem
+                parentId = cxlMemIndices[res % cxlMemIndices.size()]; // we need to select the corresponding idx in mems
+            else // select a ddr mem
+                parentId = ddrMemIndices[res % ddrMemIndices.size()];
+            //dmsg("ParentId: %d",parentId);
+        }
+        //dmsg("BottomCC: %d  Parent: %s  isCXL: %d",  this->selfId,
+        //                                             parentName.c_str(),
+        //                                             dynamic_cast<LookupMemory *>(parents[parentId])->isCXLMem());
+    }
+
+    return parentId;
 }
 
 void
@@ -108,6 +131,20 @@ MESIBottomCC::init(const g_vector<MemObject*>& _parents, Network* network, const
     for (uint32_t p = 0; p < parents.size(); p++) {
         parents[p] = _parents[p];
         parentRTTs[p] = (network)? network->getRTT(name, parents[p]->getName()) : 0;
+
+        std::string name = parents[p]->getName();
+        if(name.find("mem")!=std::string::npos) {
+            auto mem = dynamic_cast<LookupMemory *>(parents[p]);
+            if (mem != nullptr) {
+                if(mem->isCXLMem())
+                    cxlMemIndices.push_back(mem->getId());
+                else
+                    ddrMemIndices.push_back(mem->getId());
+            }
+            else{
+                panic("Incorrect type of memory casting!");
+            }
+        }
     }
 }
 

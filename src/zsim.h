@@ -244,6 +244,11 @@ struct GlobSimInfo {
     const char* llc;  // holds the name of llc cache group
     std::unordered_map<std::string, CacheGroup *>* ptrcMaP; // pointer to cMap structure. Assigned to cMap in init.cpp
     bool cacheWarmedUp; // global flag to indicate the llc warmup.
+
+    bool useCXL;  // Flag to indicate if CXL is enabled or not!
+    bool useStateLessAlloc; // Flag to indicate if statelessAllocation b/n cxl and ddr mems
+    double percStatelessAllocToCXL; // Percentage of mem traffic to be diverted to CXL mems.
+
 };
 
 
