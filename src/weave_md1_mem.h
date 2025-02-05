@@ -50,15 +50,22 @@ class WeaveMemAccEvent : public TimingEvent {
 // Actual controller
 class WeaveMD1Memory : public MD1Memory {
     private:
+        const uint32_t id;
+        const g_string name;
         const uint32_t zeroLoadLatency;
         const uint32_t boundLatency;
         const uint32_t domain;
         uint32_t preDelay, postDelay;
 
     public:
-        WeaveMD1Memory(uint32_t lineSize, uint32_t megacyclesPerSecond, uint32_t megabytesPerSecond, uint32_t _zeroLoadLatency, uint32_t _boundLatency, uint32_t _domain, g_string& _name) :
-            MD1Memory(lineSize, megacyclesPerSecond, megabytesPerSecond, _zeroLoadLatency, _name), zeroLoadLatency(_zeroLoadLatency), boundLatency(_boundLatency), domain(_domain)
-        {
+        WeaveMD1Memory(const uint32_t _id, const g_string& _name, uint32_t _lineSize, uint32_t _megacyclesPerSecond,
+                       uint32_t _megabytesPerSecond, uint32_t _zeroLoadLatency, uint32_t _boundLatency, uint32_t _domain)
+                       :  MD1Memory(_id, _name, _lineSize, _megabytesPerSecond, 100.0, (uint64_t)(1e6 * _megacyclesPerSecond),
+                                    _zeroLoadLatency, 0, nullptr),
+                          id(_id), name(_name),zeroLoadLatency(_zeroLoadLatency), boundLatency(_boundLatency),
+                          domain(_domain) {
+
+
             preDelay = zeroLoadLatency/2;
             postDelay = zeroLoadLatency - preDelay;
         }
