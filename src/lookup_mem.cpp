@@ -130,15 +130,16 @@ LookupMemory::LookupMemory(uint32_t _id, const g_string &_name, const g_string &
 
 
     if(tech=="DDR5-4800"){ /* Theoretical Peak BW is 38.4 GB/s */
-        availableBw = 38.4 * 1e9 * utilityPerc / 100.0;
+        availableBw = 38.4 * 1e9 * utilityPerc / 100.0; // Unit is Bytes/sec
     }
     else if(tech == "DDR4-3200"){ /* Theoretical Peak BW is 25.6 GB/s */
-        availableBw = 25.6 * 1e9 * utilityPerc / 100.0;
+        availableBw = 25.6 * 1e9 * utilityPerc / 100.0; //Unit is Bytes / sec
     }else{
         panic("Cannot find the technology parameter!");
     }
 
-    zeroLoadLatency = (uint32_t)(demandLatencyMap[0.0] * 1e-9 * sysFreqHz);
+    // Assign zero load latency in cycles. (seconds * (cycles/sec));
+    zeroLoadLatency = (uint32_t)(demandLatencyMap[0.0] * 1e-9 * sysFreqHz); // unit is cycles
 
     smoothedPhaseAccesses = 0.0;
     curPhaseAccesses = 0;
@@ -295,6 +296,10 @@ uint64_t LookupMemory::access(MemReq &req) {
     }
     futex_unlock(&pageProfileLock);
 
+    uint32_t writeLat = curLatencyInCycles + minWrLatency + ((interface!=nullptr) ? interface->currentExtraLatencyTX() : 0);
+    uint32_t readLat = curLatencyInCycles + minRdLatency +
+                      ((interface!=nullptr) ? (interface->currentExtraLatencyTX()+interface->currentExtraLatencyRX()): 0 );
+
     switch(req.type){
         case PUTS:{
             // Not a real access -- ignore the clean writebacks. Not required to writeback to memory
@@ -303,7 +308,7 @@ uint64_t LookupMemory::access(MemReq &req) {
         }
         case PUTX:{ // dirty writebacks
             profWrites.atomicInc();
-            profTotalWrLat.atomicInc(curLatencyInCycles);
+            profTotalWrLat.atomicInc(writeLat);
             __sync_fetch_and_add(&curPhaseAccesses, 1);
             *req.state=I;
 
@@ -318,7 +323,7 @@ uint64_t LookupMemory::access(MemReq &req) {
         }
         case GETS:{ // shared reads
             profReads.atomicInc();
-            profTotalRdLat.atomicInc(curLatencyInCycles);
+            profTotalRdLat.atomicInc(readLat);
             __sync_fetch_and_add(&curPhaseAccesses, 1);
 
              // NIC related actions
@@ -329,7 +334,7 @@ uint64_t LookupMemory::access(MemReq &req) {
         }
         case GETX:{ // Exclusive reads
             profReads.atomicInc();
-            profTotalRdLat.atomicInc(curLatencyInCycles);
+            profTotalRdLat.atomicInc(readLat);
             __sync_fetch_and_add(&curPhaseAccesses, 1);
 
             // NIC related actions
@@ -349,7 +354,7 @@ uint64_t LookupMemory::access(MemReq &req) {
 
 
     // Declare a respCycle timepoint
-    uint64_t respCycle = req.cycle + controllerSysLatency; //default response cycle
+    uint64_t respCycle = req.cycle; //default response cycle
     assert(respCycle >= req.cycle); // Response should never be in past time point!
 
     // return the response immediately.
@@ -365,7 +370,7 @@ uint64_t LookupMemory::access(MemReq &req) {
         assert(respCycle >= req.cycle);
 
         // If CXL interface is attached, then pass the traffic through it!
-        if (interface != nullptr) {
+        if (interface != nullptr && zinfo->cacheWarmedUp) {
             // Account for the memory access through CXL interface.
             if (isWrite) {
                 interface->accessTX(64+8, "mem"); //extra time to get to device
