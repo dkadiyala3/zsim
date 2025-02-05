@@ -46,7 +46,7 @@ my %cumlative=(
     "ipc"         => 0
 );
 
-my @cores = (0..1);
+my @cores = (0..11);
    print "core, #instrs, #phases, #cycles, #cCyles, ipc\n";
 foreach (@cores) {
     my $ref0 = $data0{"root"}{"OCore1"};
@@ -76,8 +76,38 @@ printf("Average:, %d, %d, %d, %d, %0.2f\n",
 print "--------------------------------------------------------\n";
 
 system("python3 /home/mount/zSim/scripts/parse_used_mem_bw.py used_memory_bandwidth.csv");
-system('egrep -r "# Read requests| rdlat| globalCycles" zsim.out.trigger_20000');
+print "\nmem, rdlat, rd, AMAT(cycles)\n";
+print "----------------------------\n";
+foreach my $mem (keys(%{$data0{"root"}{"mem"}})){
+    if($mem=~m/mem\-\d+/){
+      my $ref0 = $data0{"root"}{"mem"}{$mem};
+      my $ref1 = $data1{"root"}{"mem"}{$mem};
+      my $rdlat = $ref1->{"rdlat"}{"value"} - $ref0->{"rdlat"}{"value"};
+      my $rd = $ref1->{"rd"}{"value"} - $ref0->{"rd"}{"value"};
+      my $amat = 0;
+        ($amat = sprintf("%0.2f",$rdlat/$rd)) if ($rd>0);
+      print "$mem, $rdlat, $rd, $amat\n";
+    }
+}
+print "\n";
+exit;
 
+
+#foreach my $trig (@triggers) {
+#    my @array = `egrep -r "# Read requests| rdlat| globalCycles" zsim.out.trigger_${trig}`;
+#    foreach my $line (@array) {
+#        chomp($line);
+#        $line =~ s/\s+//;
+#        $line =~ s/\s+$//;
+#        ($data{$trig}{$1} = $2)  if ($line =~ m/(rdlat):\s+(\d+)/);
+#        ($data{$trig}{$1} = $2)  if ($line =~ m/(rd):\s+(\d+)/);
+#        ($data{$trig}{$1} = $2)  if ($line =~ m/(globalCycles):\s+(\d+)/);
+#    }
+#}
+#print "\nrdlat,    rd,    AMAT(cycles)\n";
+#my $rdlat = $data{20000}{'rdlat'} - $data{30000}{'rdlat'};
+#my $rd = $data{20000}{'rd'} - $data{30000}{rd};
+#printf("%d\, %d\, %0.3f\n",$rdlat,$rd,$rdlat/$rd);
 
 #if($infile=~m/.*\.bz2$/){
 #	$|=1;
