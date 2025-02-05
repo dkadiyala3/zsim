@@ -133,7 +133,7 @@ MESIBottomCC::init(const g_vector<MemObject*>& _parents, Network* network, const
         parentRTTs[p] = (network)? network->getRTT(name, parents[p]->getName()) : 0;
 
         std::string name = parents[p]->getName();
-        if(name.find("mem")!=std::string::npos) {
+        if(zinfo->useStateLessAlloc && name.find("mem")!=std::string::npos) {
             auto mem = dynamic_cast<LookupMemory *>(parents[p]);
             if (mem != nullptr) {
                 if(mem->isCXLMem())

@@ -268,56 +268,198 @@ void CXLInterface::initStats(AggregateStat* parentStat) {
 
 
 // ---- Below is to deal with a simple MD1Memory
-MD1Memory::MD1Memory(uint32_t requestSize, uint32_t megacyclesPerSecond,
-                     uint32_t megabytesPerSecond, uint32_t _zeroLoadLatency,
-                     g_string& _name
-                     ):
-                     zeroLoadLatency(_zeroLoadLatency), name(_name){
+MD1Memory::MD1Memory(const uint32_t _id, const g_string& _name, const uint32_t _requestSize,
+                     const double _maxMemoryBwInMBPS, const double _utilityPerc, const uint64_t _sysFreqHz,
+                     const uint32_t _zeroLoadLatencyNs, const uint32_t _controllerSysLatency,
+                     CXLInterface* _interface)
+                     : id(_id), name(_name), requestSize(_requestSize),
+                       maxMemoryBwInMBPS(_maxMemoryBwInMBPS), utilityPerc(_utilityPerc),
+                       sysFreqHz(_sysFreqHz), controllerSysLatency(_controllerSysLatency),
+                       interface(_interface), memPageStats(_name) {
 
-    lastPhase = 0;
+    // Set the available bw here
+    availableBw = maxMemoryBwInMBPS * 1e6 * utilityPerc / 100.0; // unit is Bytes/s;
+    assert(availableBw > 0.0);
 
-    double bytesPerCycle = ((double)megabytesPerSecond)/((double)megacyclesPerSecond);
-    maxRequestsPerCycle = bytesPerCycle/requestSize;
-    assert(maxRequestsPerCycle > 0.0);
-
-    zeroLoadLatency = _zeroLoadLatency;
+    // Assign zero load latency in cycles. (seconds * (cycles/sec));
+    zeroLoadLatency = (uint32_t)(_zeroLoadLatencyNs * 1e-9 * sysFreqHz);  // unit is cycles
 
     smoothedPhaseAccesses = 0.0;
     curPhaseAccesses = 0;
-    curLatency = zeroLoadLatency;
+    curLatencyInCycles = zeroLoadLatency;
+
+    totalAccesses = 0;
+    totalReads = 0;
+    totalWrites = 0;
+
+    lastRdAcc = 0;
+    lastWrAcc = 0;
+    lastAccesses = 0;
+    lastPhase = 0;
+    lastPrintPhase = 0;
 
     futex_init(&updateLock);
-}
+    futex_init(&pageProfileLock);
+    std::cout<<std::endl;
+    info("%s : Instantiated an MD1Memory with unloaded latency of %d cycles at %0.2f%% utilization ( %0.2f GB/s)!",
+         name.c_str(),zeroLoadLatency, utilityPerc, availableBw/1e9);
 
-void MD1Memory::updateLatency() {
-    uint32_t phaseCycles = (zinfo->numPhases - lastPhase)*(zinfo->phaseLength);
-    if (phaseCycles < 10000) return; //Skip with short phases
+    // Assign controller's system latency in cycles. (seconds * (cycles/sec))
+    info("Memory controller Roundtrip system latency: %d", controllerSysLatency);
 
-    smoothedPhaseAccesses =  (curPhaseAccesses*0.5) + (smoothedPhaseAccesses*0.5);
-    double requestsPerCycle = smoothedPhaseAccesses/((double)phaseCycles);
-    double load = requestsPerCycle/maxRequestsPerCycle;
-
-    //Clamp load
-    if (load > 0.95) {
-        //warn("MC: Load exceeds limit, %f, clamping, curPhaseAccesses %d, smoothed %f, phase %ld", load, curPhaseAccesses, smoothedPhaseAccesses, zinfo->numPhases);
-        load = 0.95;
-        profClampedLoads.inc();
+    // Note: all these latencies are in cycles!
+    minInterfaceLatencyPerDirection = 0; // To account for the cases where CXL interface is not enabled!
+    if(interface != nullptr) {
+        minInterfaceLatencyPerDirection = interface->getUnloadedLat(); // Additional CXL bus latency.
     }
 
-    double latMultiplier = 1.0 + 0.5*load/(1.0 - load); //See Pollancek-Khinchine formula
-    curLatency = (uint32_t)(latMultiplier*zeroLoadLatency);
+    minRdLatency = minInterfaceLatencyPerDirection + controllerSysLatency + minInterfaceLatencyPerDirection;
+    minWrLatency = minInterfaceLatencyPerDirection + controllerSysLatency;
+    preDelay = minInterfaceLatencyPerDirection + controllerSysLatency;
+    postDelayRd = minRdLatency - preDelay;
+    postDelayWr = 0;
 
-    //info("%s: Load %.2f, latency multiplier %.2f, latency %d", name.c_str(), load, latMultiplier, curLatency);
-    uint32_t intLoad = (uint32_t)(load*100.0);
-    profLoad.inc(intLoad);
-    profUpdates.inc();
-
-    curPhaseAccesses = 0;
-    __sync_synchronize();
-    lastPhase = zinfo->numPhases;
+    // Link the local trackers to the global handlers in zinfo struct.
+    zinfo->memPageStats[id] = &(this->memPageStats);
 }
 
+void MD1Memory::profilePage(MemReq &req) {
+    // Shift the lineAddress by another 6 bits to get page address.(cacheline size is 64 bytes)
+    uint64_t pageAddr = req.lineAddr >> 6;
+    if (zinfo->cacheWarmedUp) {
+        switch (req.type) {
+            // count the page writes.
+            // Only dirty writebacks are actual writebacks to memory.
+            case PUTX: {
+                this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::write);
+                break;
+            }
+                // count the page reads.
+            case GETS:
+            case GETX: {
+                this->memPageStats.enqueuePage(pageAddr, pagestats_::AccessType::read);
+                break;
+            }
+            default: {
+                // ignore all other things;
+            }
+        }
+    }
+
+}
+bool MD1Memory::is_rb_addr_mine(Address lineaddr){
+    uint64_t num_cores = zinfo->numCores;
+    for(int i=0; i<num_cores;i++){
+        uint64_t rb_base=(uint64_t) nicInfo->nic_elem[i].recv_buf;
+        uint64_t rb_top =rb_base+nicInfo->recv_buf_pool_size;
+        uint64_t rb_base_line=rb_base>>lineBits;
+        uint64_t rb_top_line = rb_top>>lineBits;
+        //mem uses address splitter, so apply same to rb addresses
+        rb_base_line = rb_base_line / (nicInfo->num_controllers);
+        rb_top_line = rb_top_line / (nicInfo->num_controllers);
+        if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
+            return true;
+        }
+    }
+    return false;
+}
+void MD1Memory::initStats(AggregateStat *parentStat) {
+    AggregateStat* memStats = new AggregateStat();
+    memStats->init(name.c_str(), "Memory controller stats");
+    profReads.init("rd", "Read requests"); memStats->append(&profReads);
+    profWrites.init("wr", "Write requests"); memStats->append(&profWrites);
+    profTotalRdLat.init("rdlat", "Total latency experienced by read requests"); memStats->append(&profTotalRdLat);
+    profTotalWrLat.init("wrlat", "Total latency experienced by write requests"); memStats->append(&profTotalWrLat);
+    profUpdates.init("latUpdates", "Number of latency updates"); memStats->append(&profUpdates);
+    profClampedLoads.init("clampedLoads", "Number of updates where the load was clamped to 95%"); memStats->append(&profClampedLoads);
+    latencyHist.init("mlh", "latency histogram for memory requests", NUMBINS); memStats->append(&latencyHist);
+    dirty_evict_ing.init("recv_dirty_evict", "dirty evicted recv lines"); memStats->append(&dirty_evict_ing);
+    dirty_evict_egr.init("lbuf_dirty_evict", "dirty evicted lbuf lines"); memStats->append(&dirty_evict_egr);
+    nic_ingr_get.init("nic_ingr_get", "dma nic writes"); memStats->append(&nic_ingr_get);
+    parentStat->append(memStats);
+}
+void MD1Memory::updateLatency() {
+    if(!zinfo->cacheWarmedUp){
+        curPhaseAccesses = 0;
+        profReads.set(0);
+        profWrites.set(0);
+    }
+    else {
+        uint32_t phaseCycles = (zinfo->numPhases - lastPhase) * (zinfo->phaseLength);
+        //if (phaseCycles < 10000) return; //Skip with short phases
+
+        smoothedPhaseAccesses = (uint32_t)( (curPhaseAccesses + smoothedPhaseAccesses) * 0.5);
+        double requestsPerCycle = (double)(smoothedPhaseAccesses) / phaseCycles;
+        double loadFraction = (requestsPerCycle * requestSize * (double) sysFreqHz / availableBw);
+
+        //Clamp load
+        if (loadFraction > 0.95) { // Clamp load to 0.95
+            //warn("MC: Load exceeds limit, %f, clamping, curPhaseAccesses %d, smoothed %f, phase %ld", load, curPhaseAccesses, smoothedPhaseAccesses, zinfo->numPhases);
+            loadFraction = 0.95;
+            profClampedLoads.inc();
+            info("Load exceeded threshold! Clamping load to 0.95");
+        }
+
+        double latMultiplier = 1.0 + 0.5 * loadFraction / (1.0 - loadFraction); //See Pollancek-Khinchine formula
+        curLatencyInCycles = (uint32_t) (latMultiplier * zeroLoadLatency);
+
+        //info("%s: Load %.2f, latency multiplier %.2f, latency %d", name.c_str(), load, latMultiplier, curLatency);
+        uint32_t intLoad = (uint32_t)(std::round((loadFraction * 100.0)));
+        profLoad.inc(intLoad);
+        profUpdates.inc();
+
+        // Update the memory bandwidth trackers for each phase here
+        totalReads = profReads.get();
+        totalWrites = profWrites.get();
+        totalAccesses = totalReads + totalWrites;
+        // Formula to compute the bandwidth:
+        // bytes     cycles      1         GiB
+        // -----  *  ------  *  ---    =   ----
+        // cycle     sec       (10^9)      sec
+        float curBandwidth = ((totalAccesses - lastAccesses) * requestSize * sysFreqHz * 1e-9) /
+                             ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+        float curRdBw = ((totalReads - lastRdAcc) * requestSize * sysFreqHz * 1e-9) /
+                        ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+        float curWrBw = ((totalWrites - lastWrAcc) * requestSize * sysFreqHz * 1e-9) /
+                        ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+
+        zinfo->usedMemBws[id][0].push_back(curBandwidth);
+        zinfo->usedMemBws[id][1].push_back(curRdBw);
+        zinfo->usedMemBws[id][2].push_back(curWrBw);
+
+        // Also for every million cycles display the memory bandwidth to the terminal
+        uint64_t cycles = (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
+        if (cycles >= 1000000) {
+            info("phase %ld mem-%d bandwidth in use: %0.2f GB/s", zinfo->numPhases, id, curBandwidth);
+            lastPrintPhase = zinfo->numPhases;
+        }
+        // reset the counters for next print phase.
+        lastAccesses = totalAccesses;
+        lastRdAcc = totalReads;
+        lastWrAcc = totalWrites;
+        curPhaseAccesses = 0;
+    }
+    lastPhase = zinfo->numPhases;
+    __sync_synchronize();
+}
 uint64_t MD1Memory::access(MemReq& req) {
+    // check if this is a no-record control message.
+    bool no_record = ((req.flags) & (MemReq::NORECORD)) != 0;
+
+    if(req.type == CLEAN) {
+        *req.state = I;
+        return req.cycle;
+    }
+    if(req.type == CLEAN_S) {
+        *req.state = S;
+        return req.cycle;
+    }
+
+    futex_lock(&pageProfileLock);
+    profilePage(req);
+
+    // Update the latency for each phase based on
+    // number of accesses received in last phase
     if (zinfo->numPhases > lastPhase) {
         futex_lock(&updateLock);
         //Recheck, someone may have updated already
@@ -326,32 +468,110 @@ uint64_t MD1Memory::access(MemReq& req) {
         }
         futex_unlock(&updateLock);
     }
+    futex_unlock(&pageProfileLock);
 
     switch (req.type) {
-        case PUTX:
-            //Dirty wback
-            profWrites.atomicInc();
-            profTotalWrLat.atomicInc(curLatency);
-            __sync_fetch_and_add(&curPhaseAccesses, 1);
-            //Note no break
-        case PUTS:
+        case PUTS: {
             //Not a real access -- memory must treat clean wbacks as if they never happened.
             *req.state = I;
             break;
-        case GETS:
-            profReads.atomicInc();
-            profTotalRdLat.atomicInc(curLatency);
+        }
+        case PUTX: {
+            //Dirty wback
+            profWrites.atomicInc();
+            profTotalWrLat.atomicInc(curLatencyInCycles);
             __sync_fetch_and_add(&curPhaseAccesses, 1);
-            *req.state = req.is(MemReq::NOEXCL)? S : E;
+            *req.state = I;
+
+            // NIC related actions
+            if (req.type == PUTX) { // PUTS case doesn't break, so add this if
+                if (this->is_rb_addr_mine(req.lineAddr)) {
+                    //increment rb dirty eviction count
+                    rb_dirty_evic_count.inc();
+                }
+            }
             break;
+        }
+        case GETS: { // shared reads
+            profReads.atomicInc();
+            profTotalRdLat.atomicInc(curLatencyInCycles);
+            __sync_fetch_and_add(&curPhaseAccesses, 1);
+            // NIC related actions
+            if(!(req.flags & MemReq::PKTOUT)) {
+                *req.state = req.is(MemReq::NOEXCL) ? S : E;
+            }
+            break;
+        }
         case GETX:
             profReads.atomicInc();
-            profTotalRdLat.atomicInc(curLatency);
+            profTotalRdLat.atomicInc(curLatencyInCycles);
             __sync_fetch_and_add(&curPhaseAccesses, 1);
-            *req.state = M;
+
+            // NIC related actions
+            if (req.flags & MemReq::PKTIN || req.flags & MemReq::PKTOUT) {
+            } else {
+                *req.state = M;
+            }
             break;
 
-        default: panic("!?");
+        default: panic("Unknown memory request type");
     }
-    return req.cycle + ((req.type == PUTS)? 0 /*PUTS is not a real access*/ : curLatency);
+
+    // Declare a respCycle timepoint
+    uint64_t respCycle = req.cycle; //default response cycle
+    assert(respCycle >= req.cycle); // Response should never be in past time point!
+
+    // return the response immediately.
+    if (no_record){ return respCycle; }
+
+    if (req.type != PUTS /*discard clean writebacks*/){
+        // check if the req is a read or a write
+        bool isWrite = (req.type == PUTX || req.flags & MemReq::PKTIN);
+
+        // Compute the estimated response time here for a read or write request
+        // for the bound phase.
+        respCycle = req.cycle + (isWrite? minWrLatency : minRdLatency);
+        assert(respCycle >= req.cycle);
+
+        // If CXL interface is attached, then pass the traffic through it!
+        if (interface != nullptr && zinfo->cacheWarmedUp) {
+            // Account for the memory access through CXL interface.
+            if (isWrite) {
+                interface->accessTX(64+8, "mem"); //extra time to get to device
+                interface->accessRX(8, "mem"); //ack returning from memory
+                //interface->accessRX(64); //extra time to return from device
+                //info("Interface added %d cycles to write memory access latency.", extraLat);
+            } else {
+                interface->accessTX(8, "mem"); //send request to device
+                interface->accessRX(64+8, "mem"); //get cache block back - data plus metadata
+                //info("Interface added %d cycles to read memory access latency.", extraLat);
+            }
+
+            // Here we add the current Queueing latencies from the CXL interface based on the mem request type
+            // Remember, the current queueing latencies reported during this bound phase are computed based on CXL
+            // accesses happened during previous bound phase! Refer to CXLInterface::accessTX and CXLInterface::accessRX
+            assert(interface->currentExtraLatencyTX() >= 0);
+            assert(interface->currentExtraLatencyRX() >= 0);
+
+            respCycle += isWrite ? /* CXL latency for write*/  interface->currentExtraLatencyTX() :
+                         /* CXL Latency for read */ (interface->currentExtraLatencyTX() +
+                                                     interface->currentExtraLatencyRX());
+            assert(respCycle >= req.cycle);
+        }
+
+        // NIC specific functions
+        if (req.type == PUTX) {
+            if (req.is(MemReq::INGR_EVCT)) {
+                dirty_evict_ing.inc();
+            } else if (req.is(MemReq::EGR_EVCT)) {
+                dirty_evict_egr.inc();
+            }
+        }
+        if (req.is(MemReq::PKTIN)) {
+            nic_ingr_get.inc();
+        }
+
+    }
+
+    return (respCycle + ((req.type == PUTS)? 0 /*PUTS is not a real access*/ : curLatencyInCycles));
 }

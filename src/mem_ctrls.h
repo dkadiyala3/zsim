@@ -30,6 +30,7 @@
 #include "memory_hierarchy.h"
 #include "pad.h"
 #include "stats.h"
+#include "pagestats.h"
 
 /* Simple memory (or memory bank), has a fixed latency */
 class SimpleMemory : public MemObject {
@@ -131,14 +132,24 @@ class CXLInterface  : public GlobAlloc {
  */
 class MD1Memory : public MemObject {
     private:
-        uint64_t lastPhase;
-        double maxRequestsPerCycle;
-        double smoothedPhaseAccesses;
-        uint32_t zeroLoadLatency;
-        uint32_t curLatency;
+        const uint32_t id;
+        const g_string name;
+        const uint32_t requestSize;
+        const uint64_t sysFreqHz;
+        const double maxMemoryBwInMBPS;
+        const double utilityPerc;
+        double availableBw;
 
         PAD();
+        uint32_t curPhaseAccesses;
+        uint32_t smoothedPhaseAccesses;
+        uint32_t zeroLoadLatency;
+        uint32_t curLatencyInCycles;
 
+        lock_t updateLock;
+        lock_t pageProfileLock;
+
+        PAD();
         Counter profReads;
         Counter profWrites;
         Counter profTotalRdLat;
@@ -146,37 +157,57 @@ class MD1Memory : public MemObject {
         Counter profLoad;
         Counter profUpdates;
         Counter profClampedLoads;
-        uint32_t curPhaseAccesses;
+        Counter dirty_evict_ing, dirty_evict_egr;
+        Counter nic_ingr_get,rb_dirty_evic_count;
 
-        g_string name; //barely used
-        lock_t updateLock;
         PAD();
 
-    public:
-        MD1Memory(uint32_t lineSize, uint32_t megacyclesPerSecond,
-                  uint32_t megabytesPerSecond, uint32_t _zeroLoadLatency,
-                  g_string& _name);
+        // Memory interface latency parameters
+        uint32_t controllerSysLatency;
+        uint32_t minInterfaceLatencyPerDirection;
+        uint32_t minWrLatency, minRdLatency;
+        uint32_t preDelay, postDelayRd, postDelayWr;
 
-        void initStats(AggregateStat* parentStat) {
-            AggregateStat* memStats = new AggregateStat();
-            memStats->init(name.c_str(), "Memory controller stats");
-            profReads.init("rd", "Read requests"); memStats->append(&profReads);
-            profWrites.init("wr", "Write requests"); memStats->append(&profWrites);
-            profTotalRdLat.init("rdlat", "Total latency experienced by read requests"); memStats->append(&profTotalRdLat);
-            profTotalWrLat.init("wrlat", "Total latency experienced by write requests"); memStats->append(&profTotalWrLat);
-            profLoad.init("load", "Sum of load factors (0-100) per update"); memStats->append(&profLoad);
-            profUpdates.init("ups", "Number of latency updates"); memStats->append(&profUpdates);
-            profClampedLoads.init("clampedLoads", "Number of updates where the load was clamped to 95%"); memStats->append(&profClampedLoads);
-            parentStat->append(memStats);
-        }
+        PAD();
+        uint64_t totalReads;
+        uint64_t totalWrites;
+        uint64_t totalAccesses;
+
+        uint64_t lastAccesses;
+        uint64_t lastRdAcc;
+        uint64_t lastWrAcc;
+        uint64_t lastPhase;
+        uint64_t lastPrintPhase;
+        PAD();
+
+        static const uint32_t BINSIZE = 5, NUMBINS = 400;
+        VectorCounter latencyHist;
+
+        CXLInterface *interface;
+
+        // Local PageState object to collect page-level stats
+        pagestats_::PageStats memPageStats;
+
+    public:
+        MD1Memory(const uint32_t _id, const g_string& _name, const uint32_t _requestSize,
+                  const double _maxMemoryBwInMBPS, const double _utilityPerc, const uint64_t _sysFreqHz,
+                  const uint32_t _zeroLoadLatencyNs, const uint32_t _controllerSysLatency,
+                  CXLInterface* _interface);
+
+        void initStats(AggregateStat* parentStat);
 
         //uint32_t access(Address lineAddr, AccessType type, uint32_t childId, MESIState* state /*both input and output*/, MESIState initialState, lock_t* childLock);
         uint64_t access(MemReq& req);
 
         const char* getName() {return name.c_str();}
+        bool inline isCXLMem(){return (interface!= nullptr);}
+        uint32_t inline getId(){return id;}
 
     private:
         void updateLatency();
+        void EstimateBandwidth();
+        bool is_rb_addr_mine(Address lineaddr);
+        void profilePage(MemReq& req);
 };
 
 #endif  // MEM_CTRLS_H_

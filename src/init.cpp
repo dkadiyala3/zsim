@@ -137,25 +137,34 @@ MemObject *BuildMemoryController(Config &config, const std::string &prefix, uint
     MemObject *mem = nullptr;
     if (type == "Simple") {
         mem = new SimpleMemory(latency, name);
-    } else if (type == "MD1") {
+    }
+    else if (type == "MD1") {
         // The following params are for MD1 only
         // NOTE: Frequency (in MHz) -- note this is a sys parameter (not sys.mem). There is an implicit assumption of having
         // a single CCT across the system, and we are dealing with latencies in *core* clock cycles
 
         // Peak bandwidth (in MB/s)
-        uint32_t bandwidth = config.get<uint32_t>(prefix + ".bandwidth", 6400);
-
-        mem = new MD1Memory(lineSize, frequency, bandwidth, latency, name);
-    } else if (type == "WeaveMD1") {
+        uint64_t maxMemBw = config.get<uint32_t>(prefix + ".bandwidthInMBPS", 6400);
+        double utilityPerc = config.get<double>(prefix + ".utilityPerc", 100.0);
+        uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
+        uint32_t zeroLoadLatencyNs = config.get<uint32_t>(prefix + ".zeroLoadLatencyNs",50);
+        uint32_t controllerSysLatency = config.get<uint32_t>(prefix + ".controllerSysLatency",50);
+        //mem = new MD1Memory(lineSize, frequency, bandwidth, latency, name);
+        mem = new MD1Memory(id, name, lineSize, maxMemBw, utilityPerc, cpuFreqHz, zeroLoadLatencyNs, controllerSysLatency, interface);
+    }
+    else if (type == "WeaveMD1") {
         uint32_t bandwidth = config.get<uint32_t>(prefix + ".bandwidth", 6400);
         uint32_t boundLatency = config.get<uint32_t>(prefix + ".boundLatency", latency);
-        mem = new WeaveMD1Memory(lineSize, frequency, bandwidth, latency, boundLatency, domain, name);
-    } else if (type == "WeaveSimple") {
+        mem = new WeaveMD1Memory(id, name, lineSize, (uint64_t)(frequency), bandwidth, latency, boundLatency, domain);
+    }
+    else if (type == "WeaveSimple") {
         uint32_t boundLatency = config.get<uint32_t>(prefix + ".boundLatency", 100);
         mem = new WeaveSimpleMemory(latency, boundLatency, domain, name);
-    } else if (type == "DDR") {
+    }
+    else if (type == "DDR") {
         mem = BuildDDRMemory(config, lineSize, frequency, domain, name, prefix, interface);
-    } else if (type == "DRAMSim2") {
+    }
+    else if (type == "DRAMSim2") {
         uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
         uint32_t controllerSysLatency = config.get<uint32_t>(prefix + ".controllerSysLatency", 10); //
         uint32_t capacity = config.get<uint32_t>(prefix + ".capacity_MiB", 16384);
@@ -165,7 +174,8 @@ MemObject *BuildMemoryController(Config &config, const std::string &prefix, uint
         std::string traceName = config.get<const char *>(prefix + ".traceName");
         mem = new DRAMsim2Memory(dramTechIni, dramSystemIni, outputDir, traceName,
                                  capacity, cpuFreqHz, controllerSysLatency, domain, name, id, interface);
-    } else if (type == "DRAMsim3") {
+    }
+    else if (type == "DRAMsim3") {
         uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
         uint32_t controllerSysLatency = config.get<uint32_t>(prefix + ".controllerSysLatency", 10); // cycles
         uint32_t capacity = config.get<uint32_t>(prefix + ".capacity_MiB", 16384);
@@ -173,24 +183,26 @@ MemObject *BuildMemoryController(Config &config, const std::string &prefix, uint
         std::string outputDir = config.get<const char *>(prefix + ".outputDir");
         mem = new DRAMsim3Memory(dramConfig, outputDir, capacity, cpuFreqHz,
                                  controllerSysLatency, domain, name, id, interface);
-    } else if (type == "Detailed") {
+    }
+    else if (type == "Detailed") {
         // FIXME(dsm): Don't use a separate config file... see DDRMemory
         g_string mcfg = config.get<const char *>(prefix + ".paramFile", "");
         mem = new MemControllerBase(mcfg, lineSize, frequency, domain, name);
-    } else if (type == "Analytical") {
+    }
+    else if (type == "Analytical") {
         uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
         g_string tech = config.get<const char *>(prefix + ".tech", "DDR5-4800");
         float utilityPerc = std::stod(config.get<const char *>(prefix + ".utilityPerc", "10.0"));
         mem = new AnalyticalMemory(id, name, tech, lineSize, utilityPerc, cpuFreqHz, interface);
-    } else if (type == "Lookup") {
+    }
+    else if (type == "Lookup") {
         uint64_t cpuFreqHz = 1000000 * frequency; // Convert MHz to Hz. Unit cycles/sec
         g_string tech = config.get<const char *>(prefix + ".tech", "DDR5-4800");
-        float utilityPerc = std::stod(config.get<const char *>(prefix + ".utilityPerc", "10.0"));
-        float stepSize = std::stod(config.get<const char *>(prefix + ".stepSize", "1.0"));
+        float utilityPerc = config.get<double>(prefix + ".utilityPerc", 10.0);
+        float stepSize = config.get<double>(prefix + ".stepSize", 1.0);
         g_string filePath = config.get<const char*>(prefix + ".file","");
         mem = new LookupMemory(id, name, tech, filePath, stepSize, lineSize, utilityPerc, cpuFreqHz, interface);
     }
-
     else {
         panic("Invalid memory controller type %s", type.c_str());
     }
@@ -768,6 +780,7 @@ static void InitSystem(Config &config, CXLInterface *interface) {
         // Initialize each controller specified in the config file as per the type
         // and specific memory id
         for (auto id: memIds) {
+            assert_msg(id<mems.size(),"mem id out-of-bounds!");
             if (mems[id] == nullptr) {
                 std::stringstream ss;
                 ss << "mem-" << id;
@@ -1558,7 +1571,7 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
     zinfo->useStateLessAlloc = config.get<bool>("sys.cxl.enableStatelessAllocation", false);
     zinfo->percStatelessAllocToCXL = config.get<double>("sys.cxl.percStatelessAllocToCXL", 0.00);
     if(zinfo->useStateLessAlloc){
-        assert(zinfo->percStatelessAllocToCXL > 0.00);
+        assert(zinfo->percStatelessAllocToCXL >= 0.00);
         info("Percent allocation to CXL is %0.2f",zinfo->percStatelessAllocToCXL);
     }
 
