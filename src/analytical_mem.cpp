@@ -301,7 +301,7 @@ uint64_t AnalyticalMemory::access(MemReq &req) {
         assert(respCycle >= req.cycle);
 
         // If CXL interface is attached, then pass the traffic through it!
-        if (interface != nullptr) {
+        if (interface != nullptr && zinfo->cacheWarmedUp) {
             // Account for the memory access through CXL interface.
             if (isWrite) {
                 interface->accessTX(64+8, "mem"); //extra time to get to device
