@@ -78,6 +78,12 @@ class CXLInterface  : public GlobAlloc {
     Counter curPhaseTXBytesIO;
     Counter curPhaseRXBytesIO;
 
+    // adding counter to measure the Avg Access Latency
+    Counter profMemTX;
+    Counter profMemRX;
+    Counter profMemTXLat;
+    Counter profMemRXLat;
+
 
 
     g_string name; //barely used

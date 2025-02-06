@@ -212,11 +212,13 @@ uint64_t CXLInterface::accessTX(uint32_t bytes, std::string source) {
     //info("Interface received %d bytes on TX - bytes received so far: %d\n RX path received %d bytes. Dummy counter: %d", bytes, curPhaseTXBytesIO.get(), curPhaseRXBytesIO.get(), dummy_counter);
   } else if (source.compare("mem") == 0) {
     curPhaseTXBytesMem.atomicInc(bytes);
+    profMemTX.atomicInc();
     //info("Interface received %d bytes of memory traffic on TX - bytes received so far: %d", bytes, curPhaseTXBytesMem.get());
   } else {
     panic("Unknown source of interface TX traffic");
   }
   //TODO - add statistics
+  profMemTXLat.inc(curLatencyTX);
   return curLatencyTX;
 }
 uint64_t CXLInterface::accessRX(uint32_t bytes, std::string source) {
@@ -238,11 +240,13 @@ uint64_t CXLInterface::accessRX(uint32_t bytes, std::string source) {
     //info("Interface received %d bytes on RX - bytes received so far: %d\n TX path received %d bytes. Dummy counter: %d", bytes, curPhaseRXBytesIO.get(), curPhaseTXBytesIO.get(), dummy_counter);
   } else if (source.compare("mem") == 0) {
     curPhaseRXBytesMem.atomicInc(bytes);
+    profMemRX.atomicInc();
     //info("Interface received %d bytes of memory traffic on RX - bytes received so far: %d", bytes, curPhaseRXBytesMem.get());
   } else {
     panic("Unknown source of interface RX traffic");
   }
   //TODO - add statistics
+  profMemRXLat.atomicInc(curLatencyRX);
   return curLatencyRX;
 }
 void CXLInterface::initStats(AggregateStat* parentStat) {
@@ -260,6 +264,10 @@ void CXLInterface::initStats(AggregateStat* parentStat) {
     curPhaseRXBytesMem.init("curPhaseRXBytesMem", "Bytes received due to memory traffic this phase"); interfaceStats->append(&curPhaseRXBytesMem);
     curPhaseTXBytesIO.init("curPhaseTXBytesIO", "Bytes transmitted due to IO traffic this phase"); interfaceStats->append(&curPhaseTXBytesIO);
     curPhaseRXBytesIO.init("curPhaseRXBytesIO", "Bytes received due to IO traffic this phase"); interfaceStats->append(&curPhaseRXBytesIO);
+    profMemTX.init("memTX", "Number of Memory TX accesses"); interfaceStats->append(&profMemTX);
+    profMemRX.init("memRX", "Number of Memory RX accesses"); interfaceStats->append(&profMemRX);
+    profMemTXLat.init("memTXLatency", "Total Latency for Mem TX accesses"); interfaceStats->append(&profMemTXLat);
+    profMemRXLat.init("memRXLatency", "Total Latency for Mem RX accesses"); interfaceStats->append(&profMemRXLat);
 
     parentStat->append(interfaceStats);
 }
