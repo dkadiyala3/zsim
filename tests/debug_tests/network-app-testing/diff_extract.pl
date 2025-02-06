@@ -78,7 +78,7 @@ print "--------------------------------------------------------\n";
 system("python3 /home/mount/zSim/scripts/parse_used_mem_bw.py used_memory_bandwidth.csv");
 print "\nmem, rdlat, rd, AMAT(cycles)\n";
 print "----------------------------\n";
-foreach my $mem (keys(%{$data0{"root"}{"mem"}})){
+foreach my $mem ( sort keys(%{$data0{"root"}{"mem"}})){
     if($mem=~m/mem\-\d+/){
       my $ref0 = $data0{"root"}{"mem"}{$mem};
       my $ref1 = $data1{"root"}{"mem"}{$mem};
@@ -89,6 +89,16 @@ foreach my $mem (keys(%{$data0{"root"}{"mem"}})){
       print "$mem, $rdlat, $rd, $amat\n";
     }
 }
+print "\n";
+print "CXL, Latency, Accesses, AMAT\n";
+my $ref0 = $data0{"root"}{"CXLinterface"}{"CXL"};
+my $ref1 = $data1{"root"}{"CXLinterface"}{"CXL"};
+my $totalTX = $ref1->{"memTX"}{"value"} - $ref0->{"memTX"}{"value"};
+my $totalRX = $ref1->{"memRX"}{"value"} - $ref0->{"memRX"}{"value"};
+my $TXlat = $ref1->{"memTXLatency"}{"value"} - $ref0->{"memTXLatency"}{"value"};
+my $RXlat = $ref1->{"memRXLatency"}{"value"} - $ref0->{"memRXLatency"}{"value"};
+print "TX, $TXlat, $totalTX, ".sprintf("%0.2f",$TXlat/$totalTX)."\n";
+print "RX, $TXlat, $totalRX, ".sprintf("%0.2f",$RXlat/$totalRX)."\n";
 print "\n";
 exit;
 
