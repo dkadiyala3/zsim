@@ -105,7 +105,13 @@ class FilterCache : public Cache {
         // source: the id of the core issuing the request, used to signify which recorder is used
 
         inline uint64_t load(Address vAddr, uint64_t curCycle, uint16_t lvl = 8, uint32_t source = 1742, uint32_t flags = 0) {
+            // Here we compute the Cacheline address from the virtual Address.
+            // We shift the vAddr by lineoffset bits so we exactly get the cache line address
+            // The reason we do this is whenever an address is accessed we just bring the entire cacheline
+            // Therefore starting the L1 caches we just need the cacheline address which is virtual address >> lineoffsetbits
+
             Address vLineAddr = vAddr >> lineBits;
+
             uint32_t idx = vLineAddr & setMask;
             uint64_t availCycle = filterArray[idx].availCycle; //read before, careful with ordering to avoid timing races
 
