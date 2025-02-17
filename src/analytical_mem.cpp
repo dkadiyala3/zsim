@@ -132,6 +132,8 @@ void AnalyticalMemory::updateLatency() {
         curPhaseAccesses = 0;
         profReads.set(0);
         profWrites.set(0);
+        profTotalRdLat.set(0);
+        profTotalWrLat.set(0);
     }
     else {
         uint32_t phaseCycles = (zinfo->numPhases - lastPhase) * (zinfo->phaseLength);
@@ -231,6 +233,10 @@ uint64_t AnalyticalMemory::access(MemReq &req) {
     }
     futex_unlock(&pageProfileLock);
 
+    uint32_t writeLat = curLatencyInCycles + minWrLatency + ((interface!=nullptr) ? interface->currentExtraLatencyTX() : 0);
+    uint32_t readLat = curLatencyInCycles + minRdLatency +
+                       ((interface!=nullptr) ? (interface->currentExtraLatencyTX()+interface->currentExtraLatencyRX()): 0 );
+
     switch(req.type){
         case PUTS:{
             // Not a real access -- ignore the clean writebacks. Not required to writeback to memory
@@ -239,7 +245,7 @@ uint64_t AnalyticalMemory::access(MemReq &req) {
         }
         case PUTX:{ // dirty writebacks
             profWrites.atomicInc();
-            profTotalWrLat.atomicInc(curLatencyInCycles);
+            profTotalWrLat.atomicInc(writeLat);
             __sync_fetch_and_add(&curPhaseAccesses, 1);
             *req.state=I;
 
@@ -254,7 +260,7 @@ uint64_t AnalyticalMemory::access(MemReq &req) {
         }
         case GETS:{ // shared reads
             profReads.atomicInc();
-            profTotalRdLat.atomicInc(curLatencyInCycles);
+            profTotalRdLat.atomicInc(readLat);
             __sync_fetch_and_add(&curPhaseAccesses, 1);
 
              // NIC related actions
@@ -265,7 +271,7 @@ uint64_t AnalyticalMemory::access(MemReq &req) {
         }
         case GETX:{ // Exclusive reads
             profReads.atomicInc();
-            profTotalRdLat.atomicInc(curLatencyInCycles);
+            profTotalRdLat.atomicInc(readLat);
             __sync_fetch_and_add(&curPhaseAccesses, 1);
 
             // NIC related actions
@@ -280,8 +286,8 @@ uint64_t AnalyticalMemory::access(MemReq &req) {
     }
 
     // Also capture the read latency histogram for the memory requests.
-    uint32_t bucket = std::min(NUMBINS - 1, curLatencyInCycles / BINSIZE);
-    latencyHist.inc(bucket, 1);
+    uint32_t bucket = std::min(NUMBINS - 1, readLat / BINSIZE);
+    if(zinfo->cacheWarmedUp){ latencyHist.inc(bucket, 1);}
 
 
     // Declare a respCycle timepoint
@@ -290,6 +296,9 @@ uint64_t AnalyticalMemory::access(MemReq &req) {
 
     // return the response immediately.
     if (no_record){ return respCycle; }
+
+    // If cache is not warmed up then also return immediately
+    if(!zinfo->cacheWarmedUp) return respCycle+1;
 
     if (req.type != PUTS /*discard clean writebacks*/){
         // check if the req is a read or a write

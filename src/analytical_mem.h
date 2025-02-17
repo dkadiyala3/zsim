@@ -64,7 +64,7 @@ class AnalyticalMemory : public MemObject {
         Counter nic_ingr_get,rb_dirty_evic_count;
         PAD();
 
-        static const uint32_t BINSIZE = 5, NUMBINS = 400;
+        static const uint32_t BINSIZE = 5, NUMBINS = 500;
         VectorCounter latencyHist;
 
         CXLInterface *interface;

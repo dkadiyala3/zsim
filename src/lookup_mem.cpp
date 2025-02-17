@@ -202,6 +202,8 @@ void LookupMemory::updateLatency() {
         curPhaseAccesses = 0;
         profReads.set(0);
         profWrites.set(0);
+        profTotalRdLat.set(0);
+        profTotalWrLat.set(0);
     }
     else {
         // Calculate the number of cyes elapsed in this phase.
@@ -349,8 +351,9 @@ uint64_t LookupMemory::access(MemReq &req) {
     }
 
     // Also capture the read latency histogram for the memory requests.
-    uint32_t bucket = std::min(NUMBINS - 1, curLatencyInCycles / BINSIZE);
-    latencyHist.inc(bucket, 1);
+    //uint32_t bucket = std::min(NUMBINS - 1, curLatencyInCycles / BINSIZE);
+    uint32_t bucket = std::min(NUMBINS - 1, readLat / BINSIZE);
+    if(zinfo->cacheWarmedUp){latencyHist.inc(bucket, 1);}
 
 
     // Declare a respCycle timepoint
@@ -359,6 +362,9 @@ uint64_t LookupMemory::access(MemReq &req) {
 
     // return the response immediately.
     if (no_record){ return respCycle; }
+
+    // If cache is not warmed up then also return immediately
+    if(!zinfo->cacheWarmedUp) return respCycle+1;
 
     if (req.type != PUTS /*discard clean writebacks*/){
         // check if the req is a read or a write
@@ -408,6 +414,5 @@ uint64_t LookupMemory::access(MemReq &req) {
         }
 
     }
-
     return (respCycle + ((req.type == PUTS) ? 0 /*PUTS is not a real access*/ : curLatencyInCycles));
 }
