@@ -98,7 +98,7 @@ my $totalRX = $ref1->{"memRX"}{"value"} - $ref0->{"memRX"}{"value"};
 my $TXlat = $ref1->{"memTXLatency"}{"value"} - $ref0->{"memTXLatency"}{"value"};
 my $RXlat = $ref1->{"memRXLatency"}{"value"} - $ref0->{"memRXLatency"}{"value"};
 print "TX, $TXlat, $totalTX, ".sprintf("%0.2f",$TXlat/$totalTX)."\n";
-print "RX, $TXlat, $totalRX, ".sprintf("%0.2f",$RXlat/$totalRX)."\n";
+print "RX, $RXlat, $totalRX, ".sprintf("%0.2f",$RXlat/$totalRX)."\n";
 print "\n";
 exit;
 
