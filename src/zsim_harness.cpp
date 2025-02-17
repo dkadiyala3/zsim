@@ -550,6 +550,33 @@ void dump_page_stats(){
 }
 void dump_memory_stats(){
     GlobSimInfo* zinfo  = static_cast<GlobSimInfo*>(gm_get_glob_ptr());
+    // Dump the memory bandwidth per each phase
+    /*for(uint32_t memCntlr = 0; memCntlr<zinfo->numMemControllers; ++memCntlr){
+        for(uint32_t reqType = 0; reqType < zinfo->numMemReqTypes; ++reqType){
+            std::string typeName;
+            switch(reqType){
+                case 0:
+                    typeName = "total"; break;
+                case 1:
+                    typeName = "read"; break;
+                case 2:
+                    typeName = "write"; break;
+                default:
+                    typeName = "unknown";
+            };
+            std::string filename = "mem-"+std::to_string(memCntlr)+"_"+typeName+"_memory_bandwidth.csv";
+            std::ofstream mem_bw_rpt(filename.c_str());
+            mem_bw_rpt<<"#phase, bw(GB/s)"<<std::endl;
+            uint64_t count = 0;
+            for(auto &bw: zinfo->usedMemBws[memCntlr][reqType]){
+                mem_bw_rpt<<count<<", ";
+                mem_bw_rpt<<std::setprecision(2) << std::fixed << (bw) <<std::endl;
+                ++count;
+            }
+            mem_bw_rpt.close();
+        }
+    }*/
+
     std::ofstream mem_bw_rpt("used_memory_bandwidth.csv");
     mem_bw_rpt<<"# Memory Bandwidth(GB/s) stats per controller and request type"<<std::endl;
     mem_bw_rpt<<"# Reports avg memory bandwidth for every 100 phases"<<std::endl;
@@ -576,6 +603,10 @@ void dump_memory_stats(){
         }
     }
     mem_bw_rpt.close();
+
+
+
+
     // Dump the memory arrivte rate per million cycles for each mem controller
     mem_bw_rpt.open("memory_access_arrival_rate.csv");
     mem_bw_rpt<<"# Memory arrival rate per million cycles per controller"<<std::endl;
