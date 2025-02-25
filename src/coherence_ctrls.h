@@ -148,6 +148,8 @@ class MESIBottomCC : public GlobAlloc {
         static std::mt19937_64 generator; // Only one random generator for all objects!
         static std::uniform_real_distribution<double> dist; // only distribution generator!
 
+        static std::unordered_map<uint64_t, uint32_t> pageAllocMap;
+
         PAD();
         lock_t ccLock;
         PAD();
@@ -166,6 +168,7 @@ class MESIBottomCC : public GlobAlloc {
             const std::string key = "ABRAKADABRA";
             std::seed_seq seed (key.begin(),key.end());
             generator.seed(seed);
+
         }
 
         void init(const g_vector<MemObject*>& _parents, Network* network, const char* name);

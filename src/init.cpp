@@ -1575,6 +1575,13 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
         info("Percent allocation to CXL is %0.2f",zinfo->percStatelessAllocToCXL);
     }
 
+    zinfo->useRandPageAlloc = config.get<bool>("sys.cxl.enableRandomPageAllocation", false);
+    zinfo->percRandPageAllocToCXL = config.get<double>("sys.cxl.percRandomPageAllocToCXL", 0.00);
+    if(zinfo->useRandPageAlloc){
+        assert(zinfo->percRandPageAllocToCXL >= 0.00);
+        info("Percent random page allocation to CXL is %0.2f",zinfo->percRandPageAllocToCXL);
+    }
+
     if (zinfo->useCXL) {
         info("\nInstantiating a CXL interface with %d GiB/s bandwidth and %d ns unloaded latency PER DIRECTION.\n",
              iface_bw, iface_lat);

@@ -31,6 +31,8 @@
 
 std::mt19937_64 MESIBottomCC::generator;
 std::uniform_real_distribution<double> MESIBottomCC::dist(0.0,1.0);
+std::unordered_map<uint64_t, uint32_t> MESIBottomCC::pageAllocMap;
+
 
 uint64_t get_stat_group(uint64_t srcId){
     //assuming we will only run upto 2 distinct loadgen
@@ -105,22 +107,49 @@ MESIBottomCC::getParentId(Address lineAddr) {
     std::string parentName = parents[res % parents.size()]->getName();
     if(parentName.find("mem") != std::string::npos) {
         // if cxl is enabled and uses the weighted stateLessAlloc, then
-        if(zinfo->useCXL && zinfo->useStateLessAlloc){
-            // Here I need a way to roll a dice and select the memories
-            // with weighted percentage of accesses. Say 30% CXL and 70% DDR.
-            double randValue = dist(generator); // Roll the dice or coin, whatever!
-            // RandValue always returns a value between 0.0 and 1.0!
-            if(randValue <= zinfo->percStatelessAllocToCXL) // select a cxl mem
-                parentId = cxlMemIndices[res % cxlMemIndices.size()]; // we need to select the corresponding idx in mems
-            else // select a ddr mem
-                parentId = ddrMemIndices[res % ddrMemIndices.size()];
-            //dmsg("ParentId: %d",parentId);
-        }
-        //dmsg("BottomCC: %d  Parent: %s  isCXL: %d",  this->selfId,
-        //                                             parentName.c_str(),
-        //                                             dynamic_cast<LookupMemory *>(parents[parentId])->isCXLMem());
-    }
+        if(zinfo->useCXL && zinfo->cacheWarmedUp) {
+            if (zinfo->useStateLessAlloc) {
+                // Here we roll a dice and perform the weighted random selection of memory
+                // for a set percentage of memory access traffic. Say 30% CXL and 70% DDR.
+                double randValue = dist(generator); // Roll the dice or coin, whatever!
+                // RandValue always returns a value between 0.0 and 1.0!
+                if (randValue <= zinfo->percStatelessAllocToCXL) // select a cxl mem
+                    parentId = cxlMemIndices[res % cxlMemIndices.size()]; // we need to select the corresponding idx in mems
+                else // select a ddr mem
+                    parentId = ddrMemIndices[res % ddrMemIndices.size()];
+                //dmsg("ParentId: %d",parentId);
 
+            } else if (zinfo->useRandPageAlloc) {
+                // Here we do the weighted random page placement selection
+                // We roll a dice and place the page in either CXL or DDR memory based on a
+                // set percentage of page allocation between each memory. Say 30% CXL and 70% DDR
+
+                // First check if the page is already assigned to a specific memory? If so, return the same
+                uint64_t pageAddr = lineAddr>>6; // discard the remaining page offset bits to get physical Page Number
+                auto entry = pageAllocMap.find(pageAddr);
+                if (entry != pageAllocMap.end()) {
+                    // Return the memory corresponding to this address.
+                    parentId = entry->second;
+                } else {
+                    // This is the first time we are looking at this page.
+                    // So flip a coin and decide where to place this page.
+                    double randValue = dist(generator);
+                    if (randValue <= zinfo->percRandPageAllocToCXL) {// select a cxl mem
+                        // we need to select the corresponding idx in mems
+                        parentId = cxlMemIndices[res % cxlMemIndices.size()];
+                        // Enter the page in the tracker along with its with mem id.
+                        pageAllocMap.emplace(pageAddr, parentId);
+                    } else { // select a ddr mem
+                        parentId = ddrMemIndices[res % ddrMemIndices.size()];
+                        // mark the page in the tracker with the mem id
+                        pageAllocMap.emplace(pageAddr, parentId);
+                    }
+                    //info("Page: %20lu allocated to mem-%d", pageAddr, parentId);
+                }
+            }
+        }
+    }
+    assert(parentId>=0);
     return parentId;
 }
 
@@ -133,7 +162,8 @@ MESIBottomCC::init(const g_vector<MemObject*>& _parents, Network* network, const
         parentRTTs[p] = (network)? network->getRTT(name, parents[p]->getName()) : 0;
 
         std::string name = parents[p]->getName();
-        if(zinfo->useStateLessAlloc && name.find("mem")!=std::string::npos) {
+        bool isMemory = name.find("mem")!=std::string::npos;
+        if(isMemory && (zinfo->useStateLessAlloc || zinfo->useRandPageAlloc)) {
             auto mem = dynamic_cast<LookupMemory *>(parents[p]);
             if (mem != nullptr) {
                 if(mem->isCXLMem())

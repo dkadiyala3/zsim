@@ -111,7 +111,6 @@ class FilterCache : public Cache {
             // Therefore starting the L1 caches we just need the cacheline address which is virtual address >> lineoffsetbits
 
             Address vLineAddr = vAddr >> lineBits;
-
             uint32_t idx = vLineAddr & setMask;
             uint64_t availCycle = filterArray[idx].availCycle; //read before, careful with ordering to avoid timing races
 

@@ -249,6 +249,9 @@ struct GlobSimInfo {
     bool useStateLessAlloc; // Flag to indicate if statelessAllocation b/n cxl and ddr mems
     double percStatelessAllocToCXL; // Percentage of mem traffic to be diverted to CXL mems.
 
+    bool useRandPageAlloc; // Flag to indicate if random Page allocation b/n cxl and ddr mems
+    double percRandPageAllocToCXL; // Percentage of random pages to be diverted to CXL mems.
+
 };
 
 
