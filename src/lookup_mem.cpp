@@ -81,10 +81,10 @@ void LookupMemory::processFile(const std::string& filePath){
     }
 
     // If everything is correct, print the map content
-    std::cout << "Demand(%)  Latency(ns)" << std::endl;
-    for (const auto& entry : demandLatencyMap) {
-        std::cout << std::fixed << std::setprecision(1) << entry.first << " " << entry.second << std::endl;
-    }
+    //std::cout << "Demand(%)  Latency(ns)" << std::endl;
+    //for (const auto& entry : demandLatencyMap) {
+    //    std::cout << std::fixed << std::setprecision(1) << entry.first << " " << entry.second << std::endl;
+    //}
 
     inputFile.close();
 }

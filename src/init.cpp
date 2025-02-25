@@ -740,11 +740,11 @@ static void InitSystem(Config &config, CXLInterface *interface) {
 
     // todo: @divya Comment this part later
     // display the memory groups
-    for (const auto &entry: memoryMap) {
-        const std::string &grp = entry.first;
-        const auto &pair = entry.second;
-        std::cout << grp << " - " << pair.first << " - " << pair.second << std::endl;
-    }
+    //for (const auto &entry: memoryMap) {
+    //    const std::string &grp = entry.first;
+    //    const auto &pair = entry.second;
+    //    std::cout << grp << " - " << pair.first << " - " << pair.second << std::endl;
+    //}
 
 
     // Here initialize the global memories array - mems.
