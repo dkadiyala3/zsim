@@ -5,7 +5,7 @@ project(zsim-cmake)
 
 # C++ requirements
 set(CMAKE_CXX_STANDARD 11)
-set(CMAKE_XX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 #set c++ flags
 set(CMAKE_CXX_FLAGS "-g -std=c++0x -Wall")
@@ -28,8 +28,10 @@ file(GLOB srcs
         "${CMAKE_CURRENT_SOURCE_DIR}/libzsim/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/virt/*.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/virt/*.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/virt/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/virt/*.cpp.in"
+        "${CMAKE_CURRENT_SOURCE_DIR}/misc/hooks/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/misc/hooks/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/misc/hooks/*.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/pin-2.14-71313-gcc.4.4.7-linux/source/include/pin/*.H"
         "${CMAKE_CURRENT_SOURCE_DIR}/pin-2.14-71313-gcc.4.4.7-linux/source/include/pin/*.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/pin-2.14-71313-gcc.4.4.7-linux/source/include/pin/*.PLH"
@@ -41,11 +43,22 @@ file(GLOB srcs
         "${CMAKE_CURRENT_SOURCE_DIR}/pin-2.14-71313-gcc.4.4.7-linux/source/include/pin/gen/*.PLH"
         "${CMAKE_CURRENT_SOURCE_DIR}/pin-2.14-71313-gcc.4.4.7-linux/source/include/pin/gen/*.CVH"
         "${CMAKE_CURRENT_SOURCE_DIR}/pin-2.14-71313-gcc.4.4.7-linux/source/include/pin/gen/*.PH"
-
+        "${CMAKE_CURRENT_SOURCE_DIR}/../herd-sonuma-zsim/herd/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../herd-sonuma-zsim/herd/*.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../herd-sonuma-zsim/herd/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../herd-sonuma-zsim/mica/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../herd-sonuma-zsim/mica/*.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../herd-sonuma-zsim/rpc_shm/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../herd-sonuma-zsim/rpc_shm/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../herd-sonuma-zsim/rpc_shm/*.h"
 )
+
 
 add_executable(zsim-build ${srcs})
 target_sources(zsim-build PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/zsim_harness.cpp")
+
+# Link external libraries (adjust target names if different in subprojects)
+target_link_libraries(zsim-build PRIVATE)
 
 set_target_properties(zsim-build
         PROPERTIES

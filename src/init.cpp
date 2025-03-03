@@ -1579,11 +1579,11 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
     zinfo->percRandPageAllocToCXL = config.get<double>("sys.cxl.percRandomPageAllocToCXL", 0.00);
     if(zinfo->useRandPageAlloc){
         assert(zinfo->percRandPageAllocToCXL >= 0.00);
-        info("Percent random page allocation to CXL is %0.2f",zinfo->percRandPageAllocToCXL);
+        info("Percent random page allocation to CXL is %0.2f %%",(zinfo->percRandPageAllocToCXL * 100.0));
     }
 
     if (zinfo->useCXL) {
-        info("\nInstantiating a CXL interface with %d GiB/s bandwidth and %d ns unloaded latency PER DIRECTION.\n",
+        info("Instantiating a CXL interface with %d GiB/s bandwidth and %d ns unloaded latency PER DIRECTION.\n",
              iface_bw, iface_lat);
         nicInfo->interface = new CXLInterface(iface_bw, iface_lat, load_thresh, name);
 
@@ -1592,7 +1592,7 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
         if (!nicInfo->interface->interfaceCtrls.size()) {
             info("None of the MCs is connected to the CXL interface.");
         } else {
-            info("\nAttaching memory controllers to same single CXL interface - see below on which ones.");
+            info("Attaching memory controllers to same single CXL interface - see below on which ones.");
             warn("Currently only DDRMemory support for CXL attachment has been implemented.\n")
             //should be easy to add support in other types of mem controllers
             for (auto iter = nicInfo->interface->interfaceCtrls.begin();

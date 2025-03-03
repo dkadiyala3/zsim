@@ -46,7 +46,6 @@ bool cq_wr_event_ready(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint64_t 
 	}
 	return false;
 }
-
 cq_wr_event* deq_cq_wr_event(glob_nic_elements* nicInfo, uint64_t core_id)
 {
 	/*
@@ -142,11 +141,6 @@ int tc_map_insert(uint64_t in_ptag, uint64_t issue_cycle, uint64_t core_id) {
 
 	return 0;
 }
-
-
-
-
-
 int put_cq_entry(cq_entry_t ncq_entry, glob_nic_elements* nicInfo, uint64_t core_id)
 {
 /*
@@ -175,7 +169,6 @@ int put_cq_entry(cq_entry_t ncq_entry, glob_nic_elements* nicInfo, uint64_t core
 	return 0;
 
 }
-
 int process_cq_wr_event(cq_wr_event* cq_wr, glob_nic_elements* nicInfo, uint64_t core_id)
 {
 /*
@@ -210,8 +203,6 @@ int process_cq_wr_event(cq_wr_event* cq_wr, glob_nic_elements* nicInfo, uint64_t
 	return 0;
 
 }
-
-
 int core_ceq_routine(uint64_t cur_cycle, glob_nic_elements * nicInfo, uint64_t core_id) {
 /*
 * core_ceq_routine - put all required action in one function to keep core.cpp files simpler
@@ -256,8 +247,7 @@ uint32_t get_cq_size(uint32_t core_i){
 }
 
 
-//functions for interfacing load_generator
-
+/* functions for interfacing load_generator */
 int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0, bool packet_dropped=false) {
 /*
 * update_loadgen- updates cycle and tag for load gen
@@ -415,7 +405,6 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0, bool pack
 
 	return 0;
 }
-
 uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t core_id, bool wrap_around=false) {
 /*
 * allocate_recv_buf - finds free recv buffer from buffer pool and returns head index
@@ -493,7 +482,6 @@ uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t c
 	return RECV_BUF_POOL_SIZE + 1; // indicate that we didn't find a fit
 
 }
-
 cq_entry_t generate_cqe(uint32_t success, uint32_t tid, uint64_t recv_buf_addr)
 {
 /*
@@ -509,7 +497,6 @@ cq_entry_t generate_cqe(uint32_t success, uint32_t tid, uint64_t recv_buf_addr)
 	return cqe;
 
 }
-
 void cq_event_enqueue(uint64_t q_cycle, cq_entry_t cqe, glob_nic_elements* nicInfo, uint64_t core_id)
 {
 /*
@@ -538,9 +525,6 @@ void cq_event_enqueue(uint64_t q_cycle, cq_entry_t cqe, glob_nic_elements* nicIn
 	nicInfo->nic_elem[core_id].ceq_size++;
 	futex_unlock(&nicInfo->nic_elem[core_id].ceq_lock);
 }
-
-
-
 int create_CEQ_entry(uint64_t recv_buf_addr, uint32_t success, uint64_t cur_cycle, glob_nic_elements* nicInfo, uint32_t core_id) {
 /*
 * create_CEQ_entry - wrapper to generate cq entry, and enq corresponding CEQ entry
@@ -581,11 +565,12 @@ int RRPP_routine(uint64_t cur_cycle, glob_nic_elements* nicInfo, void* lg_p, uin
 	return 0;
 }
 
-/* 	core_id: destination core (that will receive the packet)
-	srcId: should always be 0 (nic ingress coreId)
-	core: ingress nic core handle
-	cRec: ingress nic core recorder handle
-	l1d: l1d of destination core
+/*
+ * core_id: destination core (that will receive the packet)
+ * srcId: should always be 0 (nic ingress coreId)
+ * core: ingress nic core handle
+ * cRec: ingress nic core recorder handle
+ * l1d: l1d of destination core
 */
 
 void get_IRSR_stat(uint64_t cur_cycle, load_generator* lg_p, glob_nic_elements* nicInfo, uint32_t core_i, uint32_t cq_size ){
@@ -653,14 +638,12 @@ bool canInject(uint64_t cur_cycle) {
 
     return true;
 }
-
 void updateNicIngressOccupancy(uint64_t cur_cycle, uint32_t packet_size) {
 
     cycleLastInjection = cur_cycle;
     injectionTimeout = packet_size/zinfo->nic_bw_BpC;
     //info("Cycle %d: injecting a %d-byte packet - setting a %d-cycle timeout", cur_cycle, packet_size, injectionTimeout);
 }
-
 int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void* lg_p_in, uint32_t core_id, uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d, uint16_t level, uint32_t lg_i) {
 /*
 * inject_incoming_packet - takes necessary architectural AND microarchitectural actions to inject packet
@@ -803,9 +786,7 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 
 
 
-/// RCP functions
-/////////////////////
-
+/* RCP functions */
 bool check_rcp_eq(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint32_t core_id) {
 /*
 * check rcp_eq head. similar to checking CEQ head
@@ -820,8 +801,6 @@ bool check_rcp_eq(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint32_t core_
 	return q_cycle <= cur_cycle;
 	//if rcp_eq head -> q_cycle <= cur_cycle return true;
 }
-
-
 rcp_event* deq_rcp_eq(glob_nic_elements* nicInfo, uint32_t core_id) {
 /*
 * similar to deq_cq_wr_event
@@ -833,7 +812,6 @@ rcp_event* deq_rcp_eq(glob_nic_elements* nicInfo, uint32_t core_id) {
 	futex_unlock(&nicInfo->nic_elem[core_id].rcp_lock);
 	return ret;
 }
-
 void process_rcp_event(rcp_event* nrcp_event, glob_nic_elements* nicInfo, uint32_t core_id, uint64_t cur_cycle) {
 /*
 * process_rcp_event - takes in dequeued rcp_event.
@@ -851,7 +829,6 @@ void process_rcp_event(rcp_event* nrcp_event, glob_nic_elements* nicInfo, uint32
 	//create cq entry (CEQ entry)
 	create_CEQ_entry(lbuf_addr, 1, cur_cycle, nicInfo, core_id);
 }
-
 void RCP_routine(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint32_t core_id) {
 /*
 * RCP_routine - wrapper for checking avaliable rcp action and processing it
@@ -865,10 +842,9 @@ void RCP_routine(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint32_t core_i
 
 
 
-/// RGP functions
+/* RGP functions */
 // acho: Moved to zsim.cpp due to linking issues. May want to figure out a more elegant way later
 // NIC RGP functions
-
 bool check_wq(uint64_t core_id, glob_nic_elements* nicInfo) {
 
 	if (nicInfo->nic_elem[core_id].wq_valid == false) {
@@ -882,7 +858,6 @@ bool check_wq(uint64_t core_id, glob_nic_elements* nicInfo) {
 	}
 	return true;
 }
-
 wq_entry_t deq_wq_entry(uint64_t core_id, glob_nic_elements* nicInfo) {
 	/*
 	* deq_wq_entry: removes the first entry from wq and returns it
@@ -904,7 +879,6 @@ wq_entry_t deq_wq_entry(uint64_t core_id, glob_nic_elements* nicInfo) {
 
 	return raw_wq_entry;
 }
-
 void enq_rcp_event(uint64_t q_cycle, uint64_t lbuf_addr, uint64_t lbuf_data, glob_nic_elements* nicInfo, uint64_t core_id) {
 	/*
 	* eqn_rcp_event - called by process_wq_entry
@@ -932,7 +906,6 @@ void enq_rcp_event(uint64_t q_cycle, uint64_t lbuf_addr, uint64_t lbuf_data, glo
 	}
 	futex_unlock(&nicInfo->nic_elem[core_id].rcp_lock);
 }
-
 int free_recv_buf(uint32_t head, uint32_t core_id) {
 	/*
 	* free_recv_buf - called by free_recv_buf_addr.
@@ -958,7 +931,6 @@ int free_recv_buf(uint32_t head, uint32_t core_id) {
 	//info("free_recv_buf - finished freeing");
 	return 0;
 }
-
 int free_recv_buf_addr(uint64_t buf_addr, uint32_t core_id) {
 	/*
 	* free_recv_buf_addr - called if wq_entry is RMC_RECV.
@@ -983,7 +955,6 @@ int free_recv_buf_addr(uint64_t buf_addr, uint32_t core_id) {
 	futex_unlock(&nicInfo->nic_elem[core_id].rb_lock);
 	return retval;
 }
-
 int resize_latencies_arr() {
 	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 
@@ -1000,7 +971,6 @@ int resize_latencies_arr() {
 
 	return 0;
 }
-
 int insert_latency_stat(uint64_t p_latency) {
 	glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
 	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
@@ -1059,7 +1029,6 @@ int enq_dpq(uint64_t lbuf_addr, uint64_t end_time, uint64_t ptag, uint64_t lengt
 
 	return 0;
 }
-
 bool canEject(uint64_t cur_cycle) {
 
     if (cur_cycle < cycleLastEjection + ejectionTimeout) return false;
@@ -1073,7 +1042,6 @@ void updateNicEgressOccupancy(uint64_t cur_cycle, uint32_t packet_size) {
     ejectionTimeout = packet_size/zinfo->nic_bw_BpC;
     //info("Cycle %d: ejecting a %d-byte packet - setting a %d-cycle timeout", cur_cycle, packet_size, ejectionTimeout);
 }
-
 int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d/*MemObject* dest*/, uint64_t core_cycle, uint16_t level, uint16_t inval = 0) {
 
 	/*
@@ -1248,7 +1216,6 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 
 	return 0;
 }
-
 void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elements* nicInfo)
 {
 	//debug count
@@ -1305,7 +1272,6 @@ void process_wq_entry(wq_entry_t cur_wq_entry, uint64_t core_id, glob_nic_elemen
 		return;
 	}
 }
-
 int nic_rgp_action(uint64_t core_id, glob_nic_elements* nicInfo)
 {
 	/*

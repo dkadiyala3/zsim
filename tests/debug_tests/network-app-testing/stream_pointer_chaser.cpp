@@ -163,7 +163,8 @@ int main(int argc, char* argv[]) {
 
     // ROI Begin
     zsim_roi_begin();
-    //register_buffer((void*)(nullptr), (void*)0x20); // Custom NOP. Does nothing.
+    register_buffer((void*)(nullptr), (void*)0x20); // Custom NOP. Does nothing.
+    register_buffer((void*)(nullptr), (void*)0x15); // Register this as non-network core
 
     while (curHead) {
         // Issue parallel memory reads for the val array
@@ -175,6 +176,9 @@ int main(int argc, char* argv[]) {
         curHead = curHead->next;
         count++;
     }
+
+    // Signal to de-register the non-nw app.
+    register_buffer((void*) 0, (void*) 0x30);
     zsim_roi_end();
     //register_buffer((void*)(nullptr), (void*)0x20); // Custom NOP. Does nothing.
 
@@ -194,7 +198,7 @@ int main(int argc, char* argv[]) {
     // DUMP Stats here
     //zsim_dump(0);
 
-    // Signal to turn off the NIC egress app.
+    // Signal to de-register the non-nw app.
     //register_buffer((void*) 0, (void*) 0x30);
 
     // ROI End

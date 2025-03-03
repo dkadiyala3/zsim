@@ -30,6 +30,10 @@ results \
 *epoch.json \
 run.log \
 procs.ext \
+*.histogram \
+*.cdf \
+*.summary \
+*.raw \
 "
 
 echo -e "Removing the files ${FILES}\n"		

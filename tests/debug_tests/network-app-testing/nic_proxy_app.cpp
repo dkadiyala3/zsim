@@ -32,7 +32,7 @@ int main() {
 
 	int setresult = sched_setaffinity(pid, sizeof(cpu_set_t), &cpuset);
 	if(setresult!=0){
-		std::cout<<"nic_proxy_app - sched_setaffinity failed"<<std::endl;
+		std::cout<<"[NIC_INGR_PROXY_APP] nic_proxy_app - sched_setaffinity failed"<<std::endl<<std::flush;
 	}
 
 	//int setresult = pthread_setaffinity_np(pid, sizeof(cpuset), &cpuset);
@@ -44,7 +44,9 @@ int main() {
 
 	//std::cout<<"pid: "<<pid<<", setresult: " <<setresult<<std::endl;
 
+    std::cout<<"[NIC_INGR_PROXY_APP] nic ingress proxy app - starting"<<std::endl<<std::flush;
 	int dummy=0;
+
 	while ((*nic_proc_on)) {
 		dummy++;
 		//if (dummy % 10000 == 0) {
@@ -55,6 +57,6 @@ int main() {
 
 
 	//register_buffer((void*) 0, (void*) 0xdead);
-	std::cout<<"nic ingress proxy app - terminating"<<std::endl;
+	std::cout<<"[NIC_INGR_PROXY_APP] nic ingress proxy app - terminating"<<std::endl<<std::flush;
     return 0;
 }

@@ -33,7 +33,7 @@ int main() {
 	int setresult = sched_setaffinity(pid, sizeof(cpu_set_t), &cpuset);
 
 	if(setresult!=0){
-		std::cout<<"nic_egress_proxy_app - sched_setaffinity failed"<<std::endl;
+		std::cout<<"[NIC_EGR_PROXY_APP] nic_egress_proxy_app - sched_setaffinity failed"<<std::endl<<std::flush;
 	}
 
 
@@ -46,11 +46,12 @@ int main() {
 	register_buffer((void*)(&nic_proc_on), (void*)0xC);
 
 	//std::cout<<"pid: "<<pid<<", setresult: " <<setresult<<std::endl;
+    std::cout<<"[NIC_EGR_PROXY_APP] nic egress proxy app - starting"<<std::endl<<std::flush;
 	int dummy=0;
 
-	while ((*nic_proc_on == 1)) {
-		dummy++;
-	}
+	//while ((*nic_proc_on == 1)) {
+	//	dummy++;
+	//}
 
 	// dump stats
 
@@ -64,6 +65,6 @@ int main() {
 
 
 	//register_buffer((void*) 0, (void*) 0xdead);
-	std::cout<<"nic egress proxy app - terminating"<<std::endl;
+	std::cout<<"[NIC_EGR_PROXY_APP] nic egress proxy app - terminating"<<std::endl<<std::flush;
     return 0;
 }

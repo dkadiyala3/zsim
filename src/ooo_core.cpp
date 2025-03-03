@@ -1020,7 +1020,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
             futex_lock(&nicInfo->nic_lock);
                 nicInfo->registered_non_net_core_count = nicInfo->registered_non_net_core_count - 1;
             futex_unlock(&nicInfo->nic_lock);
-            info("proc %d deregistered with NIC at cycle %ld", procIdx, zinfo->globPhaseCycles);
+            info("proc %d non-network core %ld deregistered with NIC at cycle %ld", procIdx, core_id, zinfo->globPhaseCycles);
             break;
         }
         case 0xdead: //invalidate entries after test app terminates

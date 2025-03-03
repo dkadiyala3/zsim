@@ -1566,7 +1566,7 @@ int main(int argc, char *argv[]) {
         panic("prctl() failed");
     }
 
-    info("Started instance");
+    info("Started instance, Proc idx: %d",procIdx);
 
     //Decrease priority to avoid starving system processes (e.g. gluster)
     //setpriority(PRIO_PROCESS, getpid(), 10);

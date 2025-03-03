@@ -33,7 +33,7 @@ int main() {
 	int setresult = sched_setaffinity(pid, sizeof(cpu_set_t), &cpuset);
 
 	if(setresult!=0){
-		std::cout<<"nic_egress_proxy_app - sched_setaffinity failed"<<std::endl;
+		std::cout<<"[NIC_EGR_PROXY_APP] nic_egress_proxy_app - sched_setaffinity failed"<<std::endl;
 	}
 
 
@@ -64,6 +64,6 @@ int main() {
 
 
 	//register_buffer((void*) 0, (void*) 0xdead);
-	std::cout<<"nic egress proxy app - terminating"<<std::endl;
+	std::cout<<"[NIC_EGR_PROXY_APP] nic egress proxy app - terminating"<<std::endl;
     return 0;
 }
