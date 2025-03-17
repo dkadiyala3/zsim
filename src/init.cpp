@@ -1456,6 +1456,8 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
     }
 
 
+
+    /****    SECTION INITIALIZING THE NIC RELATED FUNCTIONS ****/
     //init nic_elements ptr
     //glob_nic_elements* nicInfo= gm_calloc<glob_nic_elements>();
     nicInfo = gm_memalign<glob_nic_elements>(CACHE_LINE_BYTES); //gm_calloc<glob_nic_elements>();//

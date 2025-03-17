@@ -12,9 +12,7 @@
 #ifndef _CORE_NIC_API_H_
 #define _CORE_NIC_API_H_
 
-/// RRPP functions
-/////////////////////
-
+/// Remote Request Processing Pipeline (RRPP) function
 uint64_t lastPhaseIn = 0;
 uint64_t lastPhaseEg = 0;
 uint64_t bytesInjected = 0;
@@ -415,13 +413,13 @@ uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t c
 	uint32_t head = nicInfo->nic_elem[core_id].rb_iterator;
 	while (head < RECV_BUF_POOL_SIZE)
 	{
-		if (NICELEM.rb_dir[head].in_use == false)
+		if (NIC_ELEM.rb_dir[head].in_use == false)
 		{
 			bool fit = true;
 			for (uint32_t i = head; i < head + blen; i++)
 			{
 				if (i >= RECV_BUF_POOL_SIZE) {
-					NICELEM.rb_iterator = 0; //reset iteartor
+                    NIC_ELEM.rb_iterator = 0; //reset iteartor
 					if (!wrap_around) {
 						return allocate_recv_buf(blen, nicInfo, core_id, true);
 					}
@@ -429,12 +427,12 @@ uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t c
 						return RECV_BUF_POOL_SIZE + 1;
 					}
 				}
-				if (NICELEM.rb_dir[i].in_use == true)
+				if (NIC_ELEM.rb_dir[i].in_use == true)
 				{
 					fit = false;
-					if (NICELEM.rb_dir[i].is_head)
+					if (NIC_ELEM.rb_dir[i].is_head)
 					{
-						head = i + NICELEM.rb_dir[i].len;
+						head = i + NIC_ELEM.rb_dir[i].len;
 					}
 					else//should not happen
 					{
@@ -447,23 +445,23 @@ uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t c
 			if (fit)
 			{
 
-				NICELEM.rb_dir[head].is_head = true;
-				NICELEM.rb_dir[head].len = blen;
+                NIC_ELEM.rb_dir[head].is_head = true;
+                NIC_ELEM.rb_dir[head].len = blen;
 				for (uint32_t i = head; i < head + blen; i++)
 				{
-					NICELEM.rb_dir[i].in_use = true;
-					NICELEM.rb_dir[i].use_count++;
+                    NIC_ELEM.rb_dir[i].in_use = true;
+					NIC_ELEM.rb_dir[i].use_count++;
 				}
-				NICELEM.rb_iterator = head+blen;
+                NIC_ELEM.rb_iterator = head + blen;
 
 				return head;
 			}
 		}
 		else
 		{
-			if (NICELEM.rb_dir[head].is_head)
+			if (NIC_ELEM.rb_dir[head].is_head)
 			{
-				head = head + NICELEM.rb_dir[head].len;
+				head = head + NIC_ELEM.rb_dir[head].len;
 			}
 			else//should not happen
 			{
@@ -474,7 +472,7 @@ uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t c
 
 	}
 
-	NICELEM.rb_iterator = 0; //reset iteartor
+    NIC_ELEM.rb_iterator = 0; //reset iteartor
 	if (!wrap_around) {
 		return allocate_recv_buf(blen, nicInfo, core_id, true);
 	}
@@ -851,9 +849,9 @@ bool check_wq(uint64_t core_id, glob_nic_elements* nicInfo) {
 		return false;
 	}
 
-	wq_entry_t raw_wq_entry = NICELEM.wq->q[NICELEM.wq_tail];
+	wq_entry_t raw_wq_entry = NIC_ELEM.wq->q[NIC_ELEM.wq_tail];
 	//wq_entry_t raw_wq_entry = wq->q[SIM_NICELEM.wq_tail];
-	if ((raw_wq_entry.valid == 0) || (NICELEM.nwq_SR != (raw_wq_entry.SR))) {
+	if ((raw_wq_entry.valid == 0) || (NIC_ELEM.nwq_SR != (raw_wq_entry.SR))) {
 		return false;
 	}
 	return true;
@@ -863,17 +861,17 @@ wq_entry_t deq_wq_entry(uint64_t core_id, glob_nic_elements* nicInfo) {
 	* deq_wq_entry: removes the first entry from wq and returns it
 	*   returned wq_entry can be then processed
 	*/
-	wq_entry_t raw_wq_entry = NICELEM.wq->q[NICELEM.wq_tail];
+	wq_entry_t raw_wq_entry = NIC_ELEM.wq->q[NIC_ELEM.wq_tail];
 
-	rmc_wq_t* wq = NICELEM.wq;
+	rmc_wq_t* wq = NIC_ELEM.wq;
 
 	//FIXME: invalidating WQ at NIC for now.
 	//must be updated s.t. app does this when getting cq entry
-	wq->q[NICELEM.wq_tail].valid = 0;
-	NICELEM.wq_tail = NICELEM.wq_tail + 1;
-	if (NICELEM.wq_tail >= MAX_NUM_WQ) {
-		NICELEM.wq_tail = 0;
-		NICELEM.nwq_SR = !(NICELEM.nwq_SR);
+	wq->q[NIC_ELEM.wq_tail].valid = 0;
+    NIC_ELEM.wq_tail = NIC_ELEM.wq_tail + 1;
+	if (NIC_ELEM.wq_tail >= MAX_NUM_WQ) {
+        NIC_ELEM.wq_tail = 0;
+        NIC_ELEM.nwq_SR = !(NIC_ELEM.nwq_SR);
 		//std::cout<<"NIC - flip wq SR "<<std::endl;
 	}
 
@@ -912,18 +910,18 @@ int free_recv_buf(uint32_t head, uint32_t core_id) {
 			Takes the index of the recv_buf to be freed
 	*/
 
-	assert(NICELEM.rb_dir[head].is_head);
-	assert(NICELEM.rb_dir[head].in_use);
+	assert(NIC_ELEM.rb_dir[head].is_head);
+	assert(NIC_ELEM.rb_dir[head].in_use);
 	//dbg print
 
-	uint32_t blen = NICELEM.rb_dir[head].len;
+	uint32_t blen = NIC_ELEM.rb_dir[head].len;
 
 	//info("free_recv_buf - core_id = %d, head = %d, block_len = %d", core_id, head, blen);
 
 	for (uint32_t i = head; i < head + blen; i++) {
-		NICELEM.rb_dir[i].in_use = false;
-		NICELEM.rb_dir[i].is_head = false;
-		NICELEM.rb_dir[i].len = 0;
+        NIC_ELEM.rb_dir[i].in_use = false;
+        NIC_ELEM.rb_dir[i].is_head = false;
+        NIC_ELEM.rb_dir[i].len = 0;
 	}
 
 	nicInfo->nic_elem[core_id].rb_left++;
@@ -943,7 +941,7 @@ int free_recv_buf_addr(uint64_t buf_addr, uint32_t core_id) {
 	nicInfo->free_rb_call_count++;
 	futex_unlock(&(nicInfo->ptag_dbug_lock));
 
-	uint64_t buf_base = (uint64_t)(&(NICELEM.recv_buf[0]));
+	uint64_t buf_base = (uint64_t)(&(NIC_ELEM.recv_buf[0]));
 	uint64_t offset = buf_addr - buf_base;
 	uint32_t head = (uint32_t)(offset); //divide by size of buffer entry in bytes
 

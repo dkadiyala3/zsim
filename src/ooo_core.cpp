@@ -819,32 +819,32 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 	switch (field) {
         case 0://WQ
         {
-            if (NICELEM.wq_valid == true) {
+            if (NIC_ELEM.wq_valid == true) {
                 info("duplicate WQ register for core %lu", core_id);
             }
 
             *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(nicInfo->nic_elem[core_id].wq);
-            NICELEM.wq->head = 0;
-            NICELEM.wq->SR = 1;
-            NICELEM.nwq_SR = 1;
+            NIC_ELEM.wq->head = 0;
+            NIC_ELEM.wq->SR = 1;
+            NIC_ELEM.nwq_SR = 1;
             for (int i = 0; i < MAX_NUM_WQ; i++) {
-                NICELEM.wq->q[i].SR = 0;
+                NIC_ELEM.wq->q[i].SR = 0;
             }
-            NICELEM.wq_tail = 0;
-            NICELEM.wq_valid = true;
+            NIC_ELEM.wq_tail = 0;
+            NIC_ELEM.wq_valid = true;
             info("core %d registered WQ at addrs %lld", core_id, nicInfo->nic_elem[core_id].wq);
             break;
         }
         case 1://CQ
         {
-            NICELEM.cq->tail = 0;
-            NICELEM.cq->SR = 1;
-            NICELEM.ncq_SR = 1;
+            NIC_ELEM.cq->tail = 0;
+            NIC_ELEM.cq->SR = 1;
+            NIC_ELEM.ncq_SR = 1;
             for (int i = 0; i < MAX_NUM_WQ; i++) {
-                NICELEM.cq->q[i].SR = 0;
+                NIC_ELEM.cq->q[i].SR = 0;
             }
 
-            NICELEM.cq_valid = true;
+            NIC_ELEM.cq_valid = true;
             *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(nicInfo->nic_elem[core_id].cq);
 
 
@@ -875,7 +875,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
         {
             num_cline = (((UINT64)(val)) / (sizeof(z_cacheline))); //+1 in case remainder..
             //num_cline = num_cline * 4;
-            NICELEM.lbuf = gm_calloc<z_cacheline>(num_cline); //gm_memalign<z_cacheline>(CACHE_LINE_BYTES,num_cline);//
+            NIC_ELEM.lbuf = gm_calloc<z_cacheline>(num_cline); //gm_memalign<z_cacheline>(CACHE_LINE_BYTES,num_cline);//
             break;
         }
         case NOTIFY_WQ_WRITE://NOTIFY WQ WRITE from application
@@ -973,11 +973,16 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
         }
 		case 0x15:      //registering non-network cores
         {
-            info("Registering a non-network core with NIC");
             futex_lock(&nicInfo->nic_lock);
                 nicInfo->registered_non_net_core_count = nicInfo->registered_non_net_core_count + 1;
+            //futex_unlock(&nicInfo->nic_lock);
+            info("Proc %ld registered a non-network core %d with NIC", procIdx, core_id);
+            info("#reg_net_core %d, #exp_net_core %d, #reg_non_net_core %d, #exp_non_net_core %d",
+                 nicInfo->registered_core_count,
+                 nicInfo->expected_core_count,
+                 nicInfo->registered_non_net_core_count,
+                 nicInfo->expected_non_net_core_count);
             futex_unlock(&nicInfo->nic_lock);
-            info("Core %d registered a non-network core with NIC", core_id);
 
             if ((nicInfo->registered_core_count == nicInfo->expected_core_count) &&
                 (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count))
@@ -1019,18 +1024,31 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
             // Decrement the non-network cores.
             futex_lock(&nicInfo->nic_lock);
                 nicInfo->registered_non_net_core_count = nicInfo->registered_non_net_core_count - 1;
-            futex_unlock(&nicInfo->nic_lock);
+            //futex_unlock(&nicInfo->nic_lock);
             info("proc %d non-network core %ld deregistered with NIC at cycle %ld", procIdx, core_id, zinfo->globPhaseCycles);
+            info("#reg_net_core %d, #exp_net_core %d, #reg_non_net_core %d, #exp_non_net_core %d",
+                 nicInfo->registered_core_count,
+                 nicInfo->expected_core_count,
+                 nicInfo->registered_non_net_core_count,
+                 nicInfo->expected_non_net_core_count);
+            futex_unlock(&nicInfo->nic_lock);
             break;
         }
         case 0xdead: //invalidate entries after test app terminates
         {
-            dmsg("Before de-registration: nicInfo->registered_core_count: %d",nicInfo->registered_core_count)
+            //info("proc: %d network core %ld de-registration: nicInfo->registered_core_count: %d",procIdx, core_id, nicInfo->registered_core_count)
             assert(nicInfo->registered_core_count > 0);
             futex_lock(&nicInfo->nic_lock);
                 nicInfo->registered_core_count = nicInfo->registered_core_count - 1;
+            //futex_unlock(&nicInfo->nic_lock);
+            //dmsg("After de-registration: nicInfo->registered_core_count: %d",nicInfo->registered_core_count);
+            info("proc: %d network core %ld de-registration: nicInfo->registered_core_count: %d",procIdx, core_id, nicInfo->registered_core_count)
+            info("#reg_net_core %d, #exp_net_core %d, #reg_non_net_core %d, #exp_non_net_core %d",
+                 nicInfo->registered_core_count,
+                 nicInfo->expected_core_count,
+                 nicInfo->registered_non_net_core_count,
+                 nicInfo->expected_non_net_core_count);
             futex_unlock(&nicInfo->nic_lock);
-            dmsg("After de-registration: nicInfo->registered_core_count: %d",nicInfo->registered_core_count);
             //nicInfo->nic_elem[core_id].cq_valid = false;
 
             //setting cq_valid = false causes occasional crashes
@@ -1039,14 +1057,14 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
             nicInfo->nic_elem[core_id].cq_head = 0;
             nicInfo->nic_elem[core_id].wq_valid = false;
             nicInfo->nic_elem[core_id].cq_valid = false;
-            NICELEM.wq->head = 0;
-            NICELEM.cq->tail = 0;
+            NIC_ELEM.wq->head = 0;
+            NIC_ELEM.cq->tail = 0;
             //TODO - iterate for rb_dir len
             //for (int i = 0; i < 100; i++) {
             for (int i = 0; i < RECV_BUF_POOL_SIZE; i++) {
-                NICELEM.rb_dir[i].in_use = false;
-                NICELEM.rb_dir[i].is_head = false;
-                NICELEM.rb_dir[i].len = 0;
+                NIC_ELEM.rb_dir[i].in_use = false;
+                NIC_ELEM.rb_dir[i].is_head = false;
+                NIC_ELEM.rb_dir[i].len = 0;
             }
             info("proc %d network core %ld deregistered with NIC at cycle %ld", procIdx, core_id, zinfo->globPhaseCycles);
             break;
@@ -1217,7 +1235,6 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
 
     if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) { //only run for nic_core
         //assert(srcId == 0);
-
         /*
          * Below is the proper termination condition for NIC Cores.
          * When all the core, both network and non-network apps are done simulating, then we
@@ -1232,19 +1249,21 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
          * for network app (0xdead) and non-network app (0x30) can be decremented.
          */
 
-        /*
-         Don't use this condition if you want to decouple the network app execution from the non-network app execution.
-         Enabling this could put the zsim execution in an infinite loop.
-         This happens if the network app completes its execution before the non-network apps finish execution and keeps
-         invoking the nic_proxy_apps in an infinite loop potentially getting into a live lock where the progress of
-         non-network apps is also halted and the non-network apps may never be able to de-register themselves with the nic.
+       //if (nicInfo->registered_core_count == 0 &&  nicInfo->registered_non_net_core_count == 0 ) { // we're done, don't do anything
 
-         Remember, all this core registration business is only to make the nic work and execute nw apps smoothly.
-         Therefore, as soon as the network app is done executing and de-registers its cores, then turn-off the
-         nic_ingress and egress proxy processes to let the non-network apps to progress.
-        //if (nicInfo->registered_core_count == 0 &&  nicInfo->registered_non_net_core_count == 0 ) { // we're done, don't do anything
+        /*
+         * Don't use this condition if you want to decouple the network app execution from the non-network app execution.
+         * Enabling this could put the zsim execution in an infinite loop.
+         * This happens if the network app completes its execution before the non-network apps finish execution and keeps
+         * invoking the nic_proxy_apps in an infinite loop potentially getting into a live lock where the progress of
+         * non-network apps is also halted and the non-network apps may never be able to de-register themselves with the nic.
+
+         * Remember, all this core registration business is only to make the nic work and execute nw apps smoothly.
+         * Therefore, as soon as the network app is done executing and de-registers its cores, then turn-off the
+         * nic_ingress and egress proxy processes to let the non-network apps to progress.
         */
-        if (nicInfo->registered_core_count == 0) {
+
+        if (nicInfo->registered_core_count == 0) { // NIC termination condition
             // we're done, don't do anything
             if (nicInfo->nic_ingress_proc_on) {
                 info("ooo_core.cpp - turn off nic procs");
@@ -1257,12 +1276,14 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
             //Inject packets if next packet is due according to loadgen->next_cycle
             if (lg_p->num_loadgen > 0) {
                 if (lg_p->lgs[0].next_cycle == 0) {
+                    futex_lock(&nicInfo->nic_lock); // Divya: Added a lock to avoid race conditions during the start
                     for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
                         lg_p->lgs[ii].next_cycle = core->curCycle + ii;
                     }
                     nicInfo->sim_start_time = std::chrono::system_clock::now();
                     info("starting sim time count");
                     core->start_cnt_phases = zinfo->numPhases;
+                    futex_unlock(&nicInfo->nic_lock);
                 }
             }
             if(lg_p->sent_packets==0){

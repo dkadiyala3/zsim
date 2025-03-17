@@ -24,7 +24,7 @@
 
 //#define MAX_NUM_WQ 8
 
-#define NICELEM 		nicInfo->nic_elem[core_id]
+#define NIC_ELEM 		nicInfo->nic_elem[core_id]
 #define NWQ_VAL 		nicInfo->nic_elem[core_id].wq_valid
 #define NCQ_VAL 		nicInfo->nic_elem[core_id].cq_valid
 
@@ -50,7 +50,6 @@
 #define NCQ_Q_P(a)		nicInfo->nic_elem[a].cq
 
 #define CQ_WR_EV_Q		nicInfo->nic_elem[core_id].cq_wr_event_q
-
 #define RCP_EQ			nicInfo->nic_elem[core_id].rcp_eq
 
 #define NF0 0
@@ -127,7 +126,6 @@ typedef struct recv_buf_dir {
 	uint32_t len;
 	uint32_t use_count; //for dbg
 } recv_buf_dir_t;
-
 typedef struct cq_wr_event {
 	uint64_t q_cycle;
 	cq_entry_t cqe;
@@ -143,7 +141,6 @@ typedef struct rcp_event {
 	uint64_t lbuf_data; //may not need
 	rcp_event* next;
 } rcp_event;
-
 typedef struct z_cacheline {
 	uint8_t line_seg[1];
 } z_cacheline;
