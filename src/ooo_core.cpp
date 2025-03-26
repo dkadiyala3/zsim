@@ -625,7 +625,7 @@ void OOOCore::cSimStart() {
 	//assert(cycle_adj_idx<100000);
 	if(start_cnt_phases)
 		cycle_adj_queue[cycle_adj_idx++] = curCycle;
-	uint64_t targetCycle = cRec.cSimStart(curCycle);
+    uint64_t targetCycle = cRec.cSimStart(curCycle);
 	//if(core_id == 0){
 	//    info("CSimstart called, curCycle %lld, targetCycle %lld",curCycle,targetCycle);
 	//}
@@ -646,6 +646,7 @@ void OOOCore::cSimEnd() {
 		cycle_adj_queue[cycle_adj_idx++] = curCycle;
 	if(core_id == 0 && nicInfo->nic_init_done && nicInfo->ready_for_inj==nicInfo->registered_core_count) {
 		nicInfo->ready_for_inj = 0xabcd;
+        dmsg("NIC ready for injection");
 	}
 }
 
@@ -928,6 +929,11 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
             start_cnt_phases = zinfo->numPhases;
             break;
         }
+        case 0x31:
+        {
+            *static_cast<UINT64 *>((UINT64 * )(val)) = (UINT64)(&(lg_p->initialization_done));
+            break;
+        }
         case 0xE: {
             assert(nicInfo->nic_elem[core_id].service_in_progress == false);
             nicInfo->nic_elem[core_id].service_in_progress = true;
@@ -1075,6 +1081,32 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
 	}
 	return;
 }
+
+/**
+ * @brief Checks if the completion queue (CQ) depth is below the target threshold (`q_depth`) for a given load generator.
+ *
+ * This function ensures that packet injection sustains a specific queue depth (`q_depth`) to avoid overflowing or
+ * under-utilizing the completion queue. If at least one core associated with the load generator has a queue depth
+ * smaller than the target (`q_depth`), the function schedules the next packet injection for the current cycle.
+ * Otherwise, it sets the next injection cycle to a distant future cycle to delay unnecessary injections.
+ *
+ * @param lg_i Index of the load generator to check.
+ * @param injection_cycle The current simulation cycle when this check is performed.
+ * @return True if a packet injection is needed (i.e., at least one core has a queue depth below `q_depth`),
+ *         otherwise False.
+ *
+ * @details
+ * - **CQ Depth Calculation:** The function determines the total queue size as:
+ *     - `cq_size`: Difference between CQ head and CQ tail (adjusted for wrapping).
+ *     - `ceq_size`: Completion entry queue size.
+ *     - `total_q_size = cq_size + ceq_size`
+ * - **Decision Logic:**
+ *     - If `total_q_size < q_depth`, set `next_cycle = injection_cycle` to allow packet injection.
+ *     - Otherwise, set `next_cycle = injection_cycle + 1000` to delay injection.
+ * - **Usage in Packet Scheduling:**
+ *     - Used when `arrival_dist == 3`, meaning packets are injected only when CQ depth is below the target.
+ *     - Helps sustain a steady level of outstanding requests without overwhelming the NIC.
+ */
 bool check_cq_depth(uint32_t lg_i, uint64_t injection_cycle){
 		//check if cq_depth is shorter than depth specified to maintain
 		//if shorter, schedule incoming packet for this cycle
@@ -1097,7 +1129,11 @@ bool check_cq_depth(uint32_t lg_i, uint64_t injection_cycle){
 				}
 				uint32_t cq_size = cq_head - cq_tail;
 				uint32_t total_q_size = cq_size + nicInfo->nic_elem[core_id_l].ceq_size;
-				if ((total_q_size) < lg_p->lgs[lg_i].q_depth) {
+
+                // q_depth is set to default 1 to sustain a queue depth of at most one outstanding
+                // request per core. If q_depth = 1, the system aims to maintain a "single outstanding request"
+                // per core before injecting more.
+                if ((total_q_size) < lg_p->lgs[lg_i].q_depth) {
 					//there is a core with q_depth smaller than target.
 					lg_p->lgs[lg_i].next_cycle=injection_cycle;
 					return true;
@@ -1119,6 +1155,28 @@ bool check_cq_depth(uint32_t lg_i, uint64_t injection_cycle){
 
 
 }
+
+/**
+ * @brief Assigns a core to process the next packet injection request.
+ *
+ * This function determines the appropriate core to handle the next incoming packet injection. It prioritizes
+ * cores based on their availability and potentially other load-balancing heuristics. Unlike `check_cq_depth`,
+ * which determines *when* to inject packets, `assign_core` decides *where* the next packet should be sent.
+ *
+ * @param lg_i Index of the load generator making the injection request.
+ * @return The core ID assigned to handle the next packet.
+ *
+ * @details
+ * - **Core Selection Strategy:** The function chooses a core based on:
+ *     - Load-balancing policies (e.g., round-robin, least-loaded core).
+ *     - Avoiding cores that are already processing packets (`packet_pending == true`).
+ * - **Usage in Packet Scheduling:**
+ *     - Called after `check_cq_depth` determines that a packet should be injected.
+ *     - Ensures packets are distributed efficiently among available cores.
+ * - **Comparison with `check_cq_depth`:**
+ *     - `check_cq_depth` determines *if* injection should occur based on queue depth.
+ *     - `assign_core` determines *which* core should receive the next packet.
+ */
 uint32_t assign_core(uint32_t lg_i) {
 
 		glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
@@ -1227,6 +1285,33 @@ bool flag_t;
 int arr[MAX_NUM_CORES];
 
 int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
+    /**
+      * Handles the NIC ingress routine for a given cycle, managing packet injection,
+      * core registration, and simulation termination conditions.
+      *
+      * @param srcId The core id or process id associated with the current NIC ingress cycle.
+      * @return Returns 0 if no packet was injected or if the NIC ingress routine has completed its operations.
+      *         Returns a nonzero value if a packet injection was successfully attempted.
+      *
+      * This function performs the following operations:
+      * - Retrieves NIC-related structures and initializes pointers.
+      * - Ensures that the routine runs only for NIC cores.
+      * - Checks for NIC termination conditions based on registered core counts.
+      * - Manages packet injection based on load generator state and cycle conditions.
+      * - Handles synchronization using futex locks to avoid race conditions.
+      * - Supports different execution scenarios, including network-only, standalone, and mixed application execution.
+      * - Ensures proper termination of NIC processes when all relevant cores have deregistered.
+      *
+      * Special Considerations:
+      * - If `send_in_loop` is enabled, the function assumes a single load generator instance.
+      * - Uses futex-based locking mechanisms to avoid race conditions in multi-core environments.
+      * - Prevents infinite loops and livelocks by decoupling network and non-network application execution flows.
+      * - Dynamically adjusts packet injection cycles to sustain target queue depths when required.
+      *
+      * The function plays a crucial role in coordinating packet injection, ensuring smooth NIC operations,
+      * and ultimately driving the simulation forward without unnecessary stalls or deadlocks.
+    */
+
     //OOOCore* core = static_cast<OOOCore*>(cores[tid]);
     glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
     void* lg_p_vp = static_cast<void*>(gm_get_lg_ptr());
@@ -1250,9 +1335,8 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
          */
 
        //if (nicInfo->registered_core_count == 0 &&  nicInfo->registered_non_net_core_count == 0 ) { // we're done, don't do anything
-
         /*
-         * Don't use this condition if you want to decouple the network app execution from the non-network app execution.
+         * Don't use the above condition if you want to decouple the network app execution from the non-network app execution.
          * Enabling this could put the zsim execution in an infinite loop.
          * This happens if the network app completes its execution before the non-network apps finish execution and keeps
          * invoking the nic_proxy_apps in an infinite loop potentially getting into a live lock where the progress of
@@ -1263,7 +1347,7 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
          * nic_ingress and egress proxy processes to let the non-network apps to progress.
         */
 
-        if (nicInfo->registered_core_count == 0) { // NIC termination condition
+        if (nicInfo->registered_core_count == 0 /*NIC termination conditoin*/){
             // we're done, don't do anything
             if (nicInfo->nic_ingress_proc_on) {
                 info("ooo_core.cpp - turn off nic procs");
@@ -1272,42 +1356,43 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                 nicInfo->nic_init_done = false;
             }
         }
-        else if (!(lg_p->all_packets_sent) && nicInfo->ready_for_inj==0xabcd){
+        else if (!(lg_p->all_packets_sent) && nicInfo->ready_for_inj==0xabcd /*NIC packet injection ingress*/){
+            //dmsg("NIC ingress routine - inside packet injection");
             //Inject packets if next packet is due according to loadgen->next_cycle
-            if (lg_p->num_loadgen > 0) {
-                if (lg_p->lgs[0].next_cycle == 0) {
-                    futex_lock(&nicInfo->nic_lock); // Divya: Added a lock to avoid race conditions during the start
+            if (lg_p->num_loadgen > 0 /* start condition. set next cycle of load generator*/) {
+                if (lg_p->lgs[0].next_cycle == 0) { // Start of execution. Register sim_start_time in NIC
                     for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
                         lg_p->lgs[ii].next_cycle = core->curCycle + ii;
                     }
                     nicInfo->sim_start_time = std::chrono::system_clock::now();
                     info("starting sim time count");
                     core->start_cnt_phases = zinfo->numPhases;
-                    futex_unlock(&nicInfo->nic_lock);
+                    lg_p->initialization_done = true;
                 }
             }
-            if(lg_p->sent_packets==0){
+            if(lg_p->sent_packets==0 /* start condition. Before packet injection*/){
                 for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
                     lg_p->lgs[ii].next_cycle = core->curCycle + ii;
                 }
             }
-            if(nicInfo->send_in_loop){
-                //assumed we'll only use send_in_loop with 1 loadgen
-                if (lg_p->num_loadgen > 1) {
+            if(nicInfo->send_in_loop /* NIC configured for send_in_loop condition*/){
+
+                if (lg_p->num_loadgen > 1) { //assumed we'll only use send_in_loop with 1 loadgen
                     panic("don't support send_in_loop with multiple Load Gen");
                 }
-                //info("if send_in_loop: ooo_core.cpp line 973");
                 uint64_t injection_cycle = core->curCycle;
-                for(int ii=3; ii<(nicInfo->registered_core_count+3); ii++){
+
+                for(int ii=3; ii<(nicInfo->registered_core_count+3); ii++ /*packets are injected only to app cores by the NIC core*/){
                     if(!(nicInfo->nic_elem[ii].packet_pending)){
                         int inj_attempt;
-                        if (core->ingr_type < 2) {
+                        if (core->ingr_type < 2 /* For packet injection to llc or memory -- use NIC ingress core l1*/){
                             inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, ii, srcId, core, &(core->cRec), core->l1d, core->ingr_type, 0);
                         }
                         else {
                             inj_attempt = inject_incoming_packet(injection_cycle, nicInfo, lg_p, ii, srcId, core, &(core->cRec), l1d_caches[ii], core->ingr_type, 0);
                         }
-                        if (inj_attempt!=-1) {
+
+                        if (inj_attempt!=-1 /*set the flag to indicate a pending packet for this core from NIC.*/) {
                             futex_lock(&nicInfo->nic_elem[ii].packet_pending_lock);
                             nicInfo->nic_elem[ii].packet_pending = true;
                             futex_unlock(&nicInfo->nic_elem[ii].packet_pending_lock);
@@ -1315,8 +1400,8 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                     }
                 }
             }
-            else{
-                if(nicInfo->first_injection<1000*nicInfo->registered_core_count) {
+            else /* Normal packet injection into NIC*/ {
+                if(nicInfo->first_injection<1000*nicInfo->registered_core_count /* NIC closed-loop warmup phase*/) {
                     uint64_t injection_cycle = core->curCycle;
                     for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
                         for (int jj = 0; jj < lg_p->lgs[ii].num_cores; jj++) {
@@ -1334,6 +1419,7 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                                     futex_lock(&nicInfo->nic_elem[core_id].packet_pending_lock);
                                     nicInfo->nic_elem[core_id].packet_pending = true;
                                     futex_unlock(&nicInfo->nic_elem[core_id].packet_pending_lock);
+
                                     nicInfo->first_injection++;
                                     for(uint32_t mm=0; mm<lg_p->num_loadgen;mm++){
                                         lg_p->lgs[mm].next_cycle = injection_cycle;
@@ -1342,14 +1428,15 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                             }
                         }
                     }
+
                     if(nicInfo->first_injection==(1000*nicInfo->registered_core_count)) {
                         flag_t = true;
                     }
                 }
-                else {
+                else /* NIC packet injection based on queue depth / available core */{
                     uint64_t injection_cycle = core->curCycle;
                     for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
-                        if(flag_t){
+                        if(flag_t /* completion of closed loop warmup*/){
                             info("done with closed loop warmup!, sampling phase: %d", nicInfo->sampling_phase_index);
                             lg_p->lgs[ii].next_cycle = core->curCycle + 1;
                             flag_t=false;
@@ -1370,7 +1457,9 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                         // how to handle multi cores? - schedule injection if ANY core has len < target,
                         //  let assign_core prioritize core with len<target
                         //  @update_loadgen, just set next cycle far away, the above checker will reschedule when needed
-                        if(lg_p->lgs[ii].arrival_dist==3){ //sustain q_depth
+
+                        if(lg_p->lgs[ii].arrival_dist==3 /* sustain q_depth. queue depth-based scheduling*/){
+                            // queue depth-based scheduling.
                             check_cq_depth(ii, injection_cycle);
                         }
                         if (lg_p->lgs[ii].next_cycle <= injection_cycle /*&& idle_core > 1*/) {
@@ -1386,11 +1475,11 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
                                 return inj_attempt;
                             }
                         }
-                        }
-
                     }
+
                 }
             }
+        }
     }
 
     return 0;

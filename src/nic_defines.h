@@ -341,6 +341,7 @@ typedef struct load_gen_mod {
 	uint64_t sum_interval;
 	uint32_t prev_cycle;
 	uint64_t sent_packets=0;
+    uint64_t target_packet_count;
 
 	RPCGenerator* RPCGen;
 	uint64_t last_core;
@@ -360,6 +361,8 @@ struct load_generator {
 	uint32_t prev_cycle;
 	bool do_burst=0;
 
+    bool initialization_done;
+
 	//int message; //may replace this to appropriate type
 	bool all_packets_sent=0, all_packets_completed=0;
 	uint64_t target_packet_count;
@@ -372,6 +375,52 @@ struct load_generator {
 	//RPCGenerator* RPCGen;
 };
 
+/*
+// create a packet load consumer on similar lines like load generator
+typedef struct load_con_mod {
+    uint32_t lc_type;
+    uint64_t next_cycle;
+    uint32_t interval;
+    uint32_t burst_count=0;
+    uint32_t burst_len=0;
+
+    uint32_t arrival_dist=0;
+    uint32_t q_depth=1; //for arrival dist==3, sustain q_depth
+    uint64_t sum_interval;
+    uint32_t prev_cycle;
+    uint64_t recv_packets=0;
+    uint64_t target_packet_count;
+
+    //RPCGenerator* RPCGen; We don;t need a generator here.
+    uint64_t last_core;
+    uint32_t num_cores;
+    uint32_t core_ids[64]; //assume max core count 64
+}load_con_mod;
+
+
+struct load_consumer {
+    //int next_cycle;
+    //int interval;
+    //int prev_cycle;
+    uint32_t arrival_dist=0;
+    uint32_t num_loadcon;
+    load_con_mod* lcs;
+    //dbg
+    uint64_t sum_interval;
+    uint32_t prev_cycle;
+    bool do_burst=0;
+
+    //int message; //may replace this to appropriate type
+    bool all_packets_recv=0, all_packets_completed=0;
+    uint64_t target_packet_count;
+    uint64_t recv_packets;
+    //uint64_t last_core;
+    uint64_t ptag;
+    lock_t ptc_lock;	   // keeping code for DBG/Comparison purpose
+
+    timestamp* tc_map;
+};
+*/
 
 #endif // _NIC_DEFINES_H_
 

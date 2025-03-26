@@ -1500,6 +1500,11 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
     nicInfo->clean_recv = config.get<uint32_t>("sim.clean_recv", 0);
     nicInfo->interface = nullptr;
 
+    zinfo->nic_bw_gbps = config.get<uint32_t>("sim.nic_bw", 100);
+    zinfo->nic_bw_BpC = ((double) zinfo->nic_bw_gbps * (1ul << 30)) / (8 * zinfo->freqMHz * 1000000.0);
+    info("Instantiating NIC with bandwidth %d Gbps (%f Bytes per cycle)", zinfo->nic_bw_gbps, zinfo->nic_bw_BpC);
+
+
     zinfo->numDomains = config.get<uint32_t>("sim.domains", 1);
     uint32_t numSimThreads = config.get<uint32_t>("sim.contentionThreads", MAX((uint32_t)1, zinfo->numDomains/2));
     //gives a bit of parallelism, TODO tune
@@ -1626,15 +1631,15 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
     zinfo->pinCmd = new PinCmd(
         &config, nullptr /*don't pass config file to children --- can go either way, it's optional*/, outputDir, shmid);
 
-    /// init Load Generator //
+
+
+
+    /// ================================ init Load Generator ===========================================//
     void *lgp_void;
     lgp_void = gm_memalign<load_generator>(CACHE_LINE_BYTES); //gm_calloc<load_generator>(); //
     load_generator *lgp = (load_generator *) lgp_void;
 
-    //((load_generator*)lgp)->next_cycle = 0;
     ((load_generator *) lgp)->ptag = 0;
-    //((load_generator*)lgp)->RPCGen = new RPCGenerator(100, 10); //moved to individual LG
-
 
     lgp->tc_map = gm_memalign<timestamp>(CACHE_LINE_BYTES, 65536); //gm_calloc<timestamp>(65536);//
 
@@ -1642,7 +1647,21 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
     gm_set_lg_ptr(lgp_void);
 
 
-    uint32_t dist_type = config.get<uint32_t>("sim.load_dist", 0);
+    // Build the load generators
+    std::vector<const char *> loadGenNames;
+    config.subgroups("sim.load_gen", loadGenNames);
+    std::string lg_prefix = "sim.load_gen.";
+    uint32_t num_loadgen = loadGenNames.size();
+    lgp->num_loadgen = num_loadgen;
+    //dmsg("Length of the loadGenNames: %ld\n",loadGenNames.size());
+    //for(auto str: loadGenNames){
+    //    dmsg("str: %s", str);
+    //}
+
+    lgp->lgs = (load_gen_mod *) (gm_memalign<load_gen_mod>(CACHE_LINE_BYTES, num_loadgen));
+    //(gm_calloc<load_gen_mod>(num_loadgen));//
+
+    //uint32_t dist_type = config.get<uint32_t>("sim.load_dist", 0);
     //lgp->RPCGen->set_load_dist(dist_type);
 
     //uint32_t num_keys = config.get<uint32_t>("sim.num_keys", 100);
@@ -1651,27 +1670,15 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
     //uint32_t update_fraction = config.get<uint32_t>("sim.update_fraction", 10);
     //lgp->RPCGen->set_update_fraction(update_fraction);
     //lgp->interval = (zinfo->phaseLength) / (nicInfo->packet_injection_rate);
-    uint32_t target_pacekt_count = config.get<uint32_t>("sim.packet_count", 10000);
-    lgp->target_packet_count = (uint64_t) target_pacekt_count;
-    uint32_t arrival_dist = config.get<uint32_t>("sim.arrival_dist", 0);
-    lgp->arrival_dist = arrival_dist;
+    //uint32_t target_pacekt_count = config.get<uint32_t>("sim.packet_count", 10000);
+    //lgp->target_packet_count = (uint64_t) target_pacekt_count;
+    //uint32_t arrival_dist = config.get<uint32_t>("sim.arrival_dist", 0);
+    //lgp->arrival_dist = arrival_dist;
     lgp->sum_interval = 0;
     lgp->prev_cycle = 0;
-
+    lgp->initialization_done = false;
     uint32_t burst_len = config.get<uint32_t>("sim.burst_len", 0);
 
-    zinfo->nic_bw_gbps = config.get<uint32_t>("sim.nic_bw", 100);
-    zinfo->nic_bw_BpC = ((double) zinfo->nic_bw_gbps * (1ul << 30)) / (8 * zinfo->freqMHz * 1000000.0);
-    info("Instantiating NIC with bandwidth %d Gbps (%f Bytes per cycle)", zinfo->nic_bw_gbps, zinfo->nic_bw_BpC);
-
-    // Build the load generators
-    std::vector<const char *> loadGenNames;
-    config.subgroups("sim.load_gen", loadGenNames);
-    std::string lg_prefix = "sim.load_gen.";
-    uint32_t num_loadgen = loadGenNames.size();
-    lgp->num_loadgen = num_loadgen;
-    lgp->lgs = (load_gen_mod *) (gm_memalign<load_gen_mod>(CACHE_LINE_BYTES, num_loadgen));
-    //(gm_calloc<load_gen_mod>(num_loadgen));//
     uint32_t tmp = 0;
     uint32_t start_core = 3; //2 nic cores + core for thread spawning master threads
     for (const char *lgi: loadGenNames) {
@@ -1682,12 +1689,22 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
         uint32_t update_fraction = config.get<uint32_t>(lg_prefix + lgi + ".update_fraction", 25);
         uint32_t assoc_cores = config.get<uint32_t>(lg_prefix + lgi + ".assoc_cores", 16);
         uint32_t q_depth = config.get<uint32_t>(lg_prefix + lgi + ".q_depth", 1);
-        uint32_t arrival_dist_mod = config.get<uint32_t>(lg_prefix + lgi + ".arrival_dist", 100); //100 for not given
-        if (arrival_dist_mod == 100) {
-            lgp->lgs[tmp].arrival_dist = lgp->arrival_dist;
-        } else {
-            lgp->lgs[tmp].arrival_dist = arrival_dist_mod;
-        }
+        //uint32_t arrival_dist_mod = config.get<uint32_t>(lg_prefix + lgi + ".arrival_dist", 100); //100 for not given
+        uint32_t arrival_dist= config.get<uint32_t>(lg_prefix + lgi + ".arrival_dist", 100); //100 for not given
+        uint32_t target_packet_count = config.get<uint32_t>(lg_prefix + lgi + ".packet_count", 10000);
+        uint32_t dist_type = config.get<uint32_t>(lg_prefix + lgi + ".load_dist", 0);
+
+        //if (arrival_dist_mod == 100) {
+            //lgp->lgs[tmp].arrival_dist = lgp->arrival_dist;
+            lgp->arrival_dist = arrival_dist;
+        //} else {
+            lgp->lgs[tmp].arrival_dist = arrival_dist;
+        //}
+
+        lgp->target_packet_count = (uint64_t) target_packet_count;
+        lgp->lgs[tmp].target_packet_count = (uint64_t) target_packet_count;
+
+
         lgp->lgs[tmp].q_depth = q_depth;
         lgp->lgs[tmp].lg_type = lg_type;
         lgp->lgs[tmp].next_cycle = 0;
@@ -1700,6 +1717,10 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
         for (uint32_t i = 0; i < assoc_cores; i++) {
             lgp->lgs[tmp].core_ids[i] = start_core++;
         }
+
+        lgp->lgs[tmp].sum_interval=0;
+        lgp->lgs[tmp].prev_cycle=0;
+
         lgp->lgs[tmp].RPCGen = new RPCGenerator(100, 10); // this call may change depending on loadgen TYPE
 
         lgp->lgs[tmp].RPCGen->set_lg_type(lg_type);
@@ -1709,6 +1730,68 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
         //start_core += assoc_cores;
         tmp++;
     }
+
+
+    /*
+    /// Init load consumer
+    void *lcp_void;
+    lcp_void = gm_memalign<load_consumer>(CACHE_LINE_BYTES); //gm_calloc<load_consumer>(); //
+    load_consumer *lcp = (load_consumer *) lcp_void;
+
+    ((load_consumer *) lcp)->ptag = 0;
+    lcp->tc_map = gm_memalign<timestamp>(CACHE_LINE_BYTES, 65536); //gm_calloc<timestamp>(65536);//
+
+    futex_init(&(((load_consumer *) lcp)->ptc_lock));
+    gm_set_lc_ptr(lcp_void);
+
+
+    // Build the load consumer
+    std::vector<const char *> loadConNames;
+    config.subgroups("sim.load_con", loadConNames);
+    std::string lc_prefix = "sim.load_con.";
+    uint32_t num_loadcon = loadConNames.size();
+    lcp->num_loadcon = num_loadcon;
+    lcp->lcs = (load_con_mod *) (gm_memalign<load_con_mod>(CACHE_LINE_BYTES, num_loadcon));
+    //(gm_calloc<load_gen_mod>(num_loadgen));//
+    tmp = 0;
+    start_core = 3; //2 nic cores + core for thread spawning master threads
+    for (const char *lci: loadConNames) {
+        info("loadConName: %s", lci);
+        uint32_t lc_type = config.get<uint32_t>(lc_prefix + lci + ".type", 0);
+        uint32_t CR = config.get<uint32_t>(lc_prefix + lci + ".packet_consumption_rate", 10);
+        uint32_t assoc_cores = config.get<uint32_t>(lc_prefix + lci + ".assoc_cores", 16);
+        uint32_t q_depth = config.get<uint32_t>(lc_prefix + lci + ".q_depth", 1);
+        //uint32_t arrival_dist_mod = config.get<uint32_t>(lg_prefix + lgi + ".arrival_dist", 100); //100 for not given
+        uint32_t arrival_dist= config.get<uint32_t>(lc_prefix + lci + ".arrival_dist", 100); //100 for not given
+        uint32_t target_packet_count = config.get<uint32_t>(lc_prefix + lci + ".packet_count", 10000);
+        uint32_t dist_type = config.get<uint32_t>(lg_prefix + lci + ".load_dist", 0);
+
+        lcp->arrival_dist = arrival_dist;
+        lcp->lcs[tmp].arrival_dist = arrival_dist;
+
+        lcp->target_packet_count = (uint64_t) target_packet_count;
+        lcp->lcs[tmp].target_packet_count = (uint64_t) target_packet_count;
+
+
+        lcp->lcs[tmp].q_depth = q_depth;
+        lcp->lcs[tmp].lc_type = lc_type;
+        lcp->lcs[tmp].next_cycle = 0;
+        lcp->lcs[tmp].interval = (zinfo->phaseLength) / (CR);
+        lcp->lcs[tmp].burst_count = 0;
+        lcp->lcs[tmp].burst_len = burst_len;
+        lcp->lcs[tmp].last_core = 0;
+        //start_core; - bugfix: last_core points to index of core_ids, not the actual core's id
+        lcp->lcs[tmp].num_cores = assoc_cores;
+        for (uint32_t i = 0; i < assoc_cores; i++) {
+            lcp->lcs[tmp].core_ids[i] = start_core++;
+        }
+
+        lcp->lcs[tmp].sum_interval=0;
+        lcp->lcs[tmp].prev_cycle=0;
+
+        tmp++;
+    }
+     */
 
 
     //Caches, cores, memory controllers
