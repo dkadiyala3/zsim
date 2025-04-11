@@ -12,17 +12,32 @@
 #include <cmath>
 
 bool LookupMemory::is_rb_addr_mine(Address lineaddr){
-    uint64_t num_cores = zinfo->numCores;
-    for(int i=0; i<num_cores;i++){
-        uint64_t rb_base=(uint64_t) nicInfo->nic_elem[i].recv_buf;
-        uint64_t rb_top =rb_base+nicInfo->recv_buf_pool_size;
-        uint64_t rb_base_line=rb_base>>lineBits;
-        uint64_t rb_top_line = rb_top>>lineBits;
-        //mem uses address splitter, so apply same to rb addresses
-        rb_base_line = rb_base_line / (nicInfo->num_controllers);
-        rb_top_line = rb_top_line / (nicInfo->num_controllers);
+    if(nicInfo->isContinuousInjectionEnabled){
+        uint64_t rb_base = (uint64_t) nicInfo->nic_elem[0].recv_buf;
+        uint64_t rb_top = rb_base + nicInfo->recv_buf_pool_size;
+        uint64_t rb_base_line = rb_base >> lineBits;
+        uint64_t rb_top_line = rb_top >> lineBits;
+        if(zinfo->useMemSplitAddrs) {
+            //mem uses address splitter, so apply same to rb addresses
+            rb_base_line = rb_base_line / (nicInfo->num_controllers);
+            rb_top_line = rb_top_line / (nicInfo->num_controllers);
+        }
         if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
             return true;
+        }
+    }else {
+        uint64_t num_cores = zinfo->numCores;
+        for (int i = 0; i < num_cores; i++) {
+            uint64_t rb_base = (uint64_t) nicInfo->nic_elem[i].recv_buf;
+            uint64_t rb_top = rb_base + nicInfo->recv_buf_pool_size;
+            uint64_t rb_base_line = rb_base >> lineBits;
+            uint64_t rb_top_line = rb_top >> lineBits;
+            //mem uses address splitter, so apply same to rb addresses
+            rb_base_line = rb_base_line / (nicInfo->num_controllers);
+            rb_top_line = rb_top_line / (nicInfo->num_controllers);
+            if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
+                return true;
+            }
         }
     }
     return false;

@@ -52,29 +52,52 @@ uint64_t get_stat_group(uint64_t srcId){
     return NNF; //didn't belong to a server for NF
 }
 int get_target_core_id_from_rb_addr(Address lineaddr){
-    uint64_t num_cores = zinfo->numCores;
-    for(int i=0; i<num_cores;i++){
-        uint64_t rb_base=(uint64_t) nicInfo->nic_elem[i].recv_buf;
-        uint64_t rb_top =rb_base+nicInfo->recv_buf_pool_size;
-        uint64_t rb_base_line=rb_base>>lineBits;
-        uint64_t rb_top_line = rb_top>>lineBits;
-        if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
-            return i;
+    if(nicInfo->isContinuousInjectionEnabled){
+       uint64_t rb_base = (uint64_t) nicInfo->nic_elem[0].recv_buf;
+       uint64_t rb_top = rb_base + nicInfo->recv_buf_pool_size;
+       uint64_t rb_base_line = rb_base >> lineBits;
+       uint64_t rb_top_line = rb_top >> lineBits;
+       if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
+           return 0;
+       }
+
+    }else {
+        uint64_t num_cores = zinfo->numCores;
+        for (int i = 0; i < num_cores; i++) {
+            uint64_t rb_base = (uint64_t) nicInfo->nic_elem[i].recv_buf;
+            uint64_t rb_top = rb_base + nicInfo->recv_buf_pool_size;
+            uint64_t rb_base_line = rb_base >> lineBits;
+            uint64_t rb_top_line = rb_top >> lineBits;
+            if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
+                return i;
+            }
         }
     }
     
     return -1;
 }
 int get_target_core_id_from_lb_addr(Address lineaddr){
-    uint64_t num_cores = zinfo->numCores;
-    for(int i=0; i<num_cores;i++){
-        uint64_t lb_base=(uint64_t) nicInfo->nic_elem[i].lbuf;
-        uint64_t lb_top =lb_base+256*nicInfo->forced_packet_size;
-        uint64_t lb_base_line=lb_base>>lineBits;
-        uint64_t lb_top_line = lb_top>>lineBits;
-        
+
+    if(nicInfo->isContinuousInjectionEnabled){
+        uint64_t lb_base = (uint64_t) nicInfo->nic_elem[1].recv_buf;
+        uint64_t lb_top = lb_base + nicInfo->recv_buf_pool_size;
+        uint64_t lb_base_line = lb_base >> lineBits;
+        uint64_t lb_top_line = lb_top >> lineBits;
+
         if (lineaddr >= lb_base_line && lineaddr <= lb_top_line) {
-            return i;
+            return 1;
+        }
+    }else {
+        uint64_t num_cores = zinfo->numCores;
+        for (int i = 0; i < num_cores; i++) {
+            uint64_t lb_base = (uint64_t) nicInfo->nic_elem[i].lbuf;
+            uint64_t lb_top = lb_base + 256 * nicInfo->forced_packet_size;
+            uint64_t lb_base_line = lb_base >> lineBits;
+            uint64_t lb_top_line = lb_top >> lineBits;
+
+            if (lineaddr >= lb_base_line && lineaddr <= lb_top_line) {
+                return i;
+            }
         }
     }
     
@@ -434,7 +457,11 @@ MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessType type,
                 int core_id=get_target_core_id_from_rb_addr(lineAddr);
                 assert(core_id>=0);
                 uint64_t nic_stat_group=get_stat_group(core_id);
-                
+
+                if(nicInfo->isContinuousInjectionEnabled){
+                    nic_stat_group = 0;
+                }
+
                 switch (nic_stat_group) {
                     case NF0: 
                         if(isMiss)
@@ -476,7 +503,11 @@ MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessType type,
                 int core_id=get_target_core_id_from_lb_addr(lineAddr);
                 assert(core_id>=0);
                 uint64_t nic_stat_group=get_stat_group(core_id);
-                
+
+                if(nicInfo->isContinuousInjectionEnabled){
+                    nic_stat_group = 1;
+                }
+
                 switch (nic_stat_group) {
                     case NF0: 
                         if(isMiss)

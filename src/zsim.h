@@ -216,9 +216,11 @@ struct GlobSimInfo {
     //g_unordered_map<g_string,BwTracker**> memBwTracker;
     //float bandwidths[200000];
 
+    bool useMemSplitAddrs;
     uint32_t numMemReqTypes;
     g_vector<g_vector<g_vector<float>>> usedMemBws;
     g_vector<g_vector<g_vector<uint32_t>>> memArrvRatePerMillionCycles;
+
 
     //g_vector<g_vector<float>> usedTotalBws;
     //g_vector<g_vector<float>> usedReadBws;
@@ -251,6 +253,7 @@ struct GlobSimInfo {
 
     bool useRandPageAlloc; // Flag to indicate if random Page allocation b/n cxl and ddr mems
     double percRandPageAllocToCXL; // Percentage of random pages to be diverted to CXL mems.
+
 
 };
 

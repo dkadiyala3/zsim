@@ -90,22 +90,22 @@ uint64_t Cache::access(MemReq& req) {
                 req.clear(MemReq::EGR_EVCT);
 
                 glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
-                //if(nicInfo->isContinuousInjectionEnabled){
+                if(nicInfo->isContinuousInjectionEnabled){
 
-                //    uint64_t buf_size = nicInfo->recv_buf_pool_size;
-                //    Address base_ing = (Address) (nicInfo->nic_elem[0].recv_buf) >> lineBits;
-                //    Address top_ing = ((Address) (nicInfo->nic_elem[0].recv_buf) + buf_size) >> lineBits;
+                    uint64_t buf_size = nicInfo->recv_buf_pool_size;
+                    Address base_ing = (Address) (nicInfo->nic_elem[0].recv_buf) >> lineBits;
+                    Address top_ing = ((Address) (nicInfo->nic_elem[0].recv_buf) + buf_size) >> lineBits;
 
-                //    Address base_egr = (Address) (nicInfo->nic_elem[1].recv_buf) >> lineBits;
-                //    Address top_egr = ((Address) (nicInfo->nic_elem[1].recv_buf) + buf_size) >> lineBits;
+                    Address base_egr = (Address) (nicInfo->nic_elem[1].recv_buf) >> lineBits;
+                    Address top_egr = ((Address) (nicInfo->nic_elem[1].recv_buf) + buf_size) >> lineBits;
 
-                //    if (wbLineAddr >= base_ing && wbLineAddr <= top_ing)
-                //        req.set(MemReq::INGR_EVCT);
+                    if (wbLineAddr >= base_ing && wbLineAddr <= top_ing)
+                        req.set(MemReq::INGR_EVCT);
 
-                //    if (wbLineAddr >= base_egr && wbLineAddr <= top_egr)
-                //        req.set(MemReq::EGR_EVCT);
+                    if (wbLineAddr >= base_egr && wbLineAddr <= top_egr)
+                        req.set(MemReq::EGR_EVCT);
 
-                //}else {
+                }else {
                     int i=3;
                     while (i < nicInfo->expected_core_count+3) {
                         Address base_ing = (Address) (nicInfo->nic_elem[i].recv_buf) >> lineBits;
@@ -124,7 +124,7 @@ uint64_t Cache::access(MemReq& req) {
                         }
                         i++;
                     }
-                //}
+                }
 
 
                 //Evictions are not in the critical path in any sane implementation -- we do not include their delays

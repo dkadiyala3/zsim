@@ -914,6 +914,7 @@ static void InitSystem(Config &config, CXLInterface *interface) {
     // todo: Keep this for now - @Divya to check the utilty of this and comment out.
     if (numMemControllers > 1) {
         bool splitAddrs = config.get<bool>("sys.mem.splitAddrs", false);
+        zinfo->useMemSplitAddrs = splitAddrs;
         if (splitAddrs) {
             MemObject *splitter = new SplitAddrMemory(mems, "mem-splitter");
             mems.resize(1);
@@ -1737,6 +1738,9 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
         for (uint32_t i = 0; i < assoc_cores; i++) {
             lgp->lgs[tmp].core_ids[i] = start_core++;
         }
+        if(nicInfo->isContinuousInjectionEnabled){
+            lgp->lgs[tmp].core_ids[0]=0;
+        }
 
         lgp->lgs[tmp].sum_interval=0;
         lgp->lgs[tmp].prev_cycle=0;
@@ -1808,6 +1812,9 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
         lcp->lcs[tmp].num_cores = assoc_cores;
         for (uint32_t i = 0; i < assoc_cores; i++) {
             lcp->lcs[tmp].core_ids[i] = start_core++;
+        }
+        if(nicInfo->isContinuousInjectionEnabled){
+            lcp->lcs[tmp].core_ids[0] = 1;
         }
 
         lcp->lcs[tmp].sum_interval=0;

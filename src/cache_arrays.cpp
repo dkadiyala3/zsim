@@ -174,14 +174,24 @@ int32_t SetAssocArray::lookup(const Address lineAddr, const MemReq* req, bool up
 
 
 bool is_rb_addr_ca(Address lineaddr){
-    uint64_t num_cores = zinfo->numCores;
-    for(int i=0; i<num_cores;i++){
-        uint64_t rb_base=(uint64_t) nicInfo->nic_elem[i].recv_buf;
-        uint64_t rb_top =rb_base+nicInfo->recv_buf_pool_size;
-        uint64_t rb_base_line=rb_base>>lineBits;
-        uint64_t rb_top_line = rb_top>>lineBits;
+    if(nicInfo->isContinuousInjectionEnabled){
+        uint64_t rb_base = (uint64_t) nicInfo->nic_elem[0].recv_buf;
+        uint64_t rb_top = rb_base + nicInfo->recv_buf_pool_size;
+        uint64_t rb_base_line = rb_base >> lineBits;
+        uint64_t rb_top_line = rb_top >> lineBits;
         if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
             return true;
+        }
+    }else {
+        uint64_t num_cores = zinfo->numCores;
+        for (int i = 0; i < num_cores; i++) {
+            uint64_t rb_base = (uint64_t) nicInfo->nic_elem[i].recv_buf;
+            uint64_t rb_top = rb_base + nicInfo->recv_buf_pool_size;
+            uint64_t rb_base_line = rb_base >> lineBits;
+            uint64_t rb_top_line = rb_top >> lineBits;
+            if (lineaddr >= rb_base_line && lineaddr <= rb_top_line) {
+                return true;
+            }
         }
     }
     
