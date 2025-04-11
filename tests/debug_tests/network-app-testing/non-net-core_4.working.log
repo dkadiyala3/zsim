@@ -1,0 +1,1238 @@
+[H] Starting zsim, built Fri Mar 14 01:34:30 UTC 2025 (rev working_nic_dev:394:c7232ab:6fc 121+ 151- bb055555)
+[H] Creating global segment, 16384 MiBs
+[H] Global segment shmid = 229405
+[H] Deadlock detection ON
+[S 1] Started instance, Proc idx: 1
+[S 0] Started instance, Proc idx: 0
+[S 6] Started instance, Proc idx: 6
+[S 3] Started instance, Proc idx: 3
+[S 5] Started instance, Proc idx: 5
+[S 2] Started instance, Proc idx: 2
+[S 0] contention sim init, tid = 0, firstD = 0, supD = 1
+[S 4] Started instance, Proc idx: 4
+[S 0] CPU Frequency in MHz 2403.846154, in Hz: 2403846154 
+[S 0] Started RR scheduler, quantum=50 phases
+[S 0] Percent random page allocation to CXL is 50.00 %
+[S 0] Instantiating a CXL interface with 64 GiB/s bandwidth and 50 ns unloaded latency PER DIRECTION.
+
+[S 0] CXL initiated with zero load latency of 120 cycles and effective bandwidth of 60.000000 GB/s.
+[S 0] Attaching memory controllers to same single CXL interface - see below on which ones.
+[S 0] WARN: Currently only DDRMemory support for CXL attachment has been implemented.
+
+[S 0] MC 1 is connected.
+[S 0] Instantiating NIC with bandwidth 80 Gbps (4.466766 Bytes per cycle)
+[S 0] loadGenName: lg1
+[S 0] l3-0b0: mshrs 32 domain 0
+[S 0] l3-0b1: mshrs 32 domain 0
+[S 0] l3-0b2: mshrs 32 domain 0
+[S 0] l3-0b3: mshrs 32 domain 0
+[S 0] l3-0b4: mshrs 32 domain 0
+[S 0] l3-0b5: mshrs 32 domain 0
+[S 0] l3-0b6: mshrs 32 domain 0
+[S 0] l3-0b7: mshrs 32 domain 0
+[S 0] l3-0b8: mshrs 32 domain 0
+[S 0] l3-0b9: mshrs 32 domain 0
+[S 0] l3-0b10: mshrs 32 domain 0
+[S 0] l3-0b11: mshrs 32 domain 0
+
+[S 0] mem-1 : Instantiated a DDR5-4800 Lookup Memory with unloaded latency of 120 cycles at 100.00% utilization ( 38.40 GB/s)!
+[S 0] Memory controller Roundtrip system latency: 0
+[S 0] Attaching memory controller 1 to shared CXL interface.
+
+
+[S 0] mem-0 : Instantiated a DDR5-4800 Lookup Memory with unloaded latency of 120 cycles at 100.00% utilization ( 38.40 GB/s)!
+[S 0] Memory controller Roundtrip system latency: 0
+[S 0] Memory controller 0 is *NOT* connected to shared CXL interface.
+
+[S 0] CoreGroup: NicInCore  CoreIndex: 0
+[S 0] CoreGroup: NicEgCore  CoreIndex: 1
+[S 0] CoreGroup: herdSpawnCore  CoreIndex: 2
+[S 0] CoreGroup: OCore1  CoreIndex: 3
+[S 0] CoreGroup: OCore1  CoreIndex: 4
+[S 0] CoreGroup: OCore1  CoreIndex: 5
+[S 0] CoreGroup: OCore1  CoreIndex: 6
+[S 0] CoreGroup: OCore1  CoreIndex: 7
+[S 0] CoreGroup: OCore1  CoreIndex: 8
+[S 0] CoreGroup: OCore1  CoreIndex: 9
+[S 0] CoreGroup: OCore1  CoreIndex: 10
+[S 0] CoreGroup: OCore1  CoreIndex: 11
+[S 0] CoreGroup: OCore1  CoreIndex: 12
+[S 0] CoreGroup: OCore1  CoreIndex: 13
+[S 0] CoreGroup: OCore1  CoreIndex: 14
+[S 0] num server cores: 2
+
+[S 0] init: gmSize: 1048576 gm_size: 0
+[S 0] Initialized system
+[S 0] HDF5 backend: Opening /home/mount/zSim/tests/debug_tests/network-app-testing/zsim.h5
+[S 0] HDF5 backend: Created table, 63504 bytes/record, 17 records/write
+[S 0] HDF5 backend: Opening /home/mount/zSim/tests/debug_tests/network-app-testing/zsim-ev.h5
+[S 0] HDF5 backend: Created table, 63504 bytes/record, 3 records/write
+[S 0] HDF5 backend: Opening /home/mount/zSim/tests/debug_tests/network-app-testing/zsim-cmp.h5
+[S 0] HDF5 backend: Created table, 14112 bytes/record, 1 records/write
+[S 0] WARN: Setting sys.specials not used during configuration
+[S 0] WARN: 1 setting not used during configuration
+[S 0] Initialization complete
+[S 0] Started process, PID 174174
+[S 0] procMask: 0x0
+[S 0] [0] Adjusting clocks, domain 0, de-ffwd 0
+[S 0] vDSO info initialized
+[H] Attached to global heap
+[H] Printing the Heatbeat information
+[S 1] Started process, PID 174178
+[S 1] procMask: 0x400000000000000
+[S 6] Started process, PID 174179
+[S 3] Started process, PID 174177
+[S 6] procMask: 0x1800000000000000
+[S 3] procMask: 0xc00000000000000
+[S 3] FFI mode initialized, 2 ffiPoints
+[S 6] FFI mode initialized, 2 ffiPoints
+[S 1] vDSO info initialized
+[S 6] vDSO info initialized
+[S 3] vDSO info initialized
+[S 5] Started process, PID 174180
+[S 5] procMask: 0x1400000000000000
+[S 5] FFI mode initialized, 2 ffiPoints
+[S 5] vDSO info initialized
+[S 0] Thread 0 starting
+[S 4] Started process, PID 174175
+[S 4] procMask: 0x1000000000000000
+[S 2] Started process, PID 174176
+[S 2] procMask: 0x800000000000000
+[S 0] Started scheduler watchdog thread
+[S 4] FFI mode initialized, 2 ffiPoints
+[S 0] Started contention simulation thread 0
+[S 0] FF control Thread TID 174183
+[S 2] vDSO info initialized
+[S 4] vDSO info initialized
+[S 3] FF thread 0 starting
+[S 6] FF thread 0 starting
+[S 6] FF control Thread TID 174186
+[S 3] FF control Thread TID 174185
+[S 1] Thread 0 starting
+[S 1] FF control Thread TID 174184
+[S 2] Thread 0 starting
+[S 4] FF thread 0 starting
+[S 2] FF control Thread TID 174188
+[S 5] FF thread 0 starting
+[S 4] FF control Thread TID 174189
+[S 5] FF control Thread TID 174187
+[S 5] ffiPoint reached, 1000000 instrs, limit 1000000
+[S 5] FFI: Exiting fast-forward
+[S 5] [5] Adjusting clocks, domain 0, de-ffwd 1
+[S 5] Thread 0 starting
+[S 4] ffiPoint reached, 1000000 instrs, limit 1000000
+[S 4] FFI: Exiting fast-forward
+[S 4] [4] Adjusting clocks, domain 0, de-ffwd 1
+[S 4] Thread 0 starting
+[S 3] ffiPoint reached, 1000000 instrs, limit 1000000
+[S 3] FFI: Exiting fast-forward
+[S 3] [3] Adjusting clocks, domain 0, de-ffwd 1
+[S 3] Thread 0 starting
+[S 6] ffiPoint reached, 1000000 instrs, limit 1000000
+[S 6] FFI: Exiting fast-forward
+[S 6] [6] Adjusting clocks, domain 0, de-ffwd 1
+[S 6] Thread 0 starting
+
+
+[POINTER_CHASER] Length of array containing pc_node structs: 65536
+[POINTER_CHASER] Length of array containing pc_node structs: 65536
+
+
+[POINTER_CHASER] Length of array containing pc_node structs: 65536
+[POINTER_CHASER] Length of array containing pc_node structs: 65536
+[S 1] [0] Pre-patching SYS_sched_setaffinity size 128 cpuset 0x7fffffffe310
+[S 1] Instrumenting nicMagicOp! zsim p1: xchg rbx, rbx caught!
+[S 1] nic egress  pid:1, cid:1
+[S 0] [0] Pre-patching SYS_sched_setaffinity size 128 cpuset 0x7fffffffe320
+[S 0] Instrumenting nicMagicOp! zsim p0: xchg rbx, rbx caught!
+[S 0] nic ingress pid:0, cid:0
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 0, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 7
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[NIC_EGR_PROXY_APP] nic egress proxy app - starting
+[NIC_INGR_PROXY_APP] nic ingress proxy app - starting
+[S 2] [0] Pre-patching SYS_sched_setaffinity size 128 cpuset 0x7fffffffe190
+[HERD] Bound herd main thread to core 2
+
+[S 2] Instrumenting zsimMagicOp! zsim p2: xchg rcx, rcx caught!
+[S 2] Register values: 	RAX: 0, RBX: 19, RCX: 1026, RDX: 0
+[S 2] ROI_END, entering fast-forward
+[S 2] Thread 0 entering fast-forward
+[S 2] newCid!=cid
+[S 2] Instrumenting zsimMagicOp! zsim p2: xchg rcx, rcx caught!
+[S 2] Register values: 	RAX: 1432457888, RBX: 2, RCX: 1026, RDX: 1432457888
+[S 2] WARN: Ignoring ROI_END magic op, already in fast-forward
+[S 2] Instrumenting zsimMagicOp! zsim p2: xchg rcx, rcx caught!
+[S 2] Register values: 	RAX: 29, RBX: 1432458288, RCX: 1025, RDX: 549833200
+[S 2] ROI_BEGIN, exiting fast-forward
+[S 2] [2] Adjusting clocks, domain 0, de-ffwd 1
+[S 2] Thread 0 starting
+[RPC] Beginning creation of rpcNUMA context.....
+[RPC] Beginning map of accessible 1-sided memory context...
+[RPC] Ctx buffer was registered, ctx_size=16384, 2 pages.
+[RPC] Pointer to pgas: 0x55555566c000
+[RPC] Beginning map of send/recv paired memory locations...
+[RPC] Succeeded mapping send/recv slots for rpcvalet...
+[RPC] msgs_per_node: 25, msg_size: 1024
+[RPC] Init done! tid: 1
+[HERD] main: Using 2 threads
+
+[S 2] Thread 2 starting
+[S 2] Thread 3 starting
+[S 0] Detected possible stall due to fake leaves (1 current)
+[S 0]  [2/0] accept (202) @ 0x7fffe2693d2b
+[S 0] Blacklisting from future fake leaves: [2] accept @ 0x7fffe2693d2b | arg0 0x7fffe0cd69d0 arg1 0x0
+[S 2] [3] Pre-patching SYS_sched_setaffinity size 128 cpuset 0x7fffdfcd17a0
+[S 2] [2] Pre-patching SYS_sched_setaffinity size 128 cpuset 0x7fffe0cd57a0
+[HERD] [0] Bound worker thread 0 to core 3
+[S 0] Detected possible stall due to fake leaves (1 current)
+[S 0]  [2/2] accept (202) @ 0x7fffe23ca50a
+[S 0] Blacklisting from future fake leaves: [2] accept @ 0x7fffe23ca50a | arg0 0x7fffe26878c0 arg1 0x80
+[HERD] [1] Bound worker thread 1 to core 4[HERD] [0] worker 0 entered FF
+
+
+[MICA] [1] worker 1 entered FF
+
+[MICA] [MICA] mica: Initializing MICA instance 0.
+NUMA node = 0, buckets = 1048576 (size = 67108864 B), log capacity = 4194304 B.
+
+mica: Initializing MICA instance 1.
+NUMA node = 0, buckets = 1048576 (size = 67108864 B), log capacity = 4194304 B.
+
+
+
+[MICA] mica: Allocating hash table index for instance 0[MICA] mica: Allocating hash table index for instance 1
+
+[S 0] Detected possible stall due to fake leaves (1 current)
+[S 0]  [2/2] accept (202) @ 0x7fffe23b5537
+[S 0] Blacklisting from future fake leaves: [2] accept @ 0x7fffe23b5537 | arg0 0x7fffe2cff238 arg1 0x0
+[MICA] mica: malloc done
+[MICA] [MICA] mica: Allocting hash table log for instance 1mica: malloc done
+
+[MICA] mica: Allocting hash table log for instance 0
+[MICA] mica: key generation done
+[MICA] mica: key generation done
+[MICA] mica: Populated instance 0 with 1000 keys, length = 1004. Index eviction fraction = 0.0000.
+
+
+[MICA] mica: Populated instance 1 with 1000 keys, length = 1004. Index eviction fraction = 0.0000.
+
+[HERD] 
+[0] mica_kv init done
+
+[HERD] [1] mica_kv init done
+
+[RPC] buf_size: 25600[RPC] 
+buf_size: 25600
+[S 2] Instrumenting nicMagicOp! zsim p2: xchg rbx, rbx caught!
+[S 2] Instrumenting nicMagicOp! zsim p2: xchg rbx, rbx caught!
+[S 2] core 4 registered LBUF at addrs 747274014240
+[S 2] core 3 registered LBUF at addrs 747273988632
+[S 2] core 3 registered WQ at addrs 747203810368
+[S 2] core 4 registered WQ at addrs 747203847488
+[S 2] Core 3 registered a network core with NIC
+[S 2] core 3 registered CQ at addrs 747203835136
+[S 2] Core 4 registered a network core with NIC
+[S 2] Core 4: NIC initialization done!
+[S 2] core 4 registered CQ at addrs 747203872192
+[S 0] starting sim time count
+[S 0] first sampling cycle: 2660004
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 2659 CXL interface:
+[S 0] 	TX usage: 0.000000 GB/s mem, 0.000000 GB/s IO
+[S 0] 	RX usage: 0.000000 GB/s mem, 0.000000 GB/s IO
+[S 0] 
+---------------------------------------
+[S 0] Phase 2659: NIC RX bandwidth of 0.018340 Gbps (1000000 cycles)
+[S 0] Phase 2659: NIC RX bandwidth of 0.000000 Gbps (1000000 cycles)
+[HERD] [HERD] [1] worker 1 exiting FF[0] worker 0 exiting FF
+
+[HERD] [1] HERD: before entering while loop
+
+[HERD] [0] HERD: before entering while loop
+
+[S 2] Instrumenting zsimMagicOp! zsim p2: xchg rcx, rcx caught!
+[S 1] Phase 2671: NIC TX bandwidth of 0.001146 Gbps (1000000 cycles)
+[S 1] Phase 2671: NIC TX bandwidth of 0.000000 Gbps (1000000 cycles)
+[S 1] Phase 3001: NIC TX bandwidth of 1.161144 Gbps (1000000 cycles)
+[S 0] Phase 3001: NIC RX bandwidth of 9.529508 Gbps (1000000 cycles)
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 7
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 3659 CXL interface:
+[S 0] 	TX usage: 0.000000 GB/s mem, 0.449184 GB/s IO
+[S 0] 	RX usage: 0.000000 GB/s mem, 3.665748 GB/s IO
+[S 0] 
+---------------------------------------
+[S 0] done with closed loop warmup!, sampling phase: 1206
+[S 2] Register values: 	RAX: -523413744, RBX: 1000, RCX: 1028, RDX: -119259746
+[S 2] Register values: 	RAX: -540207344, RBX: 1000, RCX: 1028, RDX: -119259746
+[S 2] Heartbeat target 2 reached, marking stats dump
+[S 2] Resetting heartbeat count (for periodic dumps)
+[S 2] Dumping eventual stats for process GROUP 2 (heartbeats)
+[S 1] Phase 4001: NIC TX bandwidth of 3.351615 Gbps (1000000 cycles)
+[S 0] Phase 4001: NIC RX bandwidth of 27.340336 Gbps (1000000 cycles)
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 4661 CXL interface:
+[S 0] 	TX usage: 0.000000 GB/s mem, 0.276980 GB/s IO
+[S 0] 	RX usage: 0.000000 GB/s mem, 2.341757 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 5001: NIC TX bandwidth of 2.047190 Gbps (1000000 cycles)
+[S 0] Phase 5003: NIC RX bandwidth of 16.965759 Gbps (1000000 cycles)
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 5661 CXL interface:
+[S 0] 	TX usage: 0.000000 GB/s mem, 0.186838 GB/s IO
+[S 0] 	RX usage: 0.000000 GB/s mem, 2.114460 GB/s IO
+[S 0] 
+---------------------------------------
+[S 0] Phase 6001: NIC RX bandwidth of 16.630268 Gbps (1000000 cycles)
+[S 1] Phase 6163: NIC TX bandwidth of 1.757191 Gbps (1000000 cycles)
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 6661 CXL interface:
+[S 0] 	TX usage: 0.000000 GB/s mem, 0.236842 GB/s IO
+[S 0] 	RX usage: 0.000000 GB/s mem, 2.288242 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 7001: NIC TX bandwidth of 1.383515 Gbps (1000000 cycles)
+[S 0] Phase 7001: NIC RX bandwidth of 17.753302 Gbps (1000000 cycles)
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 7
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 7661 CXL interface:
+[S 0] 	TX usage: 0.000000 GB/s mem, 0.256758 GB/s IO
+[S 0] 	RX usage: 0.000000 GB/s mem, 2.064133 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 8001: NIC TX bandwidth of 2.182447 Gbps (1000000 cycles)
+[S 0] Phase 8003: NIC RX bandwidth of 17.604074 Gbps (1000000 cycles)
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 8661 CXL interface:
+[S 0] 	TX usage: 0.000000 GB/s mem, 0.179674 GB/s IO
+[S 0] 	RX usage: 0.000000 GB/s mem, 2.338381 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 9001: NIC TX bandwidth of 1.625373 Gbps (1000000 cycles)
+[S 0] Phase 9001: NIC RX bandwidth of 17.973021 Gbps (1000000 cycles)
+[S 0] ======= Phase: 9160 totalValid: 373565 totalLines: 393216 ========
+[S 0] ====== L3 Cache is Warmed up!  Dumping the stats ======= 
+
+[S 0] Dumping the stats accumulated so far with trigger 30000
+[S 5] phase 9161 mem-1 bandwidth in use: 4.46 GB/s
+[S 5] phase 9161 mem-0 bandwidth in use: 5.54 GB/s
+[S 3] 
+---------------------------------------
+[S 3] Effective CXL Bandwidth in use: 60.000000
+[S 3] Phase 9661 CXL interface:
+[S 3] 	TX usage: 0.907753 GB/s mem, 0.256185 GB/s IO
+[S 3] 	RX usage: 0.744825 GB/s mem, 2.115463 GB/s IO
+[S 3] 
+---------------------------------------
+[S 0] Phase 10001: NIC RX bandwidth of 16.396507 Gbps (1000000 cycles)
+[S 1] Phase 10131: NIC TX bandwidth of 2.080431 Gbps (1000000 cycles)
+[S 5] phase 10161 mem-1 bandwidth in use: 1.54 GB/s
+[S 5] phase 10161 mem-0 bandwidth in use: 0.92 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 10661 CXL interface:
+[S 0] 	TX usage: 1.932405 GB/s mem, 0.170074 GB/s IO
+[S 0] 	RX usage: 1.490546 GB/s mem, 2.114398 GB/s IO
+[S 0] 
+---------------------------------------
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 7
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 1] Phase 11001: NIC TX bandwidth of 0.911263 Gbps (1000000 cycles)
+[S 0] Phase 11001: NIC RX bandwidth of 17.036255 Gbps (1000000 cycles)
+[S 3] phase 11161 mem-1 bandwidth in use: 6.15 GB/s
+[S 0] phase 11161 mem-0 bandwidth in use: 4.31 GB/s
+[S 5] 
+---------------------------------------
+[S 5] Effective CXL Bandwidth in use: 60.000000
+[S 5] Phase 11661 CXL interface:
+[S 5] 	TX usage: 2.118419 GB/s mem, 0.266215 GB/s IO
+[S 5] 	RX usage: 1.562473 GB/s mem, 2.292612 GB/s IO
+[S 5] 
+---------------------------------------
+[S 0] Phase 12002: NIC RX bandwidth of 18.010059 Gbps (1000000 cycles)
+[S 1] Phase 12023: NIC TX bandwidth of 2.291340 Gbps (1000000 cycles)
+[S 3] phase 12161 mem-0 bandwidth in use: 2.62 GB/s
+[S 4] phase 12161 mem-1 bandwidth in use: 2.46 GB/s
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 12661 CXL interface:
+[S 2] 	TX usage: 2.131457 GB/s mem, 0.168498 GB/s IO
+[S 2] 	RX usage: 1.579828 GB/s mem, 2.169722 GB/s IO
+[S 2] 
+---------------------------------------
+[S 0] Phase 13001: NIC RX bandwidth of 16.684214 Gbps (1000000 cycles)
+[S 1] Phase 13001: NIC TX bandwidth of 1.044227 Gbps (1000000 cycles)
+[S 6] phase 13161 mem-0 bandwidth in use: 0.92 GB/s
+[S 6] phase 13161 mem-1 bandwidth in use: 2.92 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 13661 CXL interface:
+[S 0] 	TX usage: 2.259854 GB/s mem, 0.206180 GB/s IO
+[S 0] 	RX usage: 1.677867 GB/s mem, 2.065754 GB/s IO
+[S 0] 
+---------------------------------------
+[S 0] Phase 14001: NIC RX bandwidth of 16.667307 Gbps (1000000 cycles)
+[S 1] Phase 14002: NIC TX bandwidth of 1.696440 Gbps (1000000 cycles)
+[S 6] phase 14161 mem-1 bandwidth in use: 2.77 GB/s
+[S 4] phase 14161 mem-0 bandwidth in use: 3.54 GB/s
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 7
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 6] 
+---------------------------------------
+[S 6] Effective CXL Bandwidth in use: 60.000000
+[S 6] Phase 14661 CXL interface:
+[S 6] 	TX usage: 2.314534 GB/s mem, 0.139985 GB/s IO
+[S 6] 	RX usage: 1.522318 GB/s mem, 2.151615 GB/s IO
+[S 6] 
+---------------------------------------
+[S 1] Phase 15001: NIC TX bandwidth of 1.366322 Gbps (1000000 cycles)
+[S 0] Phase 15004: NIC RX bandwidth of 17.350182 Gbps (1000000 cycles)
+[S 5] phase 15161 mem-0 bandwidth in use: 6.15 GB/s
+[S 4] phase 15161 mem-1 bandwidth in use: 3.23 GB/s
+[S 4] 
+---------------------------------------
+[S 4] Effective CXL Bandwidth in use: 60.000000
+[S 4] Phase 15661 CXL interface:
+[S 4] 	TX usage: 2.306205 GB/s mem, 0.207900 GB/s IO
+[S 4] 	RX usage: 1.637946 GB/s mem, 2.209249 GB/s IO
+[S 4] 
+---------------------------------------
+[S 0] Phase 16001: NIC RX bandwidth of 17.916927 Gbps (1000000 cycles)
+[S 1] Phase 16083: NIC TX bandwidth of 1.742290 Gbps (1000000 cycles)
+[S 4] phase 16161 mem-1 bandwidth in use: 2.46 GB/s
+[S 4] phase 16161 mem-0 bandwidth in use: 3.23 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 16661 CXL interface:
+[S 0] 	TX usage: 2.362121 GB/s mem, 0.174229 GB/s IO
+[S 0] 	RX usage: 1.558049 GB/s mem, 2.321716 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 17001: NIC TX bandwidth of 1.208140 Gbps (1000000 cycles)
+[S 0] Phase 17002: NIC RX bandwidth of 17.977320 Gbps (1000000 cycles)
+[S 6] phase 17161 mem-0 bandwidth in use: 5.85 GB/s
+[S 4] phase 17161 mem-1 bandwidth in use: 5.08 GB/s
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 7
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 5] 
+---------------------------------------
+[S 5] Effective CXL Bandwidth in use: 60.000000
+[S 5] Phase 17661 CXL interface:
+[S 5] 	TX usage: 2.599124 GB/s mem, 0.213631 GB/s IO
+[S 5] 	RX usage: 1.709335 GB/s mem, 2.223676 GB/s IO
+[S 5] 
+---------------------------------------
+[S 1] Phase 18001: NIC TX bandwidth of 1.916519 Gbps (1000000 cycles)
+[S 0] Phase 18001: NIC RX bandwidth of 17.404842 Gbps (1000000 cycles)
+[S 3] phase 18161 mem-1 bandwidth in use: 2.00 GB/s
+[S 4] phase 18161 mem-0 bandwidth in use: 3.69 GB/s
+[S 6] 
+---------------------------------------
+[S 6] Effective CXL Bandwidth in use: 60.000000
+[S 6] Phase 18661 CXL interface:
+[S 6] 	TX usage: 2.464512 GB/s mem, 0.179530 GB/s IO
+[S 6] 	RX usage: 1.687359 GB/s mem, 2.054202 GB/s IO
+[S 6] 
+---------------------------------------
+[S 1] Phase 19001: NIC TX bandwidth of 1.398417 Gbps (1000000 cycles)
+[S 0] Phase 19002: NIC RX bandwidth of 16.647533 Gbps (1000000 cycles)
+[S 5] phase 19161 mem-0 bandwidth in use: 1.54 GB/s
+[S 3] phase 19161 mem-1 bandwidth in use: 1.85 GB/s
+[POINTER_CHASER] size of pc_node: 256 bytes,  num cacheblocks in each node [MLP]: 4
+[POINTER_CHASER] memalign returned. Each pc_node is on a separate cacheline
+[POINTER_CHASER] size of pc_node: 256 bytes,  num cacheblocks in each node [MLP]: 4
+[POINTER_CHASER] memalign returned. Each pc_node is on a separate cacheline
+[POINTER_CHASER] size of pc_node: 256 bytes,  num cacheblocks in each node [MLP]: 4
+[POINTER_CHASER] memalign returned. Each pc_node is on a separate cacheline
+[S 4] Load exceeded threshold! Clamping the latency to 1000ns
+[POINTER_CHASER] size of pc_node: 256 bytes,  num cacheblocks in each node [MLP]: 4
+[POINTER_CHASER] memalign returned. Each pc_node is on a separate cacheline
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 6] Load exceeded threshold! Clamping the latency to 1000ns
+[S 5] 
+---------------------------------------
+[S 5] Effective CXL Bandwidth in use: 60.000000
+[S 5] Phase 19661 CXL interface:
+[S 5] 	TX usage: 5.451210 GB/s mem, 0.264925 GB/s IO
+[S 5] 	RX usage: 4.495118 GB/s mem, 2.289988 GB/s IO
+[S 5] 
+---------------------------------------
+[S 6] Load exceeded threshold! Clamping the latency to 1000ns
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 4] Load exceeded threshold! Clamping the latency to 1000ns
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 4] Load exceeded threshold! Clamping the latency to 1000ns
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 6] Load exceeded threshold! Clamping the latency to 1000ns
+[S 4] Load exceeded threshold! Clamping the latency to 1000ns
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 5] Load exceeded threshold! Clamping the latency to 1000ns
+[S 0] Phase 20001: NIC RX bandwidth of 18.043873 Gbps (1000000 cycles)
+[S 1] Phase 20001: NIC TX bandwidth of 2.172131 Gbps (1000000 cycles)
+[S 6] Load exceeded threshold! Clamping the latency to 1000ns
+[S 6] Load exceeded threshold! Clamping the latency to 1000ns
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 5] Load exceeded threshold! Clamping the latency to 1000ns
+[S 6] Load exceeded threshold! Clamping the latency to 1000ns
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 7
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 0] phase 20161 mem-0 bandwidth in use: 16.77 GB/s
+[S 0] phase 20161 mem-1 bandwidth in use: 20.92 GB/s
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 5] Load exceeded threshold! Clamping the latency to 1000ns
+[S 2] Load exceeded threshold! Clamping the latency to 1000ns
+[S 5] Load exceeded threshold! Clamping the latency to 1000ns
+[S 5] Load exceeded threshold! Clamping the latency to 1000ns
+[S 6] Load exceeded threshold! Clamping the latency to 1000ns
+[S 6] Load exceeded threshold! Clamping the latency to 1000ns
+[S 5] Load exceeded threshold! Clamping the latency to 1000ns
+[S 6] Load exceeded threshold! Clamping the latency to 1000ns
+[S 2] Load exceeded threshold! Clamping the latency to 1000ns
+[S 5] Load exceeded threshold! Clamping the latency to 1000ns
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 4] 
+---------------------------------------
+[S 4] Effective CXL Bandwidth in use: 60.000000
+[S 4] Phase 20661 CXL interface:
+[S 4] 	TX usage: 13.142269 GB/s mem, 0.174945 GB/s IO
+[S 4] 	RX usage: 12.642650 GB/s mem, 2.269382 GB/s IO
+[S 4] 
+---------------------------------------
+[POINTER_CHASER] done init, Exiting FF
+
+[S 4] Load exceeded threshold! Clamping the latency to 1000ns
+[S 3] Load exceeded threshold! Clamping the latency to 1000ns
+[S 0] Load exceeded threshold! Clamping the latency to 1000ns
+[POINTER_CHASER] done init, Exiting FF
+
+[S 0] Phase 21001: NIC RX bandwidth of 18.084135 Gbps (1000000 cycles)
+[S 1] Phase 21002: NIC TX bandwidth of 1.281500 Gbps (1000000 cycles)
+[POINTER_CHASER] done init, Exiting FF
+
+[POINTER_CHASER] done init, Exiting FF
+
+[S 4] phase 21161 mem-1 bandwidth in use: 17.23 GB/s
+[S 3] phase 21161 mem-0 bandwidth in use: 29.85 GB/s
+[S 5] 
+---------------------------------------
+[S 5] Effective CXL Bandwidth in use: 60.000000
+[S 5] Phase 21661 CXL interface:
+[S 5] 	TX usage: 10.755361 GB/s mem, 0.189560 GB/s IO
+[S 5] 	RX usage: 11.388660 GB/s mem, 2.122332 GB/s IO
+[S 5] 
+---------------------------------------
+[S 0] Phase 22003: NIC RX bandwidth of 16.709719 Gbps (1000000 cycles)
+[S 1] Phase 22070: NIC TX bandwidth of 1.180630 Gbps (1000000 cycles)
+[S 6] phase 22161 mem-1 bandwidth in use: 19.23 GB/s
+[S 5] phase 22161 mem-0 bandwidth in use: 11.85 GB/s
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 7
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 5] 
+---------------------------------------
+[S 5] Effective CXL Bandwidth in use: 60.000000
+[S 5] Phase 22661 CXL interface:
+[S 5] 	TX usage: 8.093444 GB/s mem, 0.161907 GB/s IO
+[S 5] 	RX usage: 8.406512 GB/s mem, 2.093855 GB/s IO
+[S 5] 
+---------------------------------------
+[S 1] Phase 23001: NIC TX bandwidth of 1.401855 Gbps (1000000 cycles)
+[S 0] Phase 23001: NIC RX bandwidth of 17.273239 Gbps (1000000 cycles)
+[S 6] phase 23161 mem-1 bandwidth in use: 8.46 GB/s
+[S 3] phase 23161 mem-0 bandwidth in use: 11.38 GB/s
+[S 5] 
+---------------------------------------
+[S 5] Effective CXL Bandwidth in use: 60.000000
+[S 5] Phase 23661 CXL interface:
+[S 5] 	TX usage: 7.195541 GB/s mem, 0.147722 GB/s IO
+[S 5] 	RX usage: 7.294405 GB/s mem, 2.144872 GB/s IO
+[S 5] 
+---------------------------------------
+[S 0] Phase 24001: NIC RX bandwidth of 16.103428 Gbps (1000000 cycles)
+[S 1] Phase 24008: NIC TX bandwidth of 1.390393 Gbps (1000000 cycles)
+[S 6] phase 24161 mem-0 bandwidth in use: 7.85 GB/s
+[S 2] phase 24161 mem-1 bandwidth in use: 12.46 GB/s
+[S 6] 
+---------------------------------------
+[S 6] Effective CXL Bandwidth in use: 60.000000
+[S 6] Phase 24661 CXL interface:
+[S 6] 	TX usage: 5.851643 GB/s mem, 0.210479 GB/s IO
+[S 6] 	RX usage: 6.929721 GB/s mem, 2.150495 GB/s IO
+[S 6] 
+---------------------------------------
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 7
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 0] Phase 25001: NIC RX bandwidth of 17.792488 Gbps (1000000 cycles)
+[S 1] Phase 25001: NIC TX bandwidth of 1.337666 Gbps (1000000 cycles)
+[S 5] phase 25161 mem-0 bandwidth in use: 12.00 GB/s
+[S 4] phase 25161 mem-1 bandwidth in use: 9.54 GB/s
+[S 5] 
+---------------------------------------
+[S 5] Effective CXL Bandwidth in use: 60.000000
+[S 5] Phase 25661 CXL interface:
+[S 5] 	TX usage: 3.968437 GB/s mem, 0.144570 GB/s IO
+[S 5] 	RX usage: 6.334856 GB/s mem, 2.137502 GB/s IO
+[S 5] 
+---------------------------------------
+[S 1] Phase 26001: NIC TX bandwidth of 1.502725 Gbps (1000000 cycles)
+[S 0] Phase 26001: NIC RX bandwidth of 16.501890 Gbps (1000000 cycles)
+[S 6] phase 26161 mem-0 bandwidth in use: 6.15 GB/s
+[S 4] phase 26161 mem-1 bandwidth in use: 11.38 GB/s
+[S 4] 
+---------------------------------------
+[S 4] Effective CXL Bandwidth in use: 60.000000
+[S 4] Phase 26661 CXL interface:
+[S 4] 	TX usage: 2.941779 GB/s mem, 0.197727 GB/s IO
+[S 4] 	RX usage: 6.398132 GB/s mem, 2.138003 GB/s IO
+[S 4] 
+---------------------------------------
+[S 0] Phase 27001: NIC RX bandwidth of 16.859661 Gbps (1000000 cycles)
+[S 1] Phase 27002: NIC TX bandwidth of 1.451144 Gbps (1000000 cycles)
+[S 6] phase 27161 mem-1 bandwidth in use: 7.08 GB/s
+[S 5] phase 27161 mem-0 bandwidth in use: 2.46 GB/s
+[S 6] 
+---------------------------------------
+[S 6] Effective CXL Bandwidth in use: 60.000000
+[S 6] Phase 27661 CXL interface:
+[S 6] 	TX usage: 2.209276 GB/s mem, 0.140701 GB/s IO
+[S 6] 	RX usage: 6.134299 GB/s mem, 2.196014 GB/s IO
+[S 6] 
+---------------------------------------
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 7
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 1] Phase 28001: NIC TX bandwidth of 1.015571 Gbps (1000000 cycles)
+[S 0] Phase 28001: NIC RX bandwidth of 17.661602 Gbps (1000000 cycles)
+[S 6] phase 28161 mem-1 bandwidth in use: 5.38 GB/s
+[S 3] phase 28161 mem-0 bandwidth in use: 14.00 GB/s
+[S 5] 
+---------------------------------------
+[S 5] Effective CXL Bandwidth in use: 60.000000
+[S 5] Phase 28661 CXL interface:
+[S 5] 	TX usage: 1.936506 GB/s mem, 0.121215 GB/s IO
+[S 5] 	RX usage: 5.857231 GB/s mem, 2.297734 GB/s IO
+[S 5] 
+---------------------------------------
+[S 1] Phase 29001: NIC TX bandwidth of 1.378931 Gbps (1000000 cycles)
+[S 0] Phase 29002: NIC RX bandwidth of 18.233004 Gbps (1000000 cycles)
+[S 6] phase 29161 mem-1 bandwidth in use: 5.85 GB/s
+[S 4] phase 29161 mem-0 bandwidth in use: 6.15 GB/s
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 29661 CXL interface:
+[S 2] 	TX usage: 1.859797 GB/s mem, 0.257761 GB/s IO
+[S 2] 	RX usage: 6.724633 GB/s mem, 2.115526 GB/s IO
+[S 2] 
+---------------------------------------
+[S 1] Phase 30001: NIC TX bandwidth of 2.212249 Gbps (1000000 cycles)
+[S 0] Phase 30001: NIC RX bandwidth of 16.705061 Gbps (1000000 cycles)
+[S 6] phase 30161 mem-0 bandwidth in use: 6.15 GB/s
+[S 6] phase 30161 mem-1 bandwidth in use: 13.38 GB/s
+[S 4] 
+---------------------------------------
+[S 4] Effective CXL Bandwidth in use: 60.000000
+[S 4] Phase 30661 CXL interface:
+[S 4] 	TX usage: 1.760092 GB/s mem, 0.238705 GB/s IO
+[S 4] 	RX usage: 6.420144 GB/s mem, 2.097974 GB/s IO
+[S 4] 
+---------------------------------------
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 7
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 1] Phase 31001: NIC TX bandwidth of 1.836282 Gbps (1000000 cycles)
+[S 0] Phase 31001: NIC RX bandwidth of 17.348749 Gbps (1000000 cycles)
+[S 6] phase 31161 mem-0 bandwidth in use: 9.38 GB/s
+[S 5] phase 31161 mem-1 bandwidth in use: 3.54 GB/s
+[S 3] 
+---------------------------------------
+[S 3] Effective CXL Bandwidth in use: 60.000000
+[S 3] Phase 31661 CXL interface:
+[S 3] 	TX usage: 1.677563 GB/s mem, 0.221511 GB/s IO
+[S 3] 	RX usage: 6.438197 GB/s mem, 2.283558 GB/s IO
+[S 3] 
+---------------------------------------
+[S 1] Phase 32001: NIC TX bandwidth of 1.299840 Gbps (1000000 cycles)
+[S 0] Phase 32001: NIC RX bandwidth of 17.735678 Gbps (1000000 cycles)
+[S 6] phase 32161 mem-1 bandwidth in use: 5.54 GB/s
+[S 4] phase 32161 mem-0 bandwidth in use: 4.15 GB/s
+
+Summary: 
+[POINTER_CHASER] Number of pointers chased: 45046
+[POINTER_CHASER] Number of cacheblocks(64B) fetched: 180184
+[POINTER_CHASER] total data fetched (in Bytes): 11531776
+[POINTER_CHASER] cycles elapsed: 11479740
+[S 3] Thread 0 finished
+
+Summary: 
+[POINTER_CHASER] Number of pointers chased: 45046
+[POINTER_CHASER] Number of cacheblocks(64B) fetched: 180184
+[POINTER_CHASER] total data fetched (in Bytes): 11531776
+
+[POINTER_CHASER] cycles elapsed: 11438070
+Summary: 
+[POINTER_CHASER] Number of pointers chased: 45046
+[POINTER_CHASER] Number of cacheblocks(64B) fetched: 180184
+[POINTER_CHASER] total data fetched (in Bytes): 11531776
+[S 5] Thread 0 finished
+
+Summary: 
+[POINTER_CHASER] Number of pointers chased: 45046
+[POINTER_CHASER] Number of cacheblocks(64B) fetched: 180184
+[POINTER_CHASER] total data fetched (in Bytes): 11531776
+[POINTER_CHASER] cycles elapsed: 11551344
+[S 4] Thread 0 finished
+[POINTER_CHASER] cycles elapsed: 11414802
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 32661 CXL interface:
+[S 2] 	TX usage: 1.419461 GB/s mem, 0.156032 GB/s IO
+[S 2] 	RX usage: 5.079559 GB/s mem, 2.212375 GB/s IO
+[S 2] 
+---------------------------------------
+[S 6] Thread 0 finished
+[S 1] Phase 33001: NIC TX bandwidth of 1.335373 Gbps (1000000 cycles)
+[S 0] Phase 33003: NIC RX bandwidth of 17.513807 Gbps (1000000 cycles)
+[S 2] phase 33161 mem-0 bandwidth in use: 0.31 GB/s
+[S 2] phase 33161 mem-1 bandwidth in use: 1.38 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 33661 CXL interface:
+[S 0] 	TX usage: 0.269260 GB/s mem, 0.200306 GB/s IO
+[S 0] 	RX usage: 0.737088 GB/s mem, 2.232040 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 34001: NIC TX bandwidth of 1.532527 Gbps (1000000 cycles)
+[S 0] Phase 34001: NIC RX bandwidth of 17.308487 Gbps (1000000 cycles)
+[S 0] phase 34176 mem-1 bandwidth in use: 0.03 GB/s
+[S 0] phase 34176 mem-0 bandwidth in use: 0.04 GB/s
+[S 3] Finished, code 0
+[H] Child 174170 done
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 6
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 5] Finished, code 0
+[H] Child 174172 done
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 5
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 34663 CXL interface:
+[S 2] 	TX usage: 0.240320 GB/s mem, 0.159582 GB/s IO
+[S 2] 	RX usage: 0.709896 GB/s mem, 2.186268 GB/s IO
+[S 2] 
+---------------------------------------
+[S 4] Finished, code 0
+[H] Child 174171 done
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 4
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 6] Finished, code 0
+[H] Child 174173 done
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 3
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 1] Phase 35001: NIC TX bandwidth of 1.479800 Gbps (1000000 cycles)
+[S 0] Phase 35001: NIC RX bandwidth of 18.303139 Gbps (1000000 cycles)
+[S 2] phase 35176 mem-0 bandwidth in use: 1.38 GB/s
+[S 2] phase 35176 mem-1 bandwidth in use: 0.31 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 35663 CXL interface:
+[S 0] 	TX usage: 0.222801 GB/s mem, 0.259481 GB/s IO
+[S 0] 	RX usage: 0.813277 GB/s mem, 2.188393 GB/s IO
+[S 0] 
+---------------------------------------
+[S 0] Phase 36002: NIC RX bandwidth of 16.444721 Gbps (1000000 cycles)
+[S 1] Phase 36066: NIC TX bandwidth of 1.930274 Gbps (1000000 cycles)
+[S 2] phase 36176 mem-1 bandwidth in use: 2.00 GB/s
+[S 2] phase 36176 mem-0 bandwidth in use: 0.15 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 36664 CXL interface:
+[S 0] 	TX usage: 0.109267 GB/s mem, 0.141133 GB/s IO
+[S 0] 	RX usage: 0.340720 GB/s mem, 2.105674 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 37001: NIC TX bandwidth of 1.186362 Gbps (1000000 cycles)
+[S 0] Phase 37001: NIC RX bandwidth of 16.872986 Gbps (1000000 cycles)
+[S 0] phase 37184 mem-0 bandwidth in use: 0.04 GB/s
+[S 0] phase 37184 mem-1 bandwidth in use: 0.01 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 37665 CXL interface:
+[S 0] 	TX usage: 0.099445 GB/s mem, 0.167184 GB/s IO
+[S 0] 	RX usage: 0.288100 GB/s mem, 2.239857 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 38001: NIC TX bandwidth of 1.633397 Gbps (1000000 cycles)
+[S 0] Phase 38003: NIC RX bandwidth of 17.974812 Gbps (1000000 cycles)
+[S 2] phase 38184 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] phase 38184 mem-0 bandwidth in use: 0.15 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 38667 CXL interface:
+[S 0] 	TX usage: 0.055142 GB/s mem, 0.239802 GB/s IO
+[S 0] 	RX usage: 0.195992 GB/s mem, 2.137784 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 39001: NIC TX bandwidth of 1.795017 Gbps (1000000 cycles)
+[S 0] Phase 39001: NIC RX bandwidth of 17.088408 Gbps (1000000 cycles)
+[S 2] phase 39184 mem-1 bandwidth in use: 0.02 GB/s
+[S 2] phase 39184 mem-0 bandwidth in use: 0.31 GB/s
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 39667 CXL interface:
+[S 2] 	TX usage: 0.040602 GB/s mem, 0.267648 GB/s IO
+[S 2] 	RX usage: 0.143173 GB/s mem, 2.262639 GB/s IO
+[S 2] 
+---------------------------------------
+[S 1] Phase 40001: NIC TX bandwidth of 2.423158 Gbps (1000000 cycles)
+[S 0] Phase 40001: NIC RX bandwidth of 17.496183 Gbps (1000000 cycles)
+[S 2] phase 40184 mem-1 bandwidth in use: 0.15 GB/s
+[S 2] phase 40184 mem-0 bandwidth in use: 0.00 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 40667 CXL interface:
+[S 0] 	TX usage: 0.035211 GB/s mem, 0.300889 GB/s IO
+[S 0] 	RX usage: 0.107872 GB/s mem, 2.068879 GB/s IO
+[S 0] 
+---------------------------------------
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 3
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 1] Phase 41001: NIC TX bandwidth of 1.791578 Gbps (1000000 cycles)
+[S 0] Phase 41002: NIC RX bandwidth of 16.379601 Gbps (1000000 cycles)
+[S 2] phase 41185 mem-1 bandwidth in use: 0.08 GB/s
+[S 2] phase 41185 mem-0 bandwidth in use: 0.00 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 41667 CXL interface:
+[S 0] 	TX usage: 0.022495 GB/s mem, 0.173369 GB/s IO
+[S 0] 	RX usage: 0.093562 GB/s mem, 2.177280 GB/s IO
+[S 0] 
+---------------------------------------
+[S 0] Phase 42002: NIC RX bandwidth of 17.095215 Gbps (1000000 cycles)
+[S 1] Phase 42044: NIC TX bandwidth of 1.780116 Gbps (1000000 cycles)
+[S 2] phase 42235 mem-0 bandwidth in use: 0.00 GB/s
+[S 2] phase 42235 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 42667 CXL interface:
+[S 2] 	TX usage: 0.009904 GB/s mem, 0.202885 GB/s IO
+[S 2] 	RX usage: 0.074649 GB/s mem, 2.195888 GB/s IO
+[S 2] 
+---------------------------------------
+[S 1] Phase 43001: NIC TX bandwidth of 1.898179 Gbps (1000000 cycles)
+[S 0] Phase 43002: NIC RX bandwidth of 17.474621 Gbps (1000000 cycles)
+[S 2] phase 43235 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] phase 43236 mem-0 bandwidth in use: 0.08 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 43669 CXL interface:
+[S 0] 	TX usage: 0.009205 GB/s mem, 0.272404 GB/s IO
+[S 0] 	RX usage: 0.061559 GB/s mem, 2.100579 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 44001: NIC TX bandwidth of 2.371577 Gbps (1000000 cycles)
+[S 0] Phase 44001: NIC RX bandwidth of 16.464851 Gbps (1000000 cycles)
+[S 2] phase 44235 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] phase 44237 mem-0 bandwidth in use: 0.15 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 44669 CXL interface:
+[S 0] 	TX usage: 0.011409 GB/s mem, 0.302465 GB/s IO
+[S 0] 	RX usage: 0.059694 GB/s mem, 2.114837 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 45001: NIC TX bandwidth of 1.963515 Gbps (1000000 cycles)
+[S 0] Phase 45001: NIC RX bandwidth of 17.092707 Gbps (1000000 cycles)
+[S 2] phase 45259 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] phase 45263 mem-0 bandwidth in use: 0.00 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 45669 CXL interface:
+[S 0] 	TX usage: 0.007379 GB/s mem, 0.221225 GB/s IO
+[S 0] 	RX usage: 0.042053 GB/s mem, 2.126326 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 46001: NIC TX bandwidth of 1.882131 Gbps (1000000 cycles)
+[S 0] Phase 46001: NIC RX bandwidth of 16.724834 Gbps (1000000 cycles)
+[S 2] phase 46260 mem-1 bandwidth in use: 0.08 GB/s
+[S 2] phase 46268 mem-0 bandwidth in use: 0.00 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 46669 CXL interface:
+[S 0] 	TX usage: 0.008400 GB/s mem, 0.294584 GB/s IO
+[S 0] 	RX usage: 0.052673 GB/s mem, 2.237476 GB/s IO
+[S 0] 
+---------------------------------------
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 3
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 1] Phase 47001: NIC TX bandwidth of 2.684501 Gbps (1000000 cycles)
+[S 0] Phase 47001: NIC RX bandwidth of 18.489761 Gbps (1000000 cycles)
+[S 2] phase 47287 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] phase 47287 mem-0 bandwidth in use: 0.00 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 47669 CXL interface:
+[S 0] 	TX usage: 0.010603 GB/s mem, 0.260770 GB/s IO
+[S 0] 	RX usage: 0.065336 GB/s mem, 2.359739 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 48001: NIC TX bandwidth of 1.853475 Gbps (1000000 cycles)
+[S 0] Phase 48003: NIC RX bandwidth of 18.354935 Gbps (1000000 cycles)
+[S 2] phase 48298 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] phase 48315 mem-0 bandwidth in use: 0.00 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 48669 CXL interface:
+[S 0] 	TX usage: 0.009940 GB/s mem, 0.287134 GB/s IO
+[S 0] 	RX usage: 0.050775 GB/s mem, 2.214058 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 49001: NIC TX bandwidth of 2.329166 Gbps (1000000 cycles)
+[S 0] Phase 49001: NIC RX bandwidth of 17.823437 Gbps (1000000 cycles)
+[S 2] phase 49299 mem-1 bandwidth in use: 0.08 GB/s
+[S 2] phase 49316 mem-0 bandwidth in use: 0.00 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 49669 CXL interface:
+[S 0] 	TX usage: 0.009045 GB/s mem, 0.266645 GB/s IO
+[S 0] 	RX usage: 0.061342 GB/s mem, 2.285618 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 50001: NIC TX bandwidth of 1.851183 Gbps (1000000 cycles)
+[S 0] Phase 50002: NIC RX bandwidth of 17.659811 Gbps (1000000 cycles)
+[S 2] phase 50300 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] phase 50317 mem-0 bandwidth in use: 0.08 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 50670 CXL interface:
+[S 0] 	TX usage: 0.004276 GB/s mem, 0.277257 GB/s IO
+[S 0] 	RX usage: 0.034192 GB/s mem, 2.241538 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 51001: NIC TX bandwidth of 1.970392 Gbps (1000000 cycles)
+[S 0] Phase 51001: NIC RX bandwidth of 17.771641 Gbps (1000000 cycles)
+[S 2] phase 51311 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] phase 51318 mem-0 bandwidth in use: 0.08 GB/s
+[S 0] 
+---------------------------------------
+[S 0] Effective CXL Bandwidth in use: 60.000000
+[S 0] Phase 51670 CXL interface:
+[S 0] 	TX usage: 0.004030 GB/s mem, 0.147006 GB/s IO
+[S 0] 	RX usage: 0.034835 GB/s mem, 2.149555 GB/s IO
+[S 0] 
+---------------------------------------
+[S 1] Phase 52001: NIC TX bandwidth of 1.381223 Gbps (1000000 cycles)
+[S 0] Phase 52001: NIC RX bandwidth of 17.659452 Gbps (1000000 cycles)
+[S 0] all packets sent at sampling phase 49202, mem_bw_len: 0
+[S 2] phase 52312 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] phase 52319 mem-0 bandwidth in use: 0.08 GB/s
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 52670 CXL interface:
+[S 2] 	TX usage: 0.005695 GB/s mem, 0.250597 GB/s IO
+[S 2] 	RX usage: 0.041068 GB/s mem, 1.193669 GB/s IO
+[S 2] 
+---------------------------------------
+[S 1] Phase 53044: NIC TX bandwidth of 1.820234 Gbps (1000000 cycles)
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 3
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 2] phase 53318 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] phase 53319 mem-0 bandwidth in use: 0.00 GB/s
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 53670 CXL interface:
+[S 2] 	TX usage: 0.004621 GB/s mem, 0.213345 GB/s IO
+[S 2] 	RX usage: 0.040154 GB/s mem, 0.000000 GB/s IO
+[S 2] 
+---------------------------------------
+[S 1] Phase 54047: NIC TX bandwidth of 1.636835 Gbps (1000000 cycles)
+[S 2] phase 54319 mem-0 bandwidth in use: 0.08 GB/s
+[S 2] phase 54392 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 54670 CXL interface:
+[S 2] 	TX usage: 0.003994 GB/s mem, 0.189417 GB/s IO
+[S 2] 	RX usage: 0.024483 GB/s mem, 0.000000 GB/s IO
+[S 2] 
+---------------------------------------
+[S 1] Phase 55001: NIC TX bandwidth of 2.001341 Gbps (1000000 cycles)
+[S 2] phase 55319 mem-0 bandwidth in use: 0.03 GB/s
+[S 2] phase 55392 mem-1 bandwidth in use: 0.08 GB/s
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 55671 CXL interface:
+[S 2] 	TX usage: 0.005081 GB/s mem, 0.248200 GB/s IO
+[S 2] 	RX usage: 0.045732 GB/s mem, 0.000000 GB/s IO
+[S 2] 
+---------------------------------------
+[S 1] Phase 56001: NIC TX bandwidth of 1.758337 Gbps (1000000 cycles)
+[S 2] phase 56319 mem-0 bandwidth in use: 0.15 GB/s
+[S 2] phase 56393 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 56837 CXL interface:
+[S 2] 	TX usage: 0.002212 GB/s mem, 0.211480 GB/s IO
+[S 2] 	RX usage: 0.019907 GB/s mem, 0.000000 GB/s IO
+[S 2] 
+---------------------------------------
+[S 1] Phase 57001: NIC TX bandwidth of 1.953198 Gbps (1000000 cycles)
+[S 2] phase 57362 mem-0 bandwidth in use: 0.00 GB/s
+[S 2] phase 57400 mem-1 bandwidth in use: 0.00 GB/s
+[S 1] Phase 58024: NIC TX bandwidth of 1.439681 Gbps (1000000 cycles)
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 58028 CXL interface:
+[S 2] 	TX usage: 0.004947 GB/s mem, 0.210169 GB/s IO
+[S 2] 	RX usage: 0.038512 GB/s mem, 0.000000 GB/s IO
+[S 2] 
+---------------------------------------
+[S 2] phase 58381 mem-0 bandwidth in use: 0.00 GB/s
+[S 2] phase 58406 mem-1 bandwidth in use: 0.00 GB/s
+[S 1] Phase 59001: NIC TX bandwidth of 2.372723 Gbps (1000000 cycles)
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 59045 CXL interface:
+[S 2] 	TX usage: 0.001920 GB/s mem, 0.308398 GB/s IO
+[S 2] 	RX usage: 0.015867 GB/s mem, 0.000000 GB/s IO
+[S 2] 
+---------------------------------------
+[S 2] phase 59420 mem-1 bandwidth in use: 0.00 GB/s
+[S 2] phase 59441 mem-0 bandwidth in use: 0.00 GB/s
+[S 1] Phase 60001: NIC TX bandwidth of 0.680868 Gbps (1000000 cycles)
+[S 2] 
+---------------------------------------
+[S 2] Effective CXL Bandwidth in use: 60.000000
+[S 2] Phase 60321 CXL interface:
+[S 2] 	TX usage: 0.000912 GB/s mem, 0.109931 GB/s IO
+[S 2] 	RX usage: 0.008211 GB/s mem, 0.000000 GB/s IO
+[S 2] 
+---------------------------------------
+[S 2] phase 60496 mem-0 bandwidth in use: 0.00 GB/s
+[S 2] phase 60498 mem-1 bandwidth in use: 0.00 GB/s
+[S 1] all packets received
+[S 2] Instrumenting zsimMagicOp! zsim p2: xchg rcx, rcx caught!
+[S 2] Register values: 	RAX: -523413744, RBX: 26382, RCX: 1028, RDX: -119259746
+[S 2] Register values: 	RAX: -540207344, RBX: 23618, RCX: 1028, RDX: -119259746
+[S 2] Heartbeat target 2 reached, marking stats dump
+[S 2] Resetting heartbeat count (for periodic dumps)
+[S 2] Dumping eventual stats for process GROUP 2 (heartbeats)
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 3
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 2, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 3
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[HERD] [1] HERD worker: requests serviced:23618
+[S 2] proc: 2 network core 4 de-registration: nicInfo->registered_core_count: 1
+[S 2] #reg_net_core 1, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[S 2] proc 2 network core 4 deregistered with NIC at cycle 60588000
+[HERD] [0] HERD worker: requests serviced:26382
+[S 2] proc: 2 network core 3 de-registration: nicInfo->registered_core_count: 0
+[S 2] #reg_net_core 0, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[S 0] ooo_core.cpp - turn off nic procs
+[S 2] proc 2 network core 3 deregistered with NIC at cycle 60594000
+[NIC_EGR_PROXY_APP] nic egress proxy app - terminating
+[NIC_INGR_PROXY_APP] nic ingress proxy app - terminating
+[S 2] Thread 2 finished
+[S 2] Thread 3 finished
+[S 2] WARN: External futex wakes? (0/0)
+[S 1] Thread 0 finished
+[S 0] Thread 0 finished
+[S 2] Thread 0 finished
+[S 1] Finished, code 0
+[H] Child 174168 done
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 2
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 0, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 2
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 0] Finished, code 0
+[S 0] Delaying termination until all other processes finish
+[S 2] Finished, code 0
+[H] Child 174169 done
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 0, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 1
+[H] ----------------------------------------------------------------------
+[H] Printing the Heatbeat information
+[S 0] All other processes done, terminating
+[S 0] Dumping termination stats
+[S 0] Finished scheduler watchdog thread
+[H] Child 174167 done
+[H]  [build/opt/zsim_harness.cpp] Waking up, secs elapsed 1
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:808:  nicInfo->nic_egress_proc_on: 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:809:  nicInfo->nic_ingress_proc_on: 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:810:  nicInfo->nic_init_done: 0
+[H] DEBUG in main() at build/opt/zsim_harness.cpp:811:  #reg_net_core 0, #exp_net_core 2, #reg_non_net_core 0, #exp_non_net_core 0
+[H] Active procs running: 0
+[H] ----------------------------------------------------------------------
+sim elapsed time: 45.3865s
+Dumping IR_SR and memory stats here
+[H] sampling phase count: 49202
+average interval: 990
+NF0 average interval: 990
+[H] All children done, exiting

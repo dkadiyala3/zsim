@@ -88,25 +88,45 @@ uint64_t Cache::access(MemReq& req) {
 
                 req.clear(MemReq::INGR_EVCT);
                 req.clear(MemReq::EGR_EVCT);
-                int i=3;
+
                 glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
-                while (i < nicInfo->expected_core_count + 3){
-                    Address base_ing = (Address)(nicInfo->nic_elem[i].recv_buf) >> lineBits;
-                    uint64_t size_ing = nicInfo->recv_buf_pool_size; 
-                    Address top_ing = ((Address)(nicInfo->nic_elem[i].recv_buf) + size_ing) >> lineBits;
-                    Address base_egr = (Address)(nicInfo->nic_elem[i].lbuf) >> lineBits;
-                    uint64_t size_egr = 256*nicInfo->forced_packet_size;
-                    Address top_egr = ((Address)(nicInfo->nic_elem[i].lbuf) + size_egr) >> lineBits;
-                    if (wbLineAddr >= base_ing && wbLineAddr <= top_ing) {
-                        req.set(MemReq::INGR_EVCT);
-                        break;
+                //if(nicInfo->isContinuousInjectionEnabled){
+
+                //    uint64_t buf_size = nicInfo->recv_buf_pool_size;
+                //    Address base_ing = (Address) (nicInfo->nic_elem[0].recv_buf) >> lineBits;
+                //    Address top_ing = ((Address) (nicInfo->nic_elem[0].recv_buf) + buf_size) >> lineBits;
+
+                //    Address base_egr = (Address) (nicInfo->nic_elem[1].recv_buf) >> lineBits;
+                //    Address top_egr = ((Address) (nicInfo->nic_elem[1].recv_buf) + buf_size) >> lineBits;
+
+                //    if (wbLineAddr >= base_ing && wbLineAddr <= top_ing)
+                //        req.set(MemReq::INGR_EVCT);
+
+                //    if (wbLineAddr >= base_egr && wbLineAddr <= top_egr)
+                //        req.set(MemReq::EGR_EVCT);
+
+                //}else {
+                    int i=3;
+                    while (i < nicInfo->expected_core_count+3) {
+                        Address base_ing = (Address) (nicInfo->nic_elem[i].recv_buf) >> lineBits;
+                        uint64_t size_ing = nicInfo->recv_buf_pool_size;
+                        Address top_ing = ((Address) (nicInfo->nic_elem[i].recv_buf) + size_ing) >> lineBits;
+                        Address base_egr = (Address) (nicInfo->nic_elem[i].lbuf) >> lineBits;
+                        uint64_t size_egr = 256 * nicInfo->forced_packet_size;
+                        Address top_egr = ((Address) (nicInfo->nic_elem[i].lbuf) + size_egr) >> lineBits;
+                        if (wbLineAddr >= base_ing && wbLineAddr <= top_ing) {
+                            req.set(MemReq::INGR_EVCT);
+                            break;
+                        }
+                        if (wbLineAddr >= base_egr && wbLineAddr <= top_egr) {
+                            req.set(MemReq::EGR_EVCT);
+                            break;
+                        }
+                        i++;
                     }
-                    if (wbLineAddr >= base_egr && wbLineAddr <= top_egr) {
-                        req.set(MemReq::EGR_EVCT);
-                        break;
-                    }
-                    i++;
-                }
+                //}
+
+
                 //Evictions are not in the critical path in any sane implementation -- we do not include their delays
                 //NOTE: We might be "evicting" an invalid line for all we know. Coherence controllers will know what to do
                 

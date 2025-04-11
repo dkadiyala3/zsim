@@ -38,11 +38,9 @@ int main() {
 	//int setresult = pthread_setaffinity_np(pid, sizeof(cpuset), &cpuset);
 
 
+
 	bool* nic_proc_on;
-
 	register_buffer((void*)(&nic_proc_on), (void*)0xB);
-
-	//std::cout<<"pid: "<<pid<<", setresult: " <<setresult<<std::endl;
 
     std::cout<<"[NIC_INGR_PROXY_APP] nic ingress proxy app - starting"<<std::endl<<std::flush;
 	int dummy=0;

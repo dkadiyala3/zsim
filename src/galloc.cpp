@@ -55,6 +55,7 @@ struct gm_segment {
     volatile void* secondary_regp; //secondary data structure, used to exchange information between harness and initializing process
 	volatile void* nic_regp;
     volatile void* lg_p;
+    volatile void* lc_p; // Added by Divya to replicate independent load consumer behavior
     mspace mspace_ptr;
 
     PAD();
@@ -217,6 +218,17 @@ void* gm_get_lg_ptr() {
     assert(GM);
     assert(GM->lg_p);
     return const_cast<void*>(GM->lg_p);  // devolatilize
+}
+void gm_set_lc_ptr(void* ptr) { // Added by Divya.
+    assert(GM);
+    assert(GM->lc_p == nullptr);
+    GM->lc_p = ptr;
+}
+
+void* gm_get_lc_ptr() { // Added by Divya.
+    assert(GM);
+    assert(GM->lc_p);
+    return const_cast<void*>(GM->lc_p);  // devolatilize
 }
 
 void gm_stats() {

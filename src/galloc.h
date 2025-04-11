@@ -65,6 +65,9 @@ void* gm_get_nic_ptr();
 void gm_set_lg_ptr(void* ptr);
 void* gm_get_lg_ptr();
 
+void gm_set_lc_ptr(void* ptr); // Added by Divya
+void* gm_get_lc_ptr(); // Added by Divya
+
 void gm_stats();
 
 bool gm_isready();

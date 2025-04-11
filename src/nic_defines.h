@@ -222,6 +222,10 @@ struct glob_nic_elements {
 	void* nicCore_egress;
 	CXLInterface* interface;
 
+    uint32_t numProcsEnteredRoi;
+    uint32_t numNonNwAppProcs;
+    bool allProcsInRoi;
+
 	//RPCGenerator* RPCGen;
 	done_packet_info* done_packet_q_head;
 	done_packet_info* done_packet_q_tail;
@@ -268,6 +272,10 @@ struct glob_nic_elements {
 	bool pd_flag = false;
 	uint64_t dropped_packets=0;
 
+    // Added by Divya to be verified later.
+    bool enableIndependentIngressEgress = false;
+    bool isContinuousInjectionEnabled = false;
+
 	bool closed_loop_done=false;
 	uint32_t load_balance=0;
 	uint32_t forced_packet_size=0;
@@ -307,11 +315,12 @@ struct glob_nic_elements {
 	uint64_t delta_dpq_index=0;
 	lock_t ptag_dbug_lock;
 
+    uint32_t ready_for_inj=0;
+    uint32_t first_injection = 0;
+
 	PAD();
 	nic_element nic_elem[MAX_NUM_CORES];
 
-	uint32_t ready_for_inj=0;
-	uint32_t first_injection = 0;
 	//adding additional elements to this struct below nic_elem causes segfault at gm_calloc for unknown reason
 };
 
@@ -375,7 +384,7 @@ struct load_generator {
 	//RPCGenerator* RPCGen;
 };
 
-/*
+
 // create a packet load consumer on similar lines like load generator
 typedef struct load_con_mod {
     uint32_t lc_type;
@@ -411,7 +420,7 @@ struct load_consumer {
     bool do_burst=0;
 
     //int message; //may replace this to appropriate type
-    bool all_packets_recv=0, all_packets_completed=0;
+    bool all_packets_recv, all_packets_completed;
     uint64_t target_packet_count;
     uint64_t recv_packets;
     //uint64_t last_core;
@@ -420,7 +429,7 @@ struct load_consumer {
 
     timestamp* tc_map;
 };
-*/
+
 
 #endif // _NIC_DEFINES_H_
 

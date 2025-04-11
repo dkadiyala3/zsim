@@ -180,6 +180,7 @@ class TimingEvent {
             assert(state == EV_RUNNING); //ContentionSim sets it when calling simulate()
             state = EV_DONE;
             auto vLambda = [this, doneCycle](TimingEvent** childPtr) {
+                assert(*childPtr!= nullptr);
                 checkDomain(*childPtr);
                 (*childPtr)->parentDone(doneCycle+postDelay);
             };

@@ -22,8 +22,11 @@ uint64_t cycleLastInjection = 0; //cycle when last packet was injected
 uint64_t injectionTimeout = 0;  //timeout before new packet can be injected
 uint64_t cycleLastEjection = 0; //cycle when last packet was ejected
 uint64_t ejectionTimeout = 0;  //timeout before new packet can be ejected
-
 uint64_t totalCacheBlockReads = 0;
+
+// Added by Divya as a crude hack. Please find a refined way to do this
+bool hasIngrStarted = false;
+bool hasEgrStarted = false;
 
 bool cq_wr_event_ready(uint64_t cur_cycle, glob_nic_elements* nicInfo, uint64_t core_id)
 {
@@ -354,7 +357,6 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0, bool pack
 		if(!(lg_p->prev_cycle==0)){
 
 			lg_p->sum_interval = lg_p->sum_interval + (cur_cycle-(lg_p->prev_cycle));
-
 			lg_p->lgs[lg_i].sum_interval = lg_p->lgs[lg_i].sum_interval + (cur_cycle-(lg_p->lgs[lg_i].prev_cycle));
 
 			}
@@ -374,28 +376,34 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0, bool pack
 		return 0;
 		//((load_generator*)lg_p)->ptag++;
 	}
-	futex_lock(&lg_p->ptc_lock);
-	((load_generator*)lg_p)->ptag++;
-	futex_unlock(&lg_p->ptc_lock);
+
+
+    if(!nicInfo->isContinuousInjectionEnabled){ // Default behaviour when continuous injection not enabled
+	    futex_lock(&lg_p->ptc_lock);
+	    ((load_generator*)lg_p)->ptag++;
+	    futex_unlock(&lg_p->ptc_lock);
 
 
 
-	((load_generator*)lg_p)->sent_packets++;
-	lg_p->lgs[lg_i].sent_packets++;
-	//for debugging
-	uint64_t packet_size=512;//default
-	if(nicInfo->forced_packet_size!=0){
-		packet_size = nicInfo->forced_packet_size;
-	}
-	uint64_t total_rbufs = (nicInfo->recv_buf_pool_size)*(lg_p->lgs[lg_i].num_cores) / packet_size;
-	if(((lg_p->sent_packets) % total_rbufs)==0){ // iterated through all recv buf - 512(rb count) * 18 (core count)
-		//info("RB space iterated %d-th time: sampling phase %d", ((lg_p->sent_packets / total_rbufs)),nicInfo->sampling_phase_index);
-	}
+	    ((load_generator*)lg_p)->sent_packets++;
+	    lg_p->lgs[lg_i].sent_packets++;
+	    //for debugging
+	    uint64_t packet_size=1024;//default
+	    if(nicInfo->forced_packet_size!=0){
+	    	packet_size = nicInfo->forced_packet_size;
+	    }
+	    uint64_t total_rbufs = (nicInfo->recv_buf_pool_size)*(lg_p->lgs[lg_i].num_cores) / packet_size;
+	    if(((lg_p->sent_packets) % total_rbufs)==0){ // iterated through all recv buf - 512(rb count) * 18 (core count)
+	    	//info("RB space iterated %d-th time: sampling phase %d", ((lg_p->sent_packets / total_rbufs)),nicInfo->sampling_phase_index);
+	    }
 
-	if (((load_generator*)lg_p)->sent_packets == ((load_generator*)lg_p)->target_packet_count) {
-		((load_generator*)lg_p)->all_packets_sent = true;
-		info("all packets sent at sampling phase %d, mem_bw_len: %d", nicInfo->sampling_phase_index, zinfo->mem_bw_len);
-	}
+        if (((load_generator *) lg_p)->sent_packets == ((load_generator *) lg_p)->target_packet_count) {
+            ((load_generator *) lg_p)->all_packets_sent = true;
+            info("total packets sent %ld, target_packet_count %ld", lg_p->sent_packets, lg_p->target_packet_count);
+            info("all packets sent at sampling phase %d, mem_bw_len: %d", nicInfo->sampling_phase_index,
+                 zinfo->mem_bw_len);
+        }
+    }
 
 
 	//((load_generator*)lg_p)->prev_cycle = cur_cycle;
@@ -403,11 +411,51 @@ int update_loadgen(void* in_lg_p, uint64_t cur_cycle, uint32_t lg_i=0, bool pack
 
 	return 0;
 }
+
+
 uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t core_id, bool wrap_around=false) {
-/*
-* allocate_recv_buf - finds free recv buffer from buffer pool and returns head index
-*				returns the index of allocated recv buffer, not the address!
-*/
+/**
+ * allocate_recv_buf - finds free recv buffer from buffer pool and returns head index
+ *				returns the index of allocated recv buffer, not the address!
+ *
+ * @brief Allocates a contiguous receive buffer from the NIC's buffer pool.
+ *
+ * This function searches for a free buffer of length `blen` within the NIC's receive buffer pool.
+ * It starts searching from the last allocated position (`rb_iterator`) to reduce fragmentation.
+ * If a suitable contiguous block is found, it marks the buffer as allocated and updates metadata.
+ * If no space is found, the function attempts to wrap around and search from the beginning.
+ * If wrapping around also fails, it returns a failure code (`RECV_BUF_POOL_SIZE + 1`).
+ *
+ * @param blen          The number of contiguous buffer slots required.
+ * @param nicInfo       Pointer to the global NIC information structure.
+ * @param core_id       The ID of the core requesting the buffer.
+ * @param wrap_around   (Optional) Internal flag to indicate a retry after wrap-around. Default: `false`.
+ *
+ * @return uint32_t     The index of the allocated buffer, or `RECV_BUF_POOL_SIZE + 1` if allocation fails.
+ *
+ * @note The function ensures that memory fragmentation is minimized by maintaining an iterator (`rb_iterator`),
+ *       which tracks the last allocated buffer position to avoid scanning from the beginning each time.
+ *
+ * @warning If the function detects an inconsistent buffer state (e.g., an allocated buffer without a valid head),
+ *          it prints an error message indicating possible corruption.
+ *
+ * ## Algorithm:
+ * 1. Start searching from `rb_iterator`.
+ * 2. Check if `blen` contiguous slots are available.
+ * 3. If a valid space is found:
+ *      - Mark the head of the allocation.
+ *      - Update metadata (`len`, `in_use`, `use_count`).
+ *      - Move `rb_iterator` forward to avoid re-scanning.
+ * 4. If no space is found:
+ *      - Attempt to wrap around (restart from index `0`).
+ *      - If wrap-around also fails, return failure.
+ *
+ * ## Edge Cases Handled:
+ * - No free space: Returns `RECV_BUF_POOL_SIZE + 1`.
+ * - Buffer wrap-around: Resets `rb_iterator` and retries.
+ * - Corrupted state (missing `is_head`): Prints an error message.
+ * - Large allocation beyond pool size: Fails gracefully.
+ */
 
 	//uint32_t head = 0;
 	uint32_t head = nicInfo->nic_elem[core_id].rb_iterator;
@@ -415,7 +463,7 @@ uint32_t allocate_recv_buf(uint32_t blen, glob_nic_elements* nicInfo, uint32_t c
 	{
 		if (NIC_ELEM.rb_dir[head].in_use == false)
 		{
-			bool fit = true;
+			bool fit = true; // assuming we will find a contiguous free block.
 			for (uint32_t i = head; i < head + blen; i++)
 			{
 				if (i >= RECV_BUF_POOL_SIZE) {
@@ -642,7 +690,9 @@ void updateNicIngressOccupancy(uint64_t cur_cycle, uint32_t packet_size) {
     injectionTimeout = packet_size/zinfo->nic_bw_BpC;
     //info("Cycle %d: injecting a %d-byte packet - setting a %d-cycle timeout", cur_cycle, packet_size, injectionTimeout);
 }
-int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void* lg_p_in, uint32_t core_id, uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d, uint16_t level, uint32_t lg_i) {
+
+int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void* lg_p_in, uint32_t core_id,
+                           uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d, uint16_t level, uint32_t lg_i) {
 /*
 * inject_incoming_packet - takes necessary architectural AND microarchitectural actions to inject packet
 *				fetches next msg from load generator
@@ -652,21 +702,25 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 */
 	//TODO: passing on l1d for now, to use getParent method. Will have to be updated with the correct Memory Direct access method
 
+    // Check if it is time to inject a new packet or not
     if (!canInject(cur_cycle)) return -1;
 
+    // Check if the selected core is a simulated core in zsim or not.
 	if (core_id > ((zinfo->numCores) - 1)) {
 		info("inject_incoming_packet - core_id out of bound: %d", core_id);
 	}
 
 	//info("inject incoming packet called, cur_cycle= %d", cur_cycle);
 	load_generator* lg_p = ((load_generator*) lg_p_in);
-
 	uint32_t core_i = lg_p->lgs[lg_i].last_core;
 	uint32_t cq_size = get_cq_size(core_i);
+
+    /*Collect the NIC's input rate (IR) and Service rate (SR) stats*/
 	if(nicInfo->sampling_phase_index < 100000 ){
 		get_IRSR_stat(cur_cycle, lg_p, nicInfo, core_i, cq_size);
 	}
 
+    /* Assign the packet size for the flows*/
 	uint32_t herd_msg_size = 512;
 	uint32_t packet_size = herd_msg_size;
 
@@ -1083,15 +1137,16 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 
 			// GETS to LLC
 
-      uint64_t tx_size = 0;
+            uint64_t tx_size = 0;
 			//info("starting deq_dpq at cycle %lld", core_cycle);
 			uint64_t reqSatisfiedCycle;
 			if (level == 42) {
 				reqSatisfiedCycle = core_cycle+1;
-			} else if (level == 1 && inval == 1) { 	// non-ddio config of modern intel cpus: they snoop the cache for a packet, but also invalidate, so use a GETX and inval the LLC
+			}
+            else if (level == 1 && inval == 1) { 	// non-ddio config of modern intel cpus: they snoop the cache for a packet, but also invalidate, so use a GETX and inval the LLC
 				uint64_t addr = dp->lbuf_addr;
 				uint64_t lsize = dp->len;
-        tx_size = lsize;
+                tx_size = lsize;
 				//lsize is in bytes, convert to number of cachelines
 				//lsize = lsize / 64;
 				//info("lsize: %d", lsize);
@@ -1104,7 +1159,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			} else {// ddio: we snoop the cache for the data, but don't invalidate (GETS) + all other cases
 				uint64_t addr = dp->lbuf_addr;
 				uint64_t lsize = dp->len;
-        tx_size = lsize;
+                tx_size = lsize;
 				//info("lsize: %d", lsize);
 				//lsize is in bytes, convert to number of cachelines
 				//lsize = lsize / 64;
@@ -1123,21 +1178,21 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 				nicInfo->interface->accessTX(tx_size*64, "io");
 			}
 
-      //bandwidth statistics
-      //info("Injecting %d worth of packets", size);
-      while (zinfo->numPhases-lastPhaseEg > phaseGranularity) {
-          float phase_bw = ((double)zinfo->freqMHz * 1000000.0)/(1ul<<30) * (bytesEjected * 8) / ((double)zinfo->phaseLength*phaseGranularity); //Gbits per second
-					info("Phase %d: NIC TX bandwidth of %f Gbps (%d cycles)", zinfo->numPhases, phase_bw, zinfo->phaseLength*phaseGranularity);
+            //bandwidth statistics
+            //info("Injecting %d worth of packets", size);
+            while (zinfo->numPhases-lastPhaseEg > phaseGranularity) {
+                float phase_bw = ((double)zinfo->freqMHz * 1000000.0)/(1ul<<30) * (bytesEjected * 8) / ((double)zinfo->phaseLength*phaseGranularity); //Gbits per second
+                info("Phase %d: NIC TX bandwidth of %f Gbps (%d cycles)", zinfo->numPhases, phase_bw, zinfo->phaseLength*phaseGranularity);
 
-					//info("Total Cache block reads for TX path: %d", totalCacheBlockReads);
-          //info("Ejected %d bytes in %d cycles", bytesEjected, zinfo->phaseLength*phaseGranularity);
-          zinfo->nic_egress_bwdth[lastPhaseEg/phaseGranularity] = phase_bw;
-          if (zinfo->nic_stat_len == 1000000) panic("Ran out of stat space for NIC BW recording");
-          if (phase_bw > 1.01*zinfo->nic_bw_gbps) info("Warning: phase TX NIC bw of %f Gbps exceeded intended peak bw of %d Gbps", phase_bw, zinfo->nic_bw_gbps);
-          bytesEjected = 0;
-          lastPhaseEg += phaseGranularity;
-      }
-      /////////////////////
+                //info("Total Cache block reads for TX path: %d", totalCacheBlockReads);
+                //info("Ejected %d bytes in %d cycles", bytesEjected, zinfo->phaseLength*phaseGranularity);
+                zinfo->nic_egress_bwdth[lastPhaseEg/phaseGranularity] = phase_bw;
+                if (zinfo->nic_stat_len == 1000000) panic("Ran out of stat space for NIC BW recording");
+                if (phase_bw > 1.01*zinfo->nic_bw_gbps) info("Warning: phase TX NIC bw of %f Gbps exceeded intended peak bw of %d Gbps", phase_bw, zinfo->nic_bw_gbps);
+                bytesEjected = 0;
+                lastPhaseEg += phaseGranularity;
+            }
+            /////////////////////
 
 
 
@@ -1202,7 +1257,7 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 				lg_p->all_packets_completed = true;
 				info("all packets received");
 			}
-		//std::cout << "Packet Tag: " << ptag << ", core "<<core_id << ", start_cycle: " << start_cycle << ", end_cycle: " << end_cycle << ", p_latency: " << p_latency << std::endl;
+		    //std::cout << "Packet Tag: " << ptag << ", core "<<core_id << ", start_cycle: " << start_cycle << ", end_cycle: " << end_cycle << ", p_latency: " << p_latency << std::endl;
 
 		}
 		else {
@@ -1290,5 +1345,426 @@ int nic_rgp_action(uint64_t core_id, glob_nic_elements* nicInfo)
 
 
 ////////////////////////////////////////////////////////////////////
+
+
+uint32_t divya_get_recv_buf_head(uint32_t blen, glob_nic_elements* nicInfo, uint32_t core_id, bool wrap_around=false) {
+
+    // A simple version of finding a random space in the buffer.
+    // Ensure blen is not larger than the entire buffer pool
+    if (blen > nicInfo->recv_buf_pool_size) {
+        return nicInfo->recv_buf_pool_size + 1; // Indicate error
+    }
+
+    uint32_t head;
+    futex_lock(&nicInfo->nic_lock); // Using a lock here avoids race condition between NIC ingress and NIC egress
+                                         // to get a proper valid value for head variable and prevents spurious memory
+                                         // segmentation faults later when the buffer region is accessed!
+        do {
+            head = rand() % nicInfo->recv_buf_pool_size; // Pick a random start position
+        } while (head + blen > nicInfo->recv_buf_pool_size); // Ensure there's enough space
+    futex_unlock(&nicInfo->nic_lock);
+
+    return head;
+
+}
+
+
+
+int divya_inject_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void* lg_p_in, uint32_t core_id,
+                        uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d, uint16_t level, uint32_t lg_i) {
+/*
+* inject_incoming_packet - takes necessary architectural AND microarchitectural actions to inject packet
+*				fetches next msg from load generator
+*				allocates recv buffer and writes msg to it
+*				record the memory access from injection (microarchitecutral)
+*				creates ceq entry (architectural)
+*/
+    //TODO: passing on l1d for now, to use getParent method. Will have to be updated with the correct Memory Direct access method
+
+    // Check if it is time to inject a new packet or not
+    if (!canInject(cur_cycle)) return -1;
+
+    // Check if the selected core is a simulated core in zsim or not.
+    if (core_id > ((zinfo->numCores) - 1)) {
+        info("inject_incoming_packet - core_id out of bound: %d", core_id);
+    }
+
+    // Inject a packet from load generator
+    //info("inject incoming packet called, cur_cycle= %d", cur_cycle);
+    load_generator* lg_p = ((load_generator*) lg_p_in);
+
+
+    /* Assign the packet size for the flows*/
+    uint32_t herd_msg_size = 1024;
+    uint32_t packet_size = herd_msg_size;
+    if(nicInfo->forced_packet_size!=0){
+        packet_size = nicInfo->forced_packet_size;
+    }
+
+    // Find a random slot to fit the packet size in the buffer
+    uint32_t rb_head = divya_get_recv_buf_head(packet_size, nicInfo, core_id);		// for mica, allocate 512B
+    //dmsg("allocate_recv_buf - rb_head = %d", rb_head);
+
+    // Write a packet into the recv_buffer pointed by the random slot.
+    //uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[core_id].recv_buf[rb_head]));
+    uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[0].recv_buf[rb_head]));
+
+    // write message to recv buffer via load generator/RPCGen
+    //int size = ((load_generator*) lg_p)->lgs[lg_i].RPCGen->generatePackedRPC((char*)(&(nicInfo->nic_elem[core_id].recv_buf[rb_head].line_seg[0])), packet_size);
+    int size = packet_size;
+
+    // Update the load generator for the next iteration.
+    update_loadgen(lg_p, cur_cycle, lg_i);
+
+    // Update NIC occupancy to decide how long to wait for next packet write
+    updateNicIngressOccupancy(cur_cycle, size);
+
+    if(!nicInfo->allProcsInRoi){
+        bytesInjected = 0;
+        lastPhaseIn = zinfo->numPhases;
+
+    }else {
+        // Record the CXL interface usage on the ingress side.
+        if (nicInfo->interface != nullptr) {
+            nicInfo->interface->accessRX(size, "io");
+        }
+
+        // Comput the bandwidth statistics
+        bytesInjected += size;
+        //info("Injecting %d worth of packets", size);
+        while (zinfo->numPhases - lastPhaseIn > phaseGranularity) {
+            float phase_bw = ((double) (zinfo->freqMHz * 1000000.0)) / (1ul << 30) * (bytesInjected * 8) /
+                             ((double) zinfo->phaseLength * phaseGranularity); //Gbits per second
+            info("Phase %d: NIC RX bandwidth of %0.2f Gbps (%d cycles) or %0.2f GB/s", zinfo->numPhases, phase_bw,
+                 zinfo->phaseLength * phaseGranularity, phase_bw / 8.0);
+            //info("Injected %d bytes in %d cycles", bytesInjected, zinfo->phaseLength*phaseGranularity);
+            //zinfo->nic_ingress_bwdth[lastPhaseIn/phaseGranularity] = phase_bw;
+            //zinfo->nic_stat_len++;
+            //if (zinfo->nic_stat_len == 1000000) panic("Ran out of stat space for NIC BW recording");
+            if (phase_bw > 1.01 * zinfo->nic_bw_gbps) warn(
+                    "RX NIC bw of %f Gbps exceeded intended peak bw of %d Gbps in the last phase of %d cycles",
+                    phase_bw, zinfo->nic_bw_gbps, zinfo->phaseLength * phaseGranularity);
+            bytesInjected = 0;
+            lastPhaseIn += phaseGranularity;
+        }
+
+
+        // Account for the Microarchitectural update - Perform packet placement into LLC
+        uint64_t reqSatisfiedCycle = cur_cycle;
+        uint64_t temp;
+        if (level == 42) {    // ideal ingress
+            reqSatisfiedCycle = cur_cycle + 1;
+        } else {
+            uint64_t addr = recv_buf_addr;
+            uint64_t lsize = 0;
+            if (size % 64)
+                lsize = 1;
+            lsize += size / 64;
+
+            int i = 0;
+            while (lsize) {
+                temp = l1d->store(addr, cur_cycle + i, level, srcId, MemReq::PKTIN) + (level == 3 ? 1 : 0) * L1D_LAT;
+                //TODO check what cycles need to be passed to recrod
+                cRec->record(cur_cycle + i, cur_cycle + i, temp);
+                lsize--;
+                addr += 64;
+
+                reqSatisfiedCycle = std::max(temp, reqSatisfiedCycle);
+                //i++;
+            }
+
+        }
+    }
+    //uint64_t ceq_cycle = (uint64_t)(((load_generator*)lg_p)->next_cycle);
+    //create_CEQ_entry(recv_buf_addr, 0x7f, reqSatisfiedCycle/*cur_cycle*//*ceq_cycle*/, nicInfo, core_id);
+
+    //TODO may want to pass the reqSatisfiedcycle value back to the caller via updating an argument
+
+    return 0;
+
+}
+
+int update_loadcon(void* in_lc_p, uint64_t cur_cycle, uint32_t lc_i=0, bool packet_dropped=false) {
+
+    load_consumer * lc_p = ((load_consumer*)in_lc_p);
+    load_con_mod* lcm_p = lc_p->lcs;
+
+    // calculate based on injection rate. interval = phaseLen / injection rate
+    //uint64_t interval = ((load_generator*)lg_p)->interval;
+    uint64_t interval;
+    uint32_t lambda = lc_p->lcs[lc_i].interval;
+    double U = drand48();
+
+    switch(lc_p->lcs[lc_i].arrival_dist){
+        case 0: //uniform arrival rate
+            interval = lc_p->lcs[lc_i].interval;
+            break;
+        case 1:	//poissson arrival rate
+        {
+            /*
+            if(!lg_p->do_burst) {
+                if (rand()%1000 == 0)
+                    lg_p->do_burst = 1;
+            }
+
+            if (lg_p->do_burst) {
+                if(lg_p->lgs[lg_i].burst_count < lg_p->lgs[lg_i].burst_len){
+                    //don't change "next cycle", so we send next packet immediately
+                    lg_p->lgs[lg_i].burst_count = lg_p->lgs[lg_i].burst_count+1;
+                    interval = 0;
+                }
+                else{
+                    //else reset counter set next cycle s.t. average interval is maintained
+                    lg_p->lgs[lg_i].burst_count=0;
+                    lg_p->do_burst = 0;
+                    interval = (lg_p->lgs[lg_i].burst_len) * (lg_p->lgs[lg_i].interval);
+                }
+            }
+
+            else {
+                */
+            errno = 0;
+            double temp = log(U);
+            while(errno == ERANGE) {
+                U = drand48();
+                errno = 0;
+                temp = log(U);
+            }
+            interval = (uint64_t) floor((-1) * temp * lambda) + 1;
+            //}
+
+
+        }
+            break;
+        case 2: // burst and rest
+        {
+            if(lc_p->lcs[lc_i].burst_count < lc_p->lcs[lc_i].burst_len){
+                //don't change "next cycle", so we send next packet immediately
+                lc_p->lcs[lc_i].burst_count = lc_p->lcs[lc_i].burst_count+1;
+                interval = 0;
+            }
+            else{
+                //else reset counter set next cycle s.t. average interval is maintained
+                lc_p->lcs[lc_i].burst_count=0;
+                interval = (lc_p->lcs[lc_i].burst_len) * (lc_p->lcs[lc_i].interval);
+            }
+
+        }
+            break;
+        case 3: // keep queue_depth
+            interval=1000; //set far away, check_cq_depth function in ooo_core.cpp will reset next_cycle
+
+
+            break;
+        default:
+            interval = lc_p->lcs[lc_i].interval;
+            break;
+    }
+    //info("interval: %lu", interval);
+
+//	if(lg_p->arrival_dist==1){ //poisson
+//		uint32_t lambda = lg_p->interval;
+//		double U = drand48();
+//		interval = (uint64_t) floor(-log(U) * lambda) + 1;
+//	}
+
+
+    glob_nic_elements* nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+
+
+    //////// send in loop was a debug feature////////
+    if(nicInfo->send_in_loop){
+        //info("send_in_loop");
+        if(!(lc_p->prev_cycle==0)){
+            lc_p->sum_interval = lc_p->sum_interval + (cur_cycle-(lc_p->prev_cycle));
+        }
+    }
+    else{
+        //((load_generator*)lg_p)->sum_interval = ((load_generator*)lg_p)->sum_interval + interval;
+        //can do same thing for normal sends
+        //lg_p->sum_interval = lg_p->sum_interval + (cur_cycle-(lg_p->prev_cycle));
+        //lg_p->lgs[lg_i].sum_interval = lg_p->lgs[lg_i].sum_interval + (cur_cycle-(lg_p->lgs[lg_i].prev_cycle));
+
+        if(!(lc_p->prev_cycle==0)){
+
+            lc_p->sum_interval = lc_p->sum_interval + (cur_cycle-(lc_p->prev_cycle));
+            lc_p->lcs[lc_i].sum_interval = lc_p->lcs[lc_i].sum_interval + (cur_cycle-(lc_p->lcs[lc_i].prev_cycle));
+
+        }
+    }
+
+
+
+
+    ((load_consumer*)lc_p)->lcs[lc_i].next_cycle = ((load_consumer*)lc_p)->lcs[lc_i].next_cycle + interval;
+
+
+
+    ((load_consumer*)lc_p)->prev_cycle = cur_cycle;
+    ((load_consumer*)lc_p)->lcs[lc_i].prev_cycle = cur_cycle;
+
+    if(packet_dropped){ // just update scheduled cycles and return
+        return 0;
+        //((load_generator*)lg_p)->ptag++;
+    }
+
+    if(!nicInfo->isContinuousInjectionEnabled) { // Default behaviour when continuous injection not enabled
+
+        futex_lock(&lc_p->ptc_lock);
+        ((load_consumer*)lc_p)->ptag++;
+        futex_unlock(&lc_p->ptc_lock);
+
+
+
+        ((load_consumer*)lc_p)->recv_packets++;
+        lc_p->lcs[lc_i].recv_packets++;
+        //for debugging
+        uint64_t packet_size=1024;//default
+        if(nicInfo->forced_packet_size!=0){
+            packet_size = nicInfo->forced_packet_size;
+        }
+        uint64_t total_rbufs = (nicInfo->recv_buf_pool_size)*(lc_p->lcs[lc_i].num_cores) / packet_size;
+        if(((lc_p->recv_packets) % total_rbufs)==0){ // iterated through all recv buf - 512(rb count) * 18 (core count)
+            //info("RB space iterated %d-th time: sampling phase %d", ((lg_p->sent_packets / total_rbufs)),nicInfo->sampling_phase_index);
+        }
+
+        if (((load_consumer *) lc_p)->recv_packets == ((load_consumer *) lc_p)->target_packet_count){
+            ((load_consumer *) lc_p)->all_packets_recv = true;
+            ((load_consumer *) lc_p)->all_packets_completed = true;
+            info("total packets received %ld, target_packet_count %ld", lc_p->recv_packets, lc_p->target_packet_count);
+            info("all packets received at sampling phase %d, mem_bw_len: %d", nicInfo->sampling_phase_index,
+                 zinfo->mem_bw_len);
+        }
+    }
+
+
+    //((load_generator*)lg_p)->prev_cycle = cur_cycle;
+    //((load_generator*)lg_p)->lgs[lg_i].prev_cycle = cur_cycle;
+
+    return 0;
+}
+
+int divya_consume_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void* lc_p_in, uint32_t core_id,
+                        uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l1d, uint16_t level, uint32_t lc_i, uint16_t inval=0) {
+    //dmsg("Entered here");
+    //TODO: passing on l1d for now, to use getParent method. Will have to be updated with the correct Memory Direct access method
+
+    // Check if it is time to inject a new packet or not
+    if (!canEject(cur_cycle)) return -1;
+
+    // Check if the selected core is a simulated core in zsim or not.
+    if (core_id > ((zinfo->numCores) - 1)) {
+        info("consume_outgoing_packet - core_id out of bound: %d", core_id);
+    }
+
+    // Inject a packet from load generator
+    //info("inject incoming packet called, cur_cycle= %d", cur_cycle);
+    load_consumer* lc_p = ((load_consumer*) lc_p_in);
+
+
+    /* Assign the packet size for the flows*/
+    uint32_t herd_msg_size = 1024;
+    uint32_t packet_size = herd_msg_size;
+    if(nicInfo->forced_packet_size!=0){
+        packet_size = nicInfo->forced_packet_size;
+    }
+
+    // Find a random slot to fit the packet size in the buffer
+    uint32_t rb_head = divya_get_recv_buf_head(packet_size, nicInfo, core_id);		// for mica, allocate 512B
+    //dmsg("allocate_recv_buf - rb_head = %d", rb_head);
+
+    // Write a packet into the recv_buffer pointed by the random slot.
+    //uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[core_id].recv_buf[rb_head]));
+    uint64_t recv_buf_addr = (uint64_t)(&(nicInfo->nic_elem[1].recv_buf[rb_head]));
+
+    // write message to recv buffer via load generator/RPCGen
+    //int size = ((load_consumer*) lc_p)->lcs[lc_i].RPCGen->generatePackedRPC((char*)(&(nicInfo->nic_elem[core_id].recv_buf[rb_head].line_seg[0])), packet_size);
+
+    //if(!hasEgrStarted) {
+    if(!nicInfo->allProcsInRoi) {
+        bytesEjected = 0;
+        lastPhaseEg = zinfo->numPhases;
+    }else {
+        uint64_t reqSatisfiedCycle = cur_cycle;
+        if (level == 42) {
+            reqSatisfiedCycle = cur_cycle + 1;
+        }
+        else if (level == 1 && inval ==1) {    // non-ddio config of modern intel cpus: they snoop the cache for a packet, but also invalidate, so use a GETX and inval the LLC
+            uint64_t addr = recv_buf_addr;
+            uint64_t lsize = 0;
+            if (packet_size % 64)
+                lsize = 1;
+            lsize += packet_size / 64;
+            //lsize is in bytes, convert to number of cachelines
+            //lsize = lsize / 64;
+            //info("lsize: %d", lsize);
+            while (lsize) {
+                reqSatisfiedCycle = l1d->store(addr, cur_cycle, level, srcId,MemReq::PKTOUT);                //TODO check what cycles need to be passed to recrod
+                cRec->record(cur_cycle, cur_cycle, reqSatisfiedCycle);
+                lsize--;
+                addr += 64;
+            }
+        }
+        else {// ddio: we snoop the cache for the data, but don't invalidate (GETS) + all other cases
+            uint64_t addr = recv_buf_addr;
+            uint64_t lsize = 0;
+            if (packet_size % 64)
+                lsize = 1;
+            lsize += packet_size / 64;
+            //info("lsize: %d", lsize);
+            //lsize is in bytes, convert to number of cachelines
+            //lsize = lsize / 64;
+            while (lsize) {
+                reqSatisfiedCycle = l1d->load(addr, cur_cycle, level, srcId, MemReq::PKTOUT) + (level == 3 ? 1 : 0) * L1D_LAT;        //TODO check what cycles need to be passed to recrod
+                cRec->record(cur_cycle, cur_cycle, reqSatisfiedCycle);
+                lsize--;
+                addr += 64;
+            }
+        }
+
+
+        //updateNicEgressOccupancy(cur_cycle, packet_size);
+        if (nicInfo->interface != nullptr) {
+            nicInfo->interface->accessTX(packet_size, "io");
+        }
+        //update_loadcon(lc_p,cur_cycle,lc_i);
+
+        bytesEjected += packet_size;
+        while (zinfo->numPhases - lastPhaseEg > phaseGranularity) {
+            float phase_bw = ((double) zinfo->freqMHz * 1000000.0) / (1ul << 30) * (bytesEjected * 8) /
+                             ((double) zinfo->phaseLength * phaseGranularity); //Gbits per second
+            info("Phase %d: NIC TX bandwidth of %0.2f Gbps (%d cycles) or %0.2f GB/s", zinfo->numPhases, phase_bw,
+                 zinfo->phaseLength * phaseGranularity, phase_bw / 8.0);
+
+            //info("Total Cache block reads for TX path: %d", totalCacheBlockReads);
+            //info("Ejected %d bytes in %d cycles", bytesEjected, zinfo->phaseLength*phaseGranularity);
+
+            //zinfo->nic_egress_bwdth[lastPhaseEg/phaseGranularity] = phase_bw;
+            //if (zinfo->nic_stat_len == 1000000) panic("Ran out of stat space for NIC BW recording");
+            if (phase_bw > 1.01 * zinfo->nic_bw_gbps) info(
+                    "Warning: phase TX NIC bw of %f Gbps exceeded intended peak bw of %d Gbps", phase_bw,
+                    zinfo->nic_bw_gbps);
+            bytesEjected = 0;
+            lastPhaseEg += phaseGranularity;
+        }
+    }
+    /////////////////////
+
+    updateNicEgressOccupancy(cur_cycle, packet_size);
+    update_loadcon(lc_p,cur_cycle,lc_i);
+
+    if(lc_p->recv_packets == lc_p->target_packet_count){
+        lc_p->all_packets_completed = true;
+        info("all packets received");
+    }
+
+    //uint64_t ceq_cycle = (uint64_t)(((load_generator*)lg_p)->next_cycle);
+    //create_CEQ_entry(recv_buf_addr, 0x7f, reqSatisfiedCycle/*cur_cycle*//*ceq_cycle*/, nicInfo, core_id);
+
+    //TODO may want to pass the reqSatisfiedcycle value back to the caller via updating an argument
+
+    return 0;
+
+}
 
 #endif

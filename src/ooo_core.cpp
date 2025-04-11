@@ -187,7 +187,6 @@ InstrFuncPtrs OOOCore::GetFuncPtrs() { return { LoadFunc, StoreFunc, BblFunc, Br
 inline void OOOCore::load(Address addr) {
 	loadAddrs[loads++] = addr;
 }
-
 void OOOCore::store(Address addr) {
 	storeAddrs[stores++] = addr;
 }
@@ -198,22 +197,18 @@ void OOOCore::predFalseMemOp() {
 	// I'm going to go out on a limb and assume just loads are predicated (this will not fail silently if it's a store)
 	loadAddrs[loads++] = -1L;
 }
-
 void OOOCore::predFalseLoad() {
     loadAddrs[loads++] = -1L;
 }
 void OOOCore::predFalseStore() {
     storeAddrs[stores++] = -1L;
 }
-
-
 void OOOCore::branch(Address pc, bool taken, Address takenNpc, Address notTakenNpc) {
 	branchPc = pc;
 	branchTaken = taken;
 	branchTakenNpc = takenNpc;
 	branchNotTakenNpc = notTakenNpc;
 }
-
 inline void OOOCore::bbl(Address bblAddr, BblInfo* bblInfo) {
 	if (!prevBbl) {
 		// This is the 1st BBL since scheduled, nothing to simulate
@@ -612,12 +607,10 @@ void OOOCore::join() {
 	// assert(targetCycle <= phaseEndCycle);
 	DEBUG_MSG("[%s] Joined, curCycle %ld phaseEnd %ld", name.c_str(), curCycle, phaseEndCycle);
 }
-
 void OOOCore::leave() {
 	DEBUG_MSG("[%s] Leaving, curCycle %ld phaseEnd %ld", name.c_str(), curCycle, phaseEndCycle);
 	cRec.notifyLeave(curCycle);
 }
-
 void OOOCore::cSimStart() {
 	//dbgprint
 	//if(core_id == 0 && start_cnt_phases)
@@ -632,7 +625,6 @@ void OOOCore::cSimStart() {
 	assert(targetCycle >= curCycle);
 	if (targetCycle > curCycle) advance(targetCycle);
 }
-
 void OOOCore::cSimEnd() {
 
 	uint64_t targetCycle = cRec.cSimEnd(curCycle);
@@ -644,12 +636,28 @@ void OOOCore::cSimEnd() {
 	//assert(cycle_adj_idx<100000);
 	if(start_cnt_phases)
 		cycle_adj_queue[cycle_adj_idx++] = curCycle;
-	if(core_id == 0 && nicInfo->nic_init_done && nicInfo->ready_for_inj==nicInfo->registered_core_count) {
+
+
+    //if( core_id == 0 && nicInfo->nic_init_done &&
+    //    nicInfo->ready_for_inj==nicInfo->registered_core_count &&
+    //    nicInfo->allProcsInRoi ){
+
+    /**
+     * A wise advice:
+     * Never delay this part! Enable this immediately and start doing packet injection
+     * Perhaps, plan to collect stats and actual memory injection of packets when the
+     * standalone apps into the ROI.
+     * If you delay the start of your NIC apps to wait until the apps reach ROI or even
+     * beyond, then the core clock of the cores (dummy NIC ingress & egress) do not get
+     * adjusted to the correct global clock.
+     * You may try to find a way to fix this.. but I almost died trying to figure this
+     * out!!.. so please do a favor to yourself!!
+     */
+    if( core_id == 0 && nicInfo->nic_init_done && nicInfo->ready_for_inj==nicInfo->registered_core_count )  {
 		nicInfo->ready_for_inj = 0xabcd;
-        dmsg("NIC ready for injection");
+        info(" ===== NIC ready for injection =====");
 	}
 }
-
 void OOOCore::advance(uint64_t targetCycle) {
 	assert(targetCycle > curCycle);
 	decodeCycle += targetCycle - curCycle;
@@ -678,7 +686,6 @@ void OOOCore::PredLoadFunc(THREADID tid, ADDRINT addr, BOOL pred) {
         core->predFalseLoad();
     }
 }
-
 void OOOCore::PredStoreFunc(THREADID tid, ADDRINT addr, BOOL pred) {
 	OOOCore* core = static_cast<OOOCore*>(cores[tid]);
 	if (pred){
@@ -698,17 +705,6 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
 	core->bbl(bblAddr, bblInfo);
 
 	glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
-
-	//TODO check which nic (ingress or egress) should handle this
-	//as of now we stick with one NIC core doing both ingress and egress work
-	if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) {
-		///////////////CALL DEQ_DPQ//////////////////////
-	}
-	// if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done) && nicInfo->ready_for_inj==0xabcd) {
-	//     uint32_t srcId = getCid(tid);
-	//     //assert(srcId == 0);
-	//     deq_dpq(srcId, core, &(core->cRec), core->l1d/*MemObject* dest*/, core->curCycle, core->egr_type);
-	// }
 
 	// Simple synchronization mechanism for enforcing producer consumer order for NIC_Ingress and other cores
 	if ((nicInfo->nic_ingress_pid != procIdx) && (nicInfo->nic_init_done)) {
@@ -786,7 +782,6 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
 		temp++;
 	}
 }
-
 void OOOCore::BranchFunc(THREADID tid, ADDRINT pc, BOOL taken, ADDRINT takenNpc, ADDRINT notTakenNpc) {
 	static_cast<OOOCore*>(cores[tid])->branch(pc, taken, takenNpc, notTakenNpc);
 }
@@ -796,7 +791,6 @@ void OOOCore::NicMagicFuncWrapper(THREADID tid, ADDRINT val, ADDRINT field) {
 	//info("NicMagicFuncWrapper");
 	static_cast<OOOCore*>(cores[tid])->NicMagicFunc_on_trigger(tid, val, field);
 }
-
 inline void OOOCore::NicMagicFunc_on_trigger(THREADID tid, ADDRINT val, ADDRINT field) {
 	//info("NicMagicFunc_on_trigger");
 	magic_core_ids[magic_ops] = getCid(tid);
@@ -853,6 +847,7 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
                 nicInfo->registered_core_count = nicInfo->registered_core_count + 1;
             futex_unlock(&nicInfo->nic_lock);
             info("Core %d registered a network core with NIC", core_id);
+            info("core %d registered CQ at addrs %lld", core_id, nicInfo->nic_elem[core_id].cq);
 
             if ((nicInfo->registered_core_count == nicInfo->expected_core_count) &&
                 (nicInfo->registered_non_net_core_count == nicInfo->expected_non_net_core_count))
@@ -863,7 +858,6 @@ void OOOCore::NicMagicFunc(uint64_t core_id, OOOCore* core, ADDRINT val, ADDRINT
                     //info("nic init completed");
                 }
             }
-            info("core %d registered CQ at addrs %lld", core_id, nicInfo->nic_elem[core_id].cq);
             break;
         }
         case 2: // lbuf
@@ -1484,7 +1478,6 @@ int OOOCore::nic_ingress_routine_per_cycle(uint32_t srcId) {
 
     return 0;
 }
-
 void cycle_increment_routine(uint64_t& curCycle, int core_id) {
 			/*
 			 * cycle_increment_routine
@@ -1542,7 +1535,7 @@ void cycle_increment_routine(uint64_t& curCycle, int core_id) {
 
 }
 
-    //we didn't go with a separate egress nic core, so unused for
+//we didn't go with a separate egress nic core, so unused for
 int OOOCore::nic_egress_routine(THREADID tid) {
         OOOCore* core = static_cast<OOOCore*>(cores[tid]);
         glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
@@ -1578,3 +1571,148 @@ int OOOCore::nic_egress_routine(THREADID tid) {
         return 0;
 
 }
+
+// Added below functions to enable independent ingress & egress behaviour.
+int OOOCore::divya_nic_ingress_routine_per_cycle(uint32_t srcId) {
+
+    //dmsg("Entered divya_nic_ingress_routine_per_cycle");
+    //OOOCore* core = static_cast<OOOCore*>(cores[tid]);
+    glob_nic_elements *nicInfo = static_cast<glob_nic_elements *>(gm_get_nic_ptr());
+    void *lg_p_vp = static_cast<void *>(gm_get_lg_ptr());
+    load_generator *lg_p = (load_generator *) lg_p_vp;
+    OOOCore *core = static_cast<OOOCore *>(nicInfo->nicCore_ingress);
+
+    if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) { //only run for nic_core
+        //dmsg("Entered if loop in divya_nic_ingress_routine");
+        //assert(srcId == 0);
+        /*
+         * Below is the proper termination condition for NIC Cores.
+         * When all the core, both network and non-network apps are done simulating, then we
+         * turn off the NIC cores to initiate the termination sequence in zsim_harness.cpp.
+         * Currently, there are multiple scenarios
+         * 1. Only NW apps running
+         * 2. Only standalone apps running
+         * 3. Both NW apps and Standalone apps running.
+         * Every NW app (excluding the NIC ingress & egress proxy apps), must register with NIC using case 1
+         * Similarly every non-NW app should register with the NIC using case 0x15
+         * Once the apps are done, they should notify zsim so that the corresponding registered core counts
+         * for network app (0xdead) and non-network app (0x30) can be decremented.
+         */
+        //if (nicInfo->registered_core_count == 0 /*NIC termination conditoin*/) {
+        void *lc_p_vp = static_cast<void *>(gm_get_lc_ptr());
+        load_consumer *lc_p = (load_consumer *) lc_p_vp;
+
+        if(lg_p->all_packets_sent && lc_p->all_packets_recv && nicInfo->ready_for_inj == 0xabcd){
+            // we're done, don't do anything
+            if (nicInfo->nic_ingress_proc_on) {
+                info("ooo_core.cpp - turn off nic procs");
+                nicInfo->nic_ingress_proc_on = false;
+                nicInfo->nic_egress_proc_on = false;
+                nicInfo->nic_init_done = false;
+            }
+        }
+        else if (!(lg_p->all_packets_sent) && nicInfo->ready_for_inj == 0xabcd /*NIC packet injection ingress*/) {
+            //dmsg("NIC ingress routine - inside packet injection");
+            //Inject packets if next packet is due according to loadgen->next_cycle
+
+            if (lg_p->num_loadgen > 0 /* start condition. set next cycle of load generator*/) {
+                //if (lg_p->lgs[0].next_cycle == 0 || lg_p->sent_packets == 0) { // Start of execution. Register sim_start_time in NIC
+                if (lg_p->lgs[0].next_cycle == 0) { // Start of execution. Register sim_start_time in NIC
+                    for (int ii = 0; ii < lg_p->num_loadgen; ii++) {
+                        lg_p->lgs[ii].next_cycle = core->curCycle + ii;
+                    }
+                    nicInfo->sim_start_time = std::chrono::system_clock::now();
+                    info("starting sim time count");
+                    core->start_cnt_phases = zinfo->numPhases;
+                    lg_p->initialization_done = true;
+                }
+            }
+
+
+            uint64_t injection_cycle = core->curCycle;
+            for (int loadGenIdx = 0; loadGenIdx < lg_p->num_loadgen; ++loadGenIdx) {
+                // Note: load gen next_cycle is set by update_loadgen inside the packet injection routine
+
+                if (lg_p->lgs[loadGenIdx].next_cycle <= injection_cycle /*&& idle_core > 1*/) {
+                    // uint32_t core_iterator = assign_core(core_iterator);
+                    // For now just injecting the packet into the ingress core itself
+                    int inj_attempt;
+                    if (core->ingr_type < 2) {
+                        inj_attempt = divya_inject_packet(injection_cycle, nicInfo, lg_p, srcId,
+                                                          srcId, core, &(core->cRec), core->l1d,
+                                                          core->ingr_type, loadGenIdx);
+                    }
+                    else {
+                        inj_attempt = divya_inject_packet(injection_cycle, nicInfo, lg_p, srcId,
+                                                          srcId, core, &(core->cRec), l1d_caches[srcId],
+                                                          core->ingr_type, loadGenIdx);
+                    }
+                    return inj_attempt;
+                }
+            }
+
+        }
+    }
+
+    return 0;
+}
+int OOOCore::divya_nic_egress_routine_per_cycle(uint32_t srcId) {
+    //OOOCore* core = static_cast<OOOCore*>(cores[tid]);
+    glob_nic_elements *nicInfo = static_cast<glob_nic_elements *>(gm_get_nic_ptr());
+    void *lc_p_vp = static_cast<void *>(gm_get_lc_ptr());
+    load_consumer *lc_p = (load_consumer *) lc_p_vp;
+    OOOCore *core = static_cast<OOOCore *>(nicInfo->nicCore_egress);
+    OOOCoreRecorder* egcRec = core->get_cRec_ptr();
+
+    if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done)) { //only run for nic_core
+        //dmsg("Entered Level-1 lc_p->all_packets_recv: %d nicInfo->ready_for_inj: %x", lc_p->all_packets_recv, nicInfo->ready_for_inj);
+        if (!(lc_p->all_packets_recv) && nicInfo->ready_for_inj == 0xabcd /*NIC packet consumption egress*/) {
+            //dmsg("NIC ingress routine - inside packet injection");
+            //Inject packets if next packet is due according to loadgen->next_cycle
+            //dmsg("Entered packet consumption block");
+            uint64_t consumption_cycle = core->curCycle;
+            for (int loadConIdx = 0; loadConIdx < lc_p->num_loadcon; ++loadConIdx) {
+                // Note: load gen next_cycle is set by update_loadgen inside the packet injection routine
+
+                if (lc_p->lcs[loadConIdx].next_cycle <= consumption_cycle /*&& idle_core > 1*/) {
+                    // uint32_t core_iterator = assign_core(core_iterator);
+                    // For now just injecting the packet into the ingress core itself
+                    int con_attempt = divya_consume_packet(consumption_cycle, nicInfo, lc_p, srcId,
+                                                           srcId, core, &(core->cRec), core->l1d,
+                                                           core->egr_type, loadConIdx, core->egr_inval);
+                    return con_attempt;
+                }
+            }
+
+        }
+    }
+
+    return 0;
+}
+void divya_cycle_increment_routine(uint64_t& curCycle, int core_id){
+    //dmsg("Entered divya_cycle_increment_routine");
+    glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+    /* if statement is for preventing crash at the end of simulation */
+    if (core_id > ((zinfo->numCores) - 1)) {
+        dmsg("ENTERED: CORE-ID %d GREATER THAN NUM CORES", core_id);
+        return;
+    }
+
+    if(procIdx==nicInfo->nic_ingress_pid){
+        // Inject a packet based on the trigger
+        //((OOOCore *)(nicInfo->nicCore_ingress))->nic_ingress_routine_per_cycle(core_id);
+        ((OOOCore *)(nicInfo->nicCore_ingress))->divya_nic_ingress_routine_per_cycle(core_id);
+    }
+
+
+    //this is the NIC egress pipeline
+    if ((nicInfo->nic_egress_pid == procIdx) && (nicInfo->nic_init_done) && nicInfo->ready_for_inj==0xabcd) {
+        //uint32_t srcId = getCid(tid);
+        //assert(srcId == 0);
+        OOOCore* egcore = (OOOCore*)(nicInfo->nicCore_egress);
+        OOOCoreRecorder* egcRec = egcore->get_cRec_ptr();
+        ((OOOCore *)(nicInfo->nicCore_egress))->divya_nic_egress_routine_per_cycle(core_id);
+        //deq_dpq(1, egcore, egcRec, egcore->l1d/*MemObject* dest*/, curCycle, egcore->egr_type, egcore->egr_inval);
+    }
+}
+

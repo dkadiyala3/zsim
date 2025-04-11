@@ -42,10 +42,9 @@ int main() {
 
 
 	bool* nic_proc_on;
-
 	register_buffer((void*)(&nic_proc_on), (void*)0xC);
 
-	//std::cout<<"pid: "<<pid<<", setresult: " <<setresult<<std::endl;
+    //std::cout<<"pid: "<<pid<<", setresult: " <<setresult<<std::endl;
     std::cout<<"[NIC_EGR_PROXY_APP] nic egress proxy app - starting"<<std::endl<<std::flush;
 	int dummy=0;
 

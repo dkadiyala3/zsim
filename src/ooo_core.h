@@ -45,6 +45,7 @@
 // #define OOO_STALL_STATS
 
 void cycle_increment_routine(uint64_t& curCycle, int core_id);
+void divya_cycle_increment_routine(uint64_t& curCycle, int core_id);
 
 #define L1D_LAT 4  // fixed, and FilterCache does not include L1 delay
 
@@ -164,9 +165,12 @@ class WindowStructure {
             curPos++;
             curCycle++;
             /*NIC logic triggers*/
-            if(inj)
-                cycle_increment_routine(curCycle, core_id);
-
+            if(inj) {
+                if(nicInfo->enableIndependentIngressEgress)
+                    divya_cycle_increment_routine(curCycle, core_id);
+                else
+                    cycle_increment_routine(curCycle, core_id);
+            }
             if (curPos == H) {  // rebase
                 // info("[%ld] Rebasing, curCycle=%ld", curCycle/H, curCycle);
                 std::swap(curWin, nextWin);
@@ -523,6 +527,10 @@ class OOOCore : public Core {
         void cSimStart();
         void cSimEnd();
         static int  nic_ingress_routine_per_cycle(uint32_t srcId);
+
+        // Added below functions to enable independent ingress & egress behaviour
+        static int  divya_nic_ingress_routine_per_cycle(uint32_t srcId);
+        static int  divya_nic_egress_routine_per_cycle(uint32_t srcId);
 
     	uint32_t cycle_adj_queue[100000];	// curCycle at start of cSimStart() and at end of cSimEnd()
         uint32_t cycle_adj_idx=0;

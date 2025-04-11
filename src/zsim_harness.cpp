@@ -492,7 +492,8 @@ void generate_raw_timestamp_files(bool run_success){
     //}
 
 	load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
-	uint64_t average_interval = (lg_p->sum_interval) / (nicInfo->latencies_size);
+	//uint64_t average_interval = (lg_p->sum_interval) / (nicInfo->latencies_size);
+    uint64_t average_interval = (lg_p->sum_interval) / (nicInfo->latencies_size);
 	std::cout<<"average interval: "<<average_interval<<std::endl;
 
 	latency_hist_file <<"average interval: "<<average_interval<<std::endl;
@@ -732,7 +733,7 @@ int main(int argc, char *argv[]) {
     if (numProcs == 0) panic("No process config found. Config file needs at least a process0 entry");
 
     //Wait for all processes to finish
-    int sleepLength = 3; //300;
+    int sleepLength = 30; //300;
     GlobSimInfo* zinfo = nullptr;
     int32_t secsStalled = 0;
     int64_t lastNumPhases = 0;
@@ -804,6 +805,23 @@ int main(int argc, char *argv[]) {
         }
 
         nicInfo = (glob_nic_elements*)gm_get_nic_ptr();
+
+        if(nicInfo->isContinuousInjectionEnabled && getNumChildren()<3){
+            // Divya: Special condition to make sure network apps terminate after
+            // the standalone apps finish execution when continous injection is enabled.
+            warn("Active procs are less than 3. Only network apps remaining");
+            load_generator* lgp = static_cast<load_generator*>(gm_get_lg_ptr());
+            load_consumer* lcp = static_cast<load_consumer*>(gm_get_lc_ptr());
+            if(nicInfo->isContinuousInjectionEnabled){ // Conclude the execution even if one thread reaches here
+                futex_lock(&nicInfo->nic_lock);
+                lgp->all_packets_sent = true;
+                lgp->all_packets_completed = true;
+                lcp->all_packets_recv = true;
+                lcp->all_packets_completed = true;
+                warn("All standalone apps finished. Signalling NW proxy apps to terminate execution!");
+                futex_unlock(&nicInfo->nic_lock);
+            };
+        }
 
         dmsg("nicInfo->nic_egress_proc_on: %d", nicInfo->nic_egress_proc_on);
         dmsg("nicInfo->nic_ingress_proc_on: %d", nicInfo->nic_ingress_proc_on);
@@ -882,9 +900,13 @@ int main(int argc, char *argv[]) {
 
     }
     else{
+        dmsg("Entered here");
         load_generator* lg_p = (load_generator*)gm_get_lg_ptr();
+        load_consumer* lc_p = (load_consumer*)gm_get_lc_ptr();
         if (lg_p->num_loadgen > 0) {
-			if(lg_p->all_packets_completed){
+            dmsg("Entered here");
+			if(lg_p->all_packets_completed || lc_p->all_packets_completed){
+                dmsg("Entered here");
             	generate_raw_timestamp_files(true);
 			}
         }

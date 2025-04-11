@@ -338,7 +338,25 @@ VOID FFIAdvance() {
     const g_vector<uint64_t>& ffiPoints = procTreeNode->getFFIPoints();
     ffiPoint++;
     if (ffiPoint >= ffiPoints.size()) {
+        futex_lock(&zinfo->ffLock);
         info("Last ffiPoint reached, %ld instrs, limit %ld", ffiInstrsDone, ffiInstrsLimit);
+
+        if(nicInfo->isContinuousInjectionEnabled){
+            // Added by Divya:
+            // Conclude the execution even if one of the standalone apps
+            // completes all the fast-forward points and reaches here.
+            nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+            load_generator* lgp = static_cast<load_generator*>(gm_get_lg_ptr());
+            load_consumer* lcp = static_cast<load_consumer*>(gm_get_lc_ptr());
+            futex_lock(&nicInfo->nic_lock);
+                lgp->all_packets_sent = true;
+                lgp->all_packets_completed = true;
+                lcp->all_packets_recv = true;
+                lcp->all_packets_completed = true;
+                warn("Last FFI point reached. Signalling NW procy apps to terminate execution!");
+            futex_unlock(&nicInfo->nic_lock);
+        };
+        futex_unlock(&zinfo->ffLock);
         SimEnd();
     } else {
         info("ffiPoint reached, %ld instrs, limit %ld", ffiInstrsDone, ffiInstrsLimit);
@@ -352,8 +370,20 @@ VOID FFIBasicBlock(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
         FFIAdvance();
         assert(procTreeNode->isInFastForward());
         futex_lock(&zinfo->ffLock);
-        info("FFI: Exiting fast-forward");
-        ExitFastForward();
+            info("FFI: Exiting fast-forward");
+            ExitFastForward();
+
+            nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
+            futex_lock(&nicInfo->nic_lock);
+                nicInfo->numProcsEnteredRoi += 1;
+                info("Proc %d entered into ROI. numProcsEnteredROI: %d numNonNwAppProcs: %d", procIdx,
+                     nicInfo->numProcsEnteredRoi, nicInfo->numNonNwAppProcs);
+                if(nicInfo->numNonNwAppProcs == nicInfo->numProcsEnteredRoi){
+                    nicInfo->allProcsInRoi = true;
+                    info("=========== All non-nw apps entered into ROI =========");
+                }
+            futex_unlock(&nicInfo->nic_lock);
+
         futex_unlock(&zinfo->ffLock);
         FFITrackNFFInterval();
 

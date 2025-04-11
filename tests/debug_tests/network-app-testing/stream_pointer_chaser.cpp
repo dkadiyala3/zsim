@@ -162,9 +162,9 @@ int main(int argc, char* argv[]) {
     pc_node *curHead = arr[0];
 
     // ROI Begin
-    zsim_roi_begin();
-    register_buffer((void*)(nullptr), (void*)0x20); // Custom NOP. Does nothing.
-    register_buffer((void*)(nullptr), (void*)0x15); // Register this as non-network core
+    //zsim_roi_begin();
+    //register_buffer((void*)(nullptr), (void*)0x20); // Custom NOP. Does nothing.
+    //register_buffer((void*)(nullptr), (void*)0x15); // Register this as non-network core
 
     while (curHead) {
         // Issue parallel memory reads for the val array
@@ -178,8 +178,8 @@ int main(int argc, char* argv[]) {
     }
 
     // Signal to de-register the non-nw app.
-    register_buffer((void*) 0, (void*) 0x30);
-    zsim_roi_end();
+    //register_buffer((void*) 0, (void*) 0x30);
+    //zsim_roi_end();
     //register_buffer((void*)(nullptr), (void*)0x20); // Custom NOP. Does nothing.
 
     for(uint64_t i=0; i<NSIZE-1; i+=NUM_LINES){

@@ -63,8 +63,7 @@ successStruct rmc_check_cq(rmc_wq_t *wq, rmc_cq_t *cq){
 		bool tail_SR=raw_cqe_entry.SR;
 
 		//int inner_loop_count=0;
-		while((tail_SR==cq->SR) && (ret.success!=0))
-		{
+		while((tail_SR==cq->SR) && (ret.success!=0)){
 			//inner_loop_count++;
 			//if(inner_loop_count>1){
 				//increment innerloop count for zsim stat
@@ -120,9 +119,7 @@ successStruct rmc_check_cq(rmc_wq_t *wq, rmc_cq_t *cq){
 	
 			raw_cqe_entry = cq->q[cq_tail]; 
 			tail_SR = raw_cqe_entry.SR;
-	
-	
-			}
+        }
 
 
 	}while (raw_wqe.valid && (ret.success != 0));

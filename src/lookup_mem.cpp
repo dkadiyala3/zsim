@@ -214,7 +214,7 @@ void LookupMemory::updateLatency() {
 
         if (loadFraction >= 0.90) { /* Clamp the latency to 500 ns if load excceds 90%*/
             profClampedLoads.atomicInc();
-            info("Load exceeded threshold! Clamping the latency to 1000ns")
+            //info("Load exceeded threshold! Clamping the latency to 1000ns")
             curLatencyInCycles = (uint32_t) (1000.0 * 1e-9 * sysFreqHz); // ns * (cycles/sec)
         } else {
             //double nearestHalf = std::round(loadFraction * 100.0 * 2.0f) / 2.0f;

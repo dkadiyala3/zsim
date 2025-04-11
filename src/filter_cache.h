@@ -261,30 +261,49 @@ class FilterCache : public Cache {
             //    procMask_f = 0;
                 //flags = flags | MemReq::NETRELATED;
             //}
-            
-            int i=3;
-            //glob_nic_elements* nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
-            while (i < nicInfo->expected_core_count + 3){
-                Address base_ing = (Address)(nicInfo->nic_elem[i].recv_buf) >> lineBits;
-                uint64_t size_ing = nicInfo->recv_buf_pool_size; 
-                Address top_ing = ((Address)(nicInfo->nic_elem[i].recv_buf) + size_ing) >> lineBits;
-                Address base_egr = (Address)(nicInfo->nic_elem[i].lbuf) >> lineBits;
-                uint64_t size_egr = 256*nicInfo->forced_packet_size;
-                Address top_egr = ((Address)(nicInfo->nic_elem[i].lbuf) + size_egr) >> lineBits;
-                if (vLineAddr >= base_ing && vLineAddr <= top_ing) {
-                    assert(vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top);
-                    flags = flags | MemReq::NETRELATED_ING;
-                    procMask_f = 0;
-                    break;
+
+
+            //if(nicInfo->isContinuousInjectionEnabled){
+            //    uint64_t buf_size = nicInfo->recv_buf_pool_size;
+            //    Address base_ing = (Address) (nicInfo->nic_elem[0].recv_buf) >> lineBits;
+            //    Address top_ing = ((Address) (nicInfo->nic_elem[0].recv_buf) + buf_size) >> lineBits;
+
+            //    Address base_egr = (Address) (nicInfo->nic_elem[1].recv_buf) >> lineBits;
+            //    Address top_egr = ((Address) (nicInfo->nic_elem[1].recv_buf) + buf_size) >> lineBits;
+
+            //    if (vLineAddr >= base_ing && vLineAddr <= top_ing) {
+            //        assert(vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top);
+            //        flags = flags | MemReq::NETRELATED_ING;
+            //        procMask_f = 0;
+            //    } else if (vLineAddr >= base_egr && vLineAddr <= top_egr) {
+            //        assert(vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top);
+            //        flags = flags | MemReq::NETRELATED_EGR;
+            //        procMask_f = 0;
+            //    }
+            //}else {
+
+                int i=3;
+                while (i < nicInfo->expected_core_count + 3){
+                    Address base_ing = (Address) (nicInfo->nic_elem[i].recv_buf) >> lineBits;
+                    uint64_t size_ing = nicInfo->recv_buf_pool_size;
+                    Address top_ing = ((Address) (nicInfo->nic_elem[i].recv_buf) + size_ing) >> lineBits;
+                    Address base_egr = (Address) (nicInfo->nic_elem[i].lbuf) >> lineBits;
+                    uint64_t size_egr = 256 * nicInfo->forced_packet_size;
+                    Address top_egr = ((Address) (nicInfo->nic_elem[i].lbuf) + size_egr) >> lineBits;
+                    if (vLineAddr >= base_ing && vLineAddr <= top_ing) {
+                        assert(vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top);
+                        flags = flags | MemReq::NETRELATED_ING;
+                        procMask_f = 0;
+                        break;
+                    } else if (vLineAddr >= base_egr && vLineAddr <= top_egr) {
+                        assert(vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top);
+                        flags = flags | MemReq::NETRELATED_EGR;
+                        procMask_f = 0;
+                        break;
+                    }
+                    i++;
                 }
-                else if (vLineAddr >= base_egr && vLineAddr <= top_egr) {
-                    assert(vLineAddr >= nicLineAddr_bot && vLineAddr <= nicLineAddr_top);
-                    flags = flags | MemReq::NETRELATED_EGR;
-                    procMask_f = 0;
-                    break;
-                }
-                i++;
-            }           
+            //}
             
             
             Address pLineAddr = procMask_f | vLineAddr;

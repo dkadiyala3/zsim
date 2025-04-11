@@ -1258,6 +1258,22 @@ static void InitSystem(Config &config, CXLInterface *interface) {
     uint32_t forced_packet_size = config.get<uint32_t>("sim.forced_packet_size", 512);
     nicInfo->forced_packet_size = forced_packet_size;
 
+
+    bool enableIndependentIngressEgress = config.get<bool>("sim.enableIndependentIngressEgress",false);
+    nicInfo->enableIndependentIngressEgress = enableIndependentIngressEgress;
+
+    if(enableIndependentIngressEgress) {
+        bool isContinuousInjectionEnabled = config.get<bool>("sim.isContinuousInjectionEnabled", false);
+        nicInfo->isContinuousInjectionEnabled = isContinuousInjectionEnabled;
+    }else{
+        nicInfo->isContinuousInjectionEnabled = false;
+    }
+
+    uint32_t nonNwProcs = config.get<uint32_t>("sim.numNonNwAppProcs", 0);
+    nicInfo->numNonNwAppProcs = nonNwProcs;
+    nicInfo->numProcsEnteredRoi = 0;
+    nicInfo->allProcsInRoi = false;
+
     uint32_t inval_read_rb = config.get<uint32_t>("sim.inval_read_rb", 0);
     nicInfo->inval_read_rb = inval_read_rb;
 
@@ -1677,6 +1693,8 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
     lgp->sum_interval = 0;
     lgp->prev_cycle = 0;
     lgp->initialization_done = false;
+    lgp->all_packets_sent = false;
+    lgp->all_packets_completed = false;
     uint32_t burst_len = config.get<uint32_t>("sim.burst_len", 0);
 
     uint32_t tmp = 0;
@@ -1701,6 +1719,8 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
             lgp->lgs[tmp].arrival_dist = arrival_dist;
         //}
 
+        lgp->sent_packets = 0;
+        lgp->lgs[tmp].sent_packets = 0;
         lgp->target_packet_count = (uint64_t) target_packet_count;
         lgp->lgs[tmp].target_packet_count = (uint64_t) target_packet_count;
 
@@ -1732,8 +1752,8 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
     }
 
 
-    /*
-    /// Init load consumer
+
+    /// ================    Init independent load consumer  ============================ ///
     void *lcp_void;
     lcp_void = gm_memalign<load_consumer>(CACHE_LINE_BYTES); //gm_calloc<load_consumer>(); //
     load_consumer *lcp = (load_consumer *) lcp_void;
@@ -1752,6 +1772,8 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
     uint32_t num_loadcon = loadConNames.size();
     lcp->num_loadcon = num_loadcon;
     lcp->lcs = (load_con_mod *) (gm_memalign<load_con_mod>(CACHE_LINE_BYTES, num_loadcon));
+    lcp->all_packets_recv = false;
+    lcp->all_packets_completed = false;
     //(gm_calloc<load_gen_mod>(num_loadgen));//
     tmp = 0;
     start_core = 3; //2 nic cores + core for thread spawning master threads
@@ -1769,6 +1791,8 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
         lcp->arrival_dist = arrival_dist;
         lcp->lcs[tmp].arrival_dist = arrival_dist;
 
+        lcp->recv_packets = 0;
+        lcp->lcs[tmp].recv_packets = 0;
         lcp->target_packet_count = (uint64_t) target_packet_count;
         lcp->lcs[tmp].target_packet_count = (uint64_t) target_packet_count;
 
@@ -1791,7 +1815,6 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
 
         tmp++;
     }
-     */
 
 
     //Caches, cores, memory controllers
