@@ -429,160 +429,154 @@ MESIBottomCC::processAccess(Address lineAddr, int32_t lineId, AccessType type,
             break;
         default: panic("!?");
     }
+    if(!nicInfo->isContinuousInjectionEnabled) {
+        uint64_t stat_group = get_stat_group(srcId);
 
-    uint64_t stat_group=get_stat_group(srcId);
-    
-    if (type != PUTS && type != PUTX && type != CLEAN  && type != CLEAN_S) {
-        if (flags & MemReq::NETRELATED_ING) {
-            if (srcId > 1) {
-                switch (stat_group) {
-                    case NF0: 
-                        if(isMiss)
-                            netMiss_core_rb.inc();
-                        else 
-                            netHit_core_rb.inc();
-                        break;
-                    case NF1:
-                        if(isMiss)
-                            netMiss_core_rb_grp1.inc();
-                        else 
-                            netHit_core_rb_grp1.inc();
-                        break;
-                    default: panic("core rb should be for NF0 or NF1");
+        if (type != PUTS && type != PUTX && type != CLEAN && type != CLEAN_S) {
+            if (flags & MemReq::NETRELATED_ING) {
+                if (srcId > 1) {
+                    switch (stat_group) {
+                        case NF0:
+                            if (isMiss)
+                                netMiss_core_rb.inc();
+                            else
+                                netHit_core_rb.inc();
+                            break;
+                        case NF1:
+                            if (isMiss)
+                                netMiss_core_rb_grp1.inc();
+                            else
+                                netHit_core_rb_grp1.inc();
+                            break;
+                        default: panic("core rb should be for NF0 or NF1");
+                    }
+
+                } else {
+                    assert (flags & MemReq::PKTIN);
+                    int core_id = get_target_core_id_from_rb_addr(lineAddr);
+                    assert(core_id >= 0);
+                    uint64_t nic_stat_group = get_stat_group(core_id);
+
+                    if (nicInfo->isContinuousInjectionEnabled) {
+                        nic_stat_group = 0;
+                    }
+
+                    switch (nic_stat_group) {
+                        case NF0:
+                            if (isMiss)
+                                netMiss_nic_rb.inc();
+                            else
+                                netHit_nic_rb.inc();
+                            break;
+                        case NF1:
+                            if (isMiss)
+                                netMiss_nic_rb_grp1.inc();
+                            else
+                                netHit_nic_rb_grp1.inc();
+                            break;
+                        default: panic("nic rb should be for NF0 or NF1");
+                    }
+                }
+            } else if (flags & MemReq::NETRELATED_EGR) {
+                if (srcId > 1) {
+
+                    switch (stat_group) {
+                        case NF0:
+                            if (isMiss)
+                                netMiss_core_lb.inc();
+                            else
+                                netHit_core_lb.inc();
+                            break;
+                        case NF1:
+                            if (isMiss)
+                                netMiss_core_lb_grp1.inc();
+                            else
+                                netHit_core_lb_grp1.inc();
+                            break;
+                        default: panic("core lb should be for NF0 or NF1");
+                    }
+                } else {
+                    assert(flags & MemReq::PKTOUT);
+                    int core_id = get_target_core_id_from_lb_addr(lineAddr);
+                    assert(core_id >= 0);
+                    uint64_t nic_stat_group = get_stat_group(core_id);
+
+                    if (nicInfo->isContinuousInjectionEnabled) {
+                        nic_stat_group = 1;
+                    }
+
+                    switch (nic_stat_group) {
+                        case NF0:
+                            if (isMiss)
+                                netMiss_nic_lb.inc();
+                            else
+                                netHit_nic_lb.inc();
+                            break;
+                        case NF1:
+                            if (isMiss)
+                                netMiss_nic_lb_grp1.inc();
+                            else
+                                netHit_nic_lb_grp1.inc();
+                            break;
+                        default: panic("nic lb should be for NF0 or NF1");
+                    }
                 }
 
+            } else {
+                if (srcId > 2) {
+                    switch (stat_group) {
+                        case NF0:
+                            if (isMiss)
+                                appMiss.inc();
+                            else
+                                appHit.inc();
+                            break;
+                        case NF1:
+                            if (isMiss)
+                                appMiss_grp1.inc();
+                            else
+                                appHit_grp1.inc();
+                            break;
+                        case NNF:
+                            if (isMiss)
+                                appMiss_NNF.inc();
+                            else
+                                appHit_NNF.inc();
+                            break;
+                        default: panic("app access didn't belong to any grp?");
+                    }
+
+                } else {
+                    if (isMiss)
+                        nicMiss.inc();
+                    else
+                        nicHit.inc();
+                }
             }
-            else {
-                assert (flags & MemReq::PKTIN);
-                int core_id=get_target_core_id_from_rb_addr(lineAddr);
-                assert(core_id>=0);
-                uint64_t nic_stat_group=get_stat_group(core_id);
-
-                if(nicInfo->isContinuousInjectionEnabled){
-                    nic_stat_group = 0;
-                }
-
-                switch (nic_stat_group) {
-                    case NF0: 
-                        if(isMiss)
-                            netMiss_nic_rb.inc();
-                        else 
-                            netHit_nic_rb.inc();
-                        break;
-                    case NF1:
-                        if(isMiss)
-                            netMiss_nic_rb_grp1.inc();
-                        else 
-                            netHit_nic_rb_grp1.inc();
-                        break;
-                    default: panic("nic rb should be for NF0 or NF1");
-                }
-            } 
-        }   
-        else if (flags & MemReq::NETRELATED_EGR) {          
-            if (srcId > 1) {
-
-                switch (stat_group) {
-                    case NF0: 
-                        if(isMiss)
-                            netMiss_core_lb.inc();
-                        else 
-                            netHit_core_lb.inc();
-                        break;
-                    case NF1:
-                        if(isMiss)
-                            netMiss_core_lb_grp1.inc();
-                        else 
-                            netHit_core_lb_grp1.inc();
-                        break;
-                    default: panic("core lb should be for NF0 or NF1");
-                }
+        } else if (srcId > 1 && type != CLEAN && type != CLEAN_S) {
+            switch (stat_group) {
+                case NF0:
+                    if (isMiss)
+                        appPutMiss.inc();
+                    else
+                        appPutHit.inc();
+                    break;
+                case NF1:
+                    if (isMiss)
+                        appPutMiss_grp1.inc();
+                    else
+                        appPutHit_grp1.inc();
+                    break;
+                case NNF:
+                    if (isMiss)
+                        appPutMiss_NNF.inc();
+                    else
+                        appPutHit_NNF.inc();
+                    break;
+                default: panic("appPut didn't belong to any grp?");
             }
-            else {
-                assert(flags & MemReq::PKTOUT);
-                int core_id=get_target_core_id_from_lb_addr(lineAddr);
-                assert(core_id>=0);
-                uint64_t nic_stat_group=get_stat_group(core_id);
-
-                if(nicInfo->isContinuousInjectionEnabled){
-                    nic_stat_group = 1;
-                }
-
-                switch (nic_stat_group) {
-                    case NF0: 
-                        if(isMiss)
-                            netMiss_nic_lb.inc();
-                        else 
-                            netHit_nic_lb.inc();
-                        break;
-                    case NF1:
-                        if(isMiss)
-                            netMiss_nic_lb_grp1.inc();
-                        else 
-                            netHit_nic_lb_grp1.inc();
-                        break;
-                    default: panic("nic lb should be for NF0 or NF1");
-                }
-            }
-                        
-        }
-        else {
-            if (srcId > 2) {
-                switch (stat_group) {
-                    case NF0: 
-                        if(isMiss)
-                            appMiss.inc();
-                        else 
-                            appHit.inc();
-                        break;
-                    case NF1:
-                        if(isMiss)
-                            appMiss_grp1.inc();
-                        else 
-                            appHit_grp1.inc();
-                        break;
-                    case NNF:
-                        if(isMiss)
-                            appMiss_NNF.inc();
-                        else 
-                            appHit_NNF.inc();
-                        break;
-                    default: panic("app access didn't belong to any grp?");
-                }
-
-            }
-            else {
-                if(isMiss)
-                    nicMiss.inc();
-                else
-                    nicHit.inc();
-            }
-        }
-    }
-    else if (srcId > 1 && type != CLEAN && type != CLEAN_S) {
-        switch (stat_group) {
-            case NF0: 
-                if(isMiss)
-                    appPutMiss.inc();
-                else 
-                    appPutHit.inc();
-                break;
-            case NF1:
-                if(isMiss)
-                    appPutMiss_grp1.inc();
-                else 
-                    appPutHit_grp1.inc();
-                break;
-            case NNF:
-                if(isMiss)
-                    appPutMiss_NNF.inc();
-                else 
-                    appPutHit_NNF.inc();
-                break;
-            default: panic("appPut didn't belong to any grp?");
         }
     }
-    
     assert_msg(respCycle >= cycle, "XXX %ld %ld", respCycle, cycle);
     return respCycle;
 }

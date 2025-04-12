@@ -157,7 +157,8 @@ int32_t SetAssocArray::lookup(const Address lineAddr, const MemReq* req, bool up
                     //netMisses_nic_lb.atomicInc();
                 }
                 else{
-                    printf("NETWORK related access from nic but not PKTIN or PKTOUT? shouldn't happen\n");
+                    if(!nicInfo->isContinuousInjectionEnabled)
+                        printf("NETWORK related access from nic but not PKTIN or PKTOUT? shouldn't happen\n");
                 }
             }
         }

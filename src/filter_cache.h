@@ -152,7 +152,11 @@ class FilterCache : public Cache {
                 }
                 if (vLineAddr == filterArray[idx].rdAddr) {
                     fGETSHit++;
-                    return MAX(curCycle, availCycle);
+                    if(nicInfo->isContinuousInjectionEnabled){
+                       return replace(vLineAddr, idx, true, curCycle, srcId, 0, flags, (lvl == 8) ? level : lvl);
+                    }else {
+                        return MAX(curCycle, availCycle);
+                    }
                 } 
             }
 
@@ -204,7 +208,11 @@ class FilterCache : public Cache {
                     fGETXHit++;
                     //NOTE: Stores don't modify availCycle; we'll catch matches in the core
                     //filterArray[idx].availCycle = curCycle; //do optimistic store-load forwarding
-                    return MAX(curCycle, availCycle);
+                    if(nicInfo->isContinuousInjectionEnabled){
+                         return replace(vLineAddr, idx, false, curCycle, srcId, 0, flags, (lvl == 8) ? level : lvl);
+                    }else {
+                        return MAX(curCycle, availCycle);
+                    }
                 } 
             }
 

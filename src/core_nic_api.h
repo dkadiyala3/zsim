@@ -1714,12 +1714,21 @@ int divya_consume_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void* 
             //info("lsize: %d", lsize);
             //lsize is in bytes, convert to number of cachelines
             //lsize = lsize / 64;
+            uint64_t lsize_copy = lsize;
+            while (lsize) {
+                reqSatisfiedCycle = l1d->store(addr, cur_cycle) + L1D_LAT;        //TODO check what cycles need to be passed to recrod
+                cRec->record(cur_cycle, cur_cycle, reqSatisfiedCycle);
+                lsize--;
+                addr += 64;
+            }
+            lsize = lsize_copy;
             while (lsize) {
                 reqSatisfiedCycle = l1d->load(addr, cur_cycle, level, srcId, MemReq::PKTOUT) + (level == 3 ? 1 : 0) * L1D_LAT;        //TODO check what cycles need to be passed to recrod
                 cRec->record(cur_cycle, cur_cycle, reqSatisfiedCycle);
                 lsize--;
                 addr += 64;
             }
+
         }
 
 
