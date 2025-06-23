@@ -46,6 +46,11 @@ my %cumlative=(
     "ipc"         => 0
 );
 
+my ($amat0, $amat1) = ("NILL","NILL");
+my ($amatRX, $amatTX) = ("NILL","NILL");
+my ($bwMem0, $bwMem1) = ("NILL","NILL");
+my $meanipc = 0;
+
 my @cores = (0..11);
    print "core, #instrs, #phases, #cycles, #cCyles, ipc\n";
 foreach (@cores) {
@@ -73,9 +78,19 @@ printf("Average:, %d, %d, %d, %d, %0.2f\n",
          ceil($cumlative{"cCycles"}/scalar(@cores)),
          $cumlative{"ipc"}/scalar(@cores)
 );
+$meanipc = sprintf("%0.2f", $cumlative{"ipc"}/scalar(@cores));
 print "--------------------------------------------------------\n";
 
+
 system("python3 /home/mount/zSim/scripts/parse_used_mem_bw.py used_memory_bandwidth.csv");
+
+my @content = `python3 /home/mount/zSim/scripts/parse_used_mem_bw.py used_memory_bandwidth.csv`;
+foreach my $line (@content){
+    chomp($line); $line=~s/^\s+//; $line=~s/\s+$//;
+    ($bwMem0 = $1) if($line=~m/Memory Controller 0.0 - Average BW: (\S+) GB\/s/);
+    ($bwMem1 = $1) if($line=~m/Memory Controller 1.0 - Average BW: (\S+) GB\/s/);
+}
+
 print "\nmem, rdlat, rd, AMAT(cycles)\n";
 print "----------------------------\n";
 foreach my $mem ( sort keys(%{$data0{"root"}{"mem"}})){
@@ -86,20 +101,40 @@ foreach my $mem ( sort keys(%{$data0{"root"}{"mem"}})){
       my $rd = $ref1->{"rd"}{"value"} - $ref0->{"rd"}{"value"};
       my $amat = 0;
         ($amat = sprintf("%0.2f",$rdlat/$rd)) if ($rd>0);
-      print "$mem, $rdlat, $rd, $amat\n";
+      printf("%-4s, %15d, %10d, %4.2f\n", $mem, $rdlat, $rd, $amat);
+      #print "$mem, $rdlat, $rd, $amat\n";
+        ($amat0 = $amat) if($mem eq "mem-0");
+        ($amat1 = $amat) if($mem eq "mem-1")
     }
 }
 print "\n";
-print "CXL, Latency, Accesses, AMAT\n";
+print "CXL, Latency, Accesses, AMAT(cycles)\n";
+print "----------------------------\n";
 my $ref0 = $data0{"root"}{"CXLinterface"}{"CXL"};
 my $ref1 = $data1{"root"}{"CXLinterface"}{"CXL"};
 my $totalTX = $ref1->{"memTX"}{"value"} - $ref0->{"memTX"}{"value"};
 my $totalRX = $ref1->{"memRX"}{"value"} - $ref0->{"memRX"}{"value"};
 my $TXlat = $ref1->{"memTXLatency"}{"value"} - $ref0->{"memTXLatency"}{"value"};
 my $RXlat = $ref1->{"memRXLatency"}{"value"} - $ref0->{"memRXLatency"}{"value"};
-print "TX, $TXlat, $totalTX, ".sprintf("%0.2f",$TXlat/$totalTX)."\n";
-print "RX, $RXlat, $totalRX, ".sprintf("%0.2f",$RXlat/$totalRX)."\n";
+
+if($totalRX){
+    printf("%-4s, %15d, %10d, %4.2f\n", "RX", $RXlat, $totalRX, ($RXlat/$totalRX));
+    $amatRX = sprintf("%0.2f",$RXlat/$totalRX);
+}
+
+if($totalTX) {
+    printf("%-4s, %15d, %10d, %4.2f\n", "TX", $TXlat, $totalTX, ($TXlat / $totalTX));
+    $amatTX = sprintf("%0.2f",$TXlat/$totalTX);
+}
+
+#print "TX, $TXlat, $totalTX, ".sprintf("%0.2f",$TXlat/$totalTX)."\n";
+#print "RX, $RXlat, $totalRX, ".sprintf("%0.2f",$RXlat/$totalRX)."\n";
+
 print "\n";
+print "$amat0, $amat1, $amatRX, $amatTX, $meanipc, $bwMem0, $bwMem1\n";
+system `echo "$amat0, $amat1, $amatRX, $amatTX, $meanipc, $bwMem0, $bwMem1" > summary.out`;
+print "\n";
+
 exit;
 
 
