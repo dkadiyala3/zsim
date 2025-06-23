@@ -338,7 +338,7 @@ VOID FFIAdvance() {
     const g_vector<uint64_t>& ffiPoints = procTreeNode->getFFIPoints();
     ffiPoint++;
     if (ffiPoint >= ffiPoints.size()) {
-        futex_lock(&zinfo->ffLock);
+        //futex_lock(&zinfo->ffLock);
         info("Last ffiPoint reached, %ld instrs, limit %ld", ffiInstrsDone, ffiInstrsLimit);
 
         if(nicInfo->isContinuousInjectionEnabled){
@@ -356,7 +356,7 @@ VOID FFIAdvance() {
                 warn("Last FFI point reached. Signalling NW procy apps to terminate execution!");
             futex_unlock(&nicInfo->nic_lock);
         };
-        futex_unlock(&zinfo->ffLock);
+        //futex_unlock(&zinfo->ffLock);
         SimEnd();
     } else {
         info("ffiPoint reached, %ld instrs, limit %ld", ffiInstrsDone, ffiInstrsLimit);
@@ -373,16 +373,18 @@ VOID FFIBasicBlock(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
             info("FFI: Exiting fast-forward");
             ExitFastForward();
 
-            nicInfo = static_cast<glob_nic_elements*>(gm_get_nic_ptr());
-            futex_lock(&nicInfo->nic_lock);
-                nicInfo->numProcsEnteredRoi += 1;
-                info("Proc %d entered into ROI. numProcsEnteredROI: %d numNonNwAppProcs: %d", procIdx,
-                     nicInfo->numProcsEnteredRoi, nicInfo->numNonNwAppProcs);
-                if(nicInfo->numNonNwAppProcs == nicInfo->numProcsEnteredRoi){
-                    nicInfo->allProcsInRoi = true;
-                    info("=========== All non-nw apps entered into ROI =========");
-                }
-            futex_unlock(&nicInfo->nic_lock);
+            if(nicInfo->isContinuousInjectionEnabled){
+                nicInfo = static_cast<glob_nic_elements *>(gm_get_nic_ptr());
+                futex_lock(&nicInfo->nic_lock);
+                    nicInfo->numProcsEnteredRoi += 1;
+                    info("Proc %d entered into ROI. numProcsEnteredROI: %d numNonNwAppProcs: %d", procIdx,
+                    nicInfo->numProcsEnteredRoi, nicInfo->numNonNwAppProcs);
+                    if(nicInfo->numNonNwAppProcs == nicInfo->numProcsEnteredRoi){
+                        nicInfo->allProcsInRoi = true;
+                        info("=========== All non-nw apps entered into ROI =========");
+                    }
+                futex_unlock(&nicInfo->nic_lock);
+            }
 
         futex_unlock(&zinfo->ffLock);
         FFITrackNFFInterval();
@@ -428,7 +430,7 @@ void EnterFastForward() {
     zinfo->profSimTime->transition(PROF_FF);
 }
 void ExitFastForward() {
-    assert(procTreeNode->isInFastForward());
+    assert(procTreeNode->isInFastForward()); // DIVYA: Commented this out to allow multi-threaded app to work
 
     VirtCaptureClocks(true /*exiting ffwd*/);
 

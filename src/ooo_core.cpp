@@ -728,9 +728,7 @@ void OOOCore::BblFunc(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
 		}
 	}
 
-
 	int temp = 0;
-
 	while (core->curCycle > core->phaseEndCycle) {
 		//info("while loop for phase sync in bbl");
 		core->phaseEndCycle += zinfo->phaseLength;
@@ -1581,6 +1579,7 @@ int OOOCore::divya_nic_ingress_routine_per_cycle(uint32_t srcId) {
     void *lg_p_vp = static_cast<void *>(gm_get_lg_ptr());
     load_generator *lg_p = (load_generator *) lg_p_vp;
     OOOCore *core = static_cast<OOOCore *>(nicInfo->nicCore_ingress);
+    OOOCoreRecorder* ingcRec = core->get_cRec_ptr();
 
     if ((nicInfo->nic_ingress_pid == procIdx) && (nicInfo->nic_init_done)) { //only run for nic_core
         //dmsg("Entered if loop in divya_nic_ingress_routine");
@@ -1625,6 +1624,25 @@ int OOOCore::divya_nic_ingress_routine_per_cycle(uint32_t srcId) {
                     info("starting sim time count");
                     core->start_cnt_phases = zinfo->numPhases;
                     lg_p->initialization_done = true;
+
+                    /*
+                    // Read all the egress buffers into the memory
+                    uint64_t addr = (uint64_t)(&(nicInfo->nic_elem[srcId].recv_buf[0]));
+                    uint64_t numCacheLines = 0; uint64_t reqSatisfiedCycle;
+                    if(nicInfo->recv_buf_pool_size % 64)
+                        numCacheLines = 1;
+                    numCacheLines += nicInfo->recv_buf_pool_size / 64;
+                    while(numCacheLines){
+                        uint16_t level = core->ingr_type;
+                        reqSatisfiedCycle = (core->l1d)->store(addr, core->curCycle, level, srcId,
+                                                              MemReq::PKTIN) + (level == 3 ? 1 : 0) * L1D_LAT; //TODO check what cycles need to be passed to recrod
+                        ingcRec->record(core->curCycle, core->curCycle, reqSatisfiedCycle);
+                        numCacheLines--;
+                        //info("Pre-loading ingress buffer into the LLC. Bringing cacheline starting at addr 0x%lX numCacheLines left: %ld", addr, numCacheLines);
+                        addr += 64;
+                    }
+                    info("====== Done pre-loading the Ingress buffer into LLC ======");
+                    */
                 }
             }
 
@@ -1671,6 +1689,35 @@ int OOOCore::divya_nic_egress_routine_per_cycle(uint32_t srcId) {
             //Inject packets if next packet is due according to loadgen->next_cycle
             //dmsg("Entered packet consumption block");
             uint64_t consumption_cycle = core->curCycle;
+
+            if (lc_p->num_loadcon > 0 /* start condition. set next cycle of load consumer*/) {
+                if (lc_p->lcs[0].next_cycle == 0) { // Start of execution. Register sim_start_time in NIC
+                    for (int ii = 0; ii < lc_p->num_loadcon; ii++) {
+                        lc_p->lcs[ii].next_cycle = core->curCycle + ii;
+                    }
+
+                    // Read all the egress buffers into the memory
+                    uint64_t addr = (uint64_t)(&(nicInfo->nic_elem[srcId].recv_buf));
+                    uint64_t numCacheLines = 0; uint64_t reqSatisfiedCycle;
+                    if(nicInfo->recv_buf_pool_size % 64)
+                        numCacheLines = 1;
+                    numCacheLines += nicInfo->recv_buf_pool_size / 64;
+                    while(numCacheLines){
+                        uint16_t level = core->egr_type;
+                        reqSatisfiedCycle = (core->l1d)->load(addr, consumption_cycle, level, srcId,
+                                                              MemReq::PKTOUT) + (level == 3 ? 1 : 0) * L1D_LAT; //TODO check what cycles need to be passed to recrod
+                        egcRec->record(consumption_cycle, consumption_cycle, reqSatisfiedCycle);
+                        numCacheLines--;
+                        //info("Pre-loading egress buffer into the LLC. Bringing cacheline starting at addr 0x%lX numCacheLines left: %ld", addr, numCacheLines);
+                        addr += 64;
+                    }
+                    info("====== Done pre-loading the Egress buffer into LLC ======");
+
+                }
+            }
+
+
+
             for (int loadConIdx = 0; loadConIdx < lc_p->num_loadcon; ++loadConIdx) {
                 // Note: load gen next_cycle is set by update_loadgen inside the packet injection routine
 

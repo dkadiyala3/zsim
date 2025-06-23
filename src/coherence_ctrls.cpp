@@ -105,8 +105,20 @@ int get_target_core_id_from_lb_addr(Address lineaddr){
 }
 
 
+bool isNetworkBuffer(Address lineAddr){
+    uint64_t buf_size = nicInfo->recv_buf_pool_size;
+    Address base_ing = (Address) (nicInfo->nic_elem[0].recv_buf) >> lineBits;
+    Address top_ing = ((Address) (nicInfo->nic_elem[0].recv_buf) + buf_size) >> lineBits;
 
-#include "zsim.h"
+    Address base_egr = (Address) (nicInfo->nic_elem[1].recv_buf) >> lineBits;
+    Address top_egr = ((Address) (nicInfo->nic_elem[1].recv_buf) + buf_size) >> lineBits;
+
+    if((lineAddr >= base_ing && lineAddr <= top_ing) ||
+       (lineAddr >= base_egr && lineAddr <= top_egr)){
+        return true;
+    }
+    return false;
+}
 
 /* Do a simple XOR block hash on address to determine its bank. Hacky for now,
  * should probably have a class that deals with this with a real hash function
@@ -147,27 +159,37 @@ MESIBottomCC::getParentId(Address lineAddr) {
                 // We roll a dice and place the page in either CXL or DDR memory based on a
                 // set percentage of page allocation between each memory. Say 30% CXL and 70% DDR
 
-                // First check if the page is already assigned to a specific memory? If so, return the same
-                uint64_t pageAddr = lineAddr>>6; // discard the remaining page offset bits to get physical Page Number
-                auto entry = pageAllocMap.find(pageAddr);
-                if (entry != pageAllocMap.end()) {
-                    // Return the memory corresponding to this address.
-                    parentId = entry->second;
-                } else {
-                    // This is the first time we are looking at this page.
-                    // So flip a coin and decide where to place this page.
-                    double randValue = dist(generator);
-                    if (randValue <= zinfo->percRandPageAllocToCXL) {// select a cxl mem
-                        // we need to select the corresponding idx in mems
-                        parentId = cxlMemIndices[res % cxlMemIndices.size()];
-                        // Enter the page in the tracker along with its with mem id.
-                        pageAllocMap.emplace(pageAddr, parentId);
-                    } else { // select a ddr mem
-                        parentId = ddrMemIndices[res % ddrMemIndices.size()];
-                        // mark the page in the tracker with the mem id
-                        pageAllocMap.emplace(pageAddr, parentId);
+
+                // @todo Divya: Add the logic to check if the address belongs to nw buffers and
+                // assign it to the DDR or CXL memory.
+                if(nicInfo->isContinuousInjectionEnabled && isNetworkBuffer(lineAddr)){
+                    // For now allocate all nw traffic related pages to DDR memory
+                    parentId = ddrMemIndices[res % ddrMemIndices.size()];
+                }
+                else {
+                    // First check if the page is already assigned to a specific memory? If so, return the same
+                    uint64_t pageAddr =
+                            lineAddr >> 6; // discard the remaining page offset bits to get physical Page Number
+                    auto entry = pageAllocMap.find(pageAddr);
+                    if (entry != pageAllocMap.end()) {
+                        // Return the memory corresponding to this address.
+                        parentId = entry->second;
+                    } else {
+                        // This is the first time we are looking at this page.
+                        // So flip a coin and decide where to place this page.
+                        double randValue = dist(generator);
+                        if (randValue <= zinfo->percRandPageAllocToCXL) {// select a cxl mem
+                            // we need to select the corresponding idx in mems
+                            parentId = cxlMemIndices[res % cxlMemIndices.size()];
+                            // Enter the page in the tracker along with its with mem id.
+                            pageAllocMap.emplace(pageAddr, parentId);
+                        } else { // select a ddr mem
+                            parentId = ddrMemIndices[res % ddrMemIndices.size()];
+                            // mark the page in the tracker with the mem id
+                            pageAllocMap.emplace(pageAddr, parentId);
+                        }
+                        //info("Page: %20lu allocated to mem-%d", pageAddr, parentId);
                     }
-                    //info("Page: %20lu allocated to mem-%d", pageAddr, parentId);
                 }
             }
         }

@@ -10,6 +10,7 @@
 #include <string>
 #include <iomanip>
 #include <cmath>
+#include "ooo_core.h"
 
 bool LookupMemory::is_rb_addr_mine(Address lineaddr){
     if(nicInfo->isContinuousInjectionEnabled){
@@ -231,13 +232,15 @@ void LookupMemory::updateLatency() {
             profClampedLoads.atomicInc();
             //info("Load exceeded threshold! Clamping the latency to 1000ns")
             curLatencyInCycles = (uint32_t) (1000.0 * 1e-9 * sysFreqHz); // ns * (cycles/sec)
+            /* enable this when measuring the per-core-bw with fixed zeroload latency DRAM */
+            //curLatencyInCycles = (uint32_t) (demandLatencyMap[0] * 1e-9 * sysFreqHz); // ns * (cycles/sec)
         } else {
-            //double nearestHalf = std::round(loadFraction * 100.0 * 2.0f) / 2.0f;
-            //curLatencyInCycles = demandLatencyMap[nearestHalf] * 1e-9 * sysFreqHz;
-            double nearest = std::round(loadFraction * 100.0 * 1.0f) / 1.0f;
-            curLatencyInCycles = demandLatencyMap[nearest] * 1e-9 * sysFreqHz; // ns * (cycles/sec)
-            //info("Phase: %u Utilization: %0.2f CurLatency: %u",zinfo->numPhases,loadFraction*100.0,curLatencyInCycles); // In cycles
-            //info("Phase: %u Utilization: %0.2f CurLatency(ns): %0.2f", zinfo->numPhases, loadFraction*100.0, demandLatencyMap[nearest]); // In ns
+          //double nearestHalf = std::round(loadFraction * 100.0 * 2.0f) / 2.0f;
+          //curLatencyInCycles = demandLatencyMap[nearestHalf] * 1e-9 * sysFreqHz;
+          double nearest = std::round(loadFraction * 100.0 * 1.0f) / 1.0f;
+          curLatencyInCycles = demandLatencyMap[nearest] * 1e-9 * sysFreqHz; // ns * (cycles/sec)
+          //info("Phase: %u Utilization: %0.2f CurLatency: %u",zinfo->numPhases,loadFraction*100.0,curLatencyInCycles); // In cycles
+          //info("Phase: %u Utilization: %0.2f CurLatency(ns): %0.2f", zinfo->numPhases, loadFraction*100.0, demandLatencyMap[nearest]); // In ns
         }
 
         profUpdates.atomicInc();
@@ -272,7 +275,10 @@ void LookupMemory::updateLatency() {
 
         // Print for every million cycles to std:out
         if (cycles >= 1000000) {
+            //OOOCore *core = static_cast<OOOCore *>(zinfo->cores[procIdx+3]);
+            //uint64_t amat = (uint64_t) ((double)profTotalRdLat.get() / profReads.get() * 1e9) / sysFreqHz ;
             info("phase %ld mem-%d bandwidth in use: %0.2f GB/s", zinfo->numPhases, id, curBandwidth);
+            //info("phase %ld mem-%d bandwidth in use: %0.2f GB/s  Instrs: %ld      AMAT(ns): %ld", zinfo->numPhases, id, curBandwidth, core->getInstrs(), amat);
             lastPrintPhase = zinfo->numPhases;
         }
 
@@ -395,7 +401,7 @@ uint64_t LookupMemory::access(MemReq &req) {
             // Account for the memory access through CXL interface.
             if (isWrite) {
                 interface->accessTX(64+8, "mem"); //extra time to get to device
-                interface->accessRX(8, "mem"); //ack returning from memory
+                interface->accessRX(8, "ack"); //ack returning from memory
                 //interface->accessRX(64); //extra time to return from device
                 //info("Interface added %d cycles to write memory access latency.", extraLat);
             } else {

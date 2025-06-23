@@ -191,6 +191,11 @@ static void PopulateLevel(Config& config, const std::string& prefix, std::vector
         g_vector<bool> mask;
         if (!zinfo->traceDriven) {
             mask = ParseMask(config.get<const char*>(p_ss.str() +  ".mask", DefaultMaskStr().c_str()), zinfo->numCores);
+            printf("[INFO]: Printing the mask bit vector: ");
+            for(auto x: mask){
+                printf("%d", static_cast<int>(x));
+            }
+                printf("\n");
         }  //  else leave mask empty, no cores
         g_vector<uint64_t> ffiPoints(ParseList<uint64_t>(config.get<const char*>(p_ss.str() +  ".ffiPoints", "")));
 

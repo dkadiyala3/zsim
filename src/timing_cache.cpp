@@ -40,8 +40,6 @@ class HitEvent : public TimingEvent {
             cache->simulateHit(this, startCycle);
         }
 };
-
-
 class MissStartEvent : public TimingEvent {
     private:
         TimingCache* cache;
@@ -50,7 +48,6 @@ class MissStartEvent : public TimingEvent {
         MissStartEvent(TimingCache* _cache,  uint32_t postDelay, int32_t domain) : TimingEvent(0, postDelay, domain), cache(_cache) {}
         void simulate(uint64_t startCycle) {cache->simulateMissStart(this, startCycle);}
 };
-
 class MissResponseEvent : public TimingEvent {
     private:
         TimingCache* cache;
@@ -59,7 +56,6 @@ class MissResponseEvent : public TimingEvent {
         MissResponseEvent(TimingCache* _cache, MissStartEvent* _mse, int32_t domain) : TimingEvent(0, 0, domain), cache(_cache), mse(_mse) {}
         void simulate(uint64_t startCycle) {cache->simulateMissResponse(this, startCycle, mse);}
 };
-
 class MissWritebackEvent : public TimingEvent {
     private:
         TimingCache* cache;
@@ -68,7 +64,6 @@ class MissWritebackEvent : public TimingEvent {
         MissWritebackEvent(TimingCache* _cache,  MissStartEvent* _mse, uint32_t postDelay, int32_t domain) : TimingEvent(0, postDelay, domain), cache(_cache), mse(_mse) {}
         void simulate(uint64_t startCycle) {cache->simulateMissWriteback(this, startCycle, mse);}
 };
-
 class ReplAccessEvent : public TimingEvent {
     private:
         TimingCache* cache;
@@ -77,7 +72,6 @@ class ReplAccessEvent : public TimingEvent {
         ReplAccessEvent(TimingCache* _cache, uint32_t _accsLeft, uint32_t preDelay, uint32_t postDelay, int32_t domain) : TimingEvent(preDelay, postDelay, domain), cache(_cache), accsLeft(_accsLeft) {}
         void simulate(uint64_t startCycle) {cache->simulateReplAccess(this, startCycle);}
 };
-
 class WritebackOnInvalsEvent : public TimingEvent {
     private:
         TimingCache* cache;
@@ -155,7 +149,7 @@ uint64_t TimingCache::access(MemReq& req) {
         }
         //dmsg("======= Phase: %lu totalValid: %u totalLines: %u ========",zinfo->numPhases, totalValidLines, totalNumLines);
         // check if the cache is warmed up to 95%
-        if(totalNumLines > 0 && (static_cast<double>(totalValidLines) / totalNumLines) > 0.95){
+        if(totalNumLines > 0 && (static_cast<double>(totalValidLines) / totalNumLines) >= zinfo->llcWarmupThreshold){
             info("======= Phase: %lu totalValid: %u totalLines: %u ========",
                  zinfo->numPhases, totalValidLines, totalNumLines);
 
@@ -233,6 +227,7 @@ uint64_t TimingCache::access(MemReq& req) {
     bool skipAccess = cc->startAccess(req); //may need to skip access due to races (NOTE: may change req.type!)
     if (likely(!skipAccess)) {
         if (correct_level) {
+            //dmsg("Entered if(correct_level). req.flags %x",req.flags);
             int temp = req_level - 1;
             req.flags  = (req.flags & 0xffff) | (temp << 16);
             
@@ -245,7 +240,9 @@ uint64_t TimingCache::access(MemReq& req) {
             if (lineId == -1) {
                 //assert(req.type != CLEAN);
             }
-            if (lineId == -1 && cc->shouldAllocate(req)) {     // a NIC egress access that misses in the LLC should not allocate a line
+            if (lineId == -1 && cc->shouldAllocate(req)) {
+                //dmsg("entered the condition lineId == -1 && cc->shouldAllocate(req) req flag %d", req.flags);
+                // a NIC egress access that misses in the LLC should not allocate a line
                 //assert(cc->shouldAllocate(req)); //dsm: for now, we don't deal with non-inclusion in TimingCache
 
                 //Make space for new line
@@ -406,7 +403,8 @@ uint64_t TimingCache::access(MemReq& req) {
                         
                         // case 1: hit in the llc
                             // we have invalidated everyone + ourselves and have possibly sent a wb to memory
-                        if (getDoneCycle - req.cycle == accLat) { 
+                        if (getDoneCycle - req.cycle == accLat) {
+                            dmsg("Entered case 1");
                             assert(!writebackRecord.isValid());
                             assert(!accessRecord.isValid());
                             if (evRec->hasRecord()) writebackRecord = evRec->popRecord();                            
@@ -423,6 +421,7 @@ uint64_t TimingCache::access(MemReq& req) {
                         // case 2: miss in the llc, hit in priv caches
                             // bring data+inval priv caches --> return data --> inval llc + write to mem
                         else if (invalOnAccCycle){
+                            dmsg("Entered case 2");
                             getDoneCycle = respCycle;
 
                             MissStartEvent* mse = new (evRec) MissStartEvent(this, accLat, domain);
@@ -459,6 +458,7 @@ uint64_t TimingCache::access(MemReq& req) {
                         // case 3: miss everywhere
                             // no allocation, process access forwarded the request to memory, we have a mem read timing record
                         else {
+                            dmsg("Entered case 3");
                             // there is a memory record that the core will pick up
                         }
                         
@@ -525,8 +525,6 @@ uint64_t TimingCache::access(MemReq& req) {
             name.c_str(), req.lineAddr, AccessTypeName(req.type), MESIStateName(*req.state), respCycle, req.cycle);
     return respCycle;
 }
-
-
 uint64_t TimingCache::highPrioAccess(uint64_t cycle) {
     assert(cycle >= lastFreeCycle);
     uint64_t lookupCycle = MAX(cycle, lastAccCycle+1);
@@ -554,7 +552,6 @@ uint64_t TimingCache::tryLowPrioAccess(uint64_t cycle) {
         return 0;
     }
 }
-
 void TimingCache::simulateHit(HitEvent* ev, uint64_t cycle) {
     if (activeMisses < numMSHRs) {
         uint64_t lookupCycle = highPrioAccess(cycle);
@@ -566,7 +563,6 @@ void TimingCache::simulateHit(HitEvent* ev, uint64_t cycle) {
         pendingQueue.push_back(ev);
     }
 }
-
 void TimingCache::simulateMissStart(MissStartEvent* ev, uint64_t cycle) {
     if (activeMisses < numMSHRs) {
         activeMisses++;
@@ -581,12 +577,10 @@ void TimingCache::simulateMissStart(MissStartEvent* ev, uint64_t cycle) {
         pendingQueue.push_back(ev);
     }
 }
-
 void TimingCache::simulateMissResponse(MissResponseEvent* ev, uint64_t cycle, MissStartEvent* mse) {
     profMissRespLat.inc(cycle - mse->startCycle);
     ev->done(cycle);
 }
-
 void TimingCache::simulateMissWriteback(MissWritebackEvent* ev, uint64_t cycle, MissStartEvent* mse) {
     uint64_t lookupCycle = tryLowPrioAccess(cycle);
     if (lookupCycle) { //success, release MSHR
@@ -606,7 +600,6 @@ void TimingCache::simulateMissWriteback(MissWritebackEvent* ev, uint64_t cycle, 
         ev->requeue(cycle+1);
     }
 }
-
 void TimingCache::simulateReplAccess(ReplAccessEvent* ev, uint64_t cycle) {
     assert(ev->accsLeft);
     uint64_t lookupCycle = tryLowPrioAccess(cycle);
@@ -621,7 +614,6 @@ void TimingCache::simulateReplAccess(ReplAccessEvent* ev, uint64_t cycle) {
         ev->requeue(cycle+1);
     }
 }
-
 void TimingCache::simulateWritebackOnInvals(WritebackOnInvalsEvent* ev, uint64_t cycle) {
     ev->done(cycle);
 }

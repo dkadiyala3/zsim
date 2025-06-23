@@ -663,6 +663,8 @@ static void InitSystem(Config &config, CXLInterface *interface) {
     // Build each of the groups, starting with the LLC
     //std::unordered_map<std::string, CacheGroup *> cMap;
     zinfo->cacheWarmedUp = false;
+    zinfo->llcWarmupThreshold = config.get<double>("sim.llc_warmup_threshold",0.95);
+    info("LLC Warmup Threshold %0.2f", zinfo->llcWarmupThreshold);
     zinfo->ptrcMaP = &cMap;
     std::list<std::string> fringe; // FIFO
     fringe.push_back(llc);
@@ -1287,7 +1289,7 @@ static void InitSystem(Config &config, CXLInterface *interface) {
     uint32_t gmSize = config.get<uint32_t>("sim.gmMBytes", (1 << 14) /*default 1024MB*/);
     //int shmid = gm_init(((size_t)gmSize) << 20 /*MB to Bytes*/);
     nicInfo->gm_size = (uint64_t) gmSize << 20;
-    info("init: gmSize: %d gm_size: %d", gmSize, nicInfo->gm_size);
+    info("init: gmSize: %d gm_size: %ld", gmSize, nicInfo->gm_size);
 
 
     //load_generator* lgp;
@@ -1337,9 +1339,9 @@ static void PostInitStats(bool perProcessDir, Config &config) {
     pathStr += "/";
 
     // Absolute paths for stats files. Note these must be in the global heap.
-    const char *pStatsFile = gm_strdup((pathStr + "zsim.h5").c_str());
-    const char *evStatsFile = gm_strdup((pathStr + "zsim-ev.h5").c_str());
-    const char *cmpStatsFile = gm_strdup((pathStr + "zsim-cmp.h5").c_str());
+    //const char *pStatsFile = gm_strdup((pathStr + "zsim.h5").c_str());
+    //const char *evStatsFile = gm_strdup((pathStr + "zsim-ev.h5").c_str());
+    //const char *cmpStatsFile = gm_strdup((pathStr + "zsim-cmp.h5").c_str());
     const char *statsFile = gm_strdup((pathStr + "zsim.out").c_str());
 
     if (zinfo->statsPhaseInterval) {
@@ -1350,9 +1352,12 @@ static void PostInitStats(bool perProcessDir, Config &config) {
         if (!prStat) panic(
             "No stats match sim.periodicStatsFilter regex (%s)! Set interval to 0 to avoid periodic stats",
             periodicStatsFilter);
-        zinfo->periodicStatsBackend = new HDF5Backend(pStatsFile, prStat, (1 << 20) /* 1MB chunks */,
-                                                      zinfo->skipStatsVectors, zinfo->compactPeriodicStats);
-        zinfo->periodicStatsBackend->dump(true); //must have a first sample
+
+
+        //zinfo->periodicStatsBackend = new HDF5Backend(pStatsFile, prStat, (1 << 20) /* 1MB chunks */,
+        //                                              zinfo->skipStatsVectors, zinfo->compactPeriodicStats);
+
+        //zinfo->periodicStatsBackend->dump(true); //must have a first sample
 
         class PeriodicStatsDumpEvent : public Event {
         public:
@@ -1361,20 +1366,20 @@ static void PostInitStats(bool perProcessDir, Config &config) {
 
             void callback() {
                 zinfo->trigger = 10000;
-                zinfo->periodicStatsBackend->dump(true /*buffered*/);
+                //zinfo->periodicStatsBackend->dump(true /*buffered*/);
             }
         };
 
-        zinfo->eventQueue->insert(new PeriodicStatsDumpEvent(zinfo->statsPhaseInterval));
-        zinfo->statsBackends->push_back(zinfo->periodicStatsBackend);
+        //zinfo->eventQueue->insert(new PeriodicStatsDumpEvent(zinfo->statsPhaseInterval));
+        //zinfo->statsBackends->push_back(zinfo->periodicStatsBackend);
     } else {
         zinfo->periodicStatsBackend = nullptr;
     }
 
-    zinfo->eventualStatsBackend = new HDF5Backend(evStatsFile, zinfo->rootStat, (1 << 17) /* 128KB chunks */,
-                                                  zinfo->skipStatsVectors, false /* don't sum regular aggregates*/);
-    zinfo->eventualStatsBackend->dump(true); //must have a first sample
-    zinfo->statsBackends->push_back(zinfo->eventualStatsBackend);
+    //zinfo->eventualStatsBackend = new HDF5Backend(evStatsFile, zinfo->rootStat, (1 << 17) /* 128KB chunks */,
+    //                                              zinfo->skipStatsVectors, false /* don't sum regular aggregates*/);
+    //zinfo->eventualStatsBackend->dump(true); //must have a first sample
+    //zinfo->statsBackends->push_back(zinfo->eventualStatsBackend);
 
     if (zinfo->maxMinInstrs) {
         warn("maxMinInstrs IS DEPRECATED");
@@ -1383,7 +1388,7 @@ static void PostInitStats(bool perProcessDir, Config &config) {
             auto dumpStats = [i]() {
                 info("Dumping eventual stats for core %d", i);
                 zinfo->trigger = i;
-                zinfo->eventualStatsBackend->dump(true /*buffered*/);
+                //zinfo->eventualStatsBackend->dump(true /*buffered*/);
             };
             zinfo->eventQueue->insert(makeAdaptiveEvent(getInstrs, dumpStats, 0, zinfo->maxMinInstrs,
                                                         MAX_IPC * zinfo->phaseLength));
@@ -1391,11 +1396,11 @@ static void PostInitStats(bool perProcessDir, Config &config) {
     }
 
     // Convenience stats
-    StatsBackend *compactStats = new HDF5Backend(cmpStatsFile, zinfo->rootStat,
-                                                 0 /* no aggregation, this is just 1 record */, zinfo->skipStatsVectors,
-                                                 true); //don't dump a first sample.
+    //StatsBackend *compactStats = new HDF5Backend(cmpStatsFile, zinfo->rootStat,
+    //                                             0 /* no aggregation, this is just 1 record */, zinfo->skipStatsVectors,
+    //                                             true); //don't dump a first sample.
     StatsBackend *textStats = new TextBackend(statsFile, zinfo->rootStat);
-    zinfo->statsBackends->push_back(compactStats);
+    //zinfo->statsBackends->push_back(compactStats);
     zinfo->statsBackends->push_back(textStats);
 }
 static void InitGlobalStats() {

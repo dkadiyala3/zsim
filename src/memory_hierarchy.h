@@ -42,12 +42,12 @@ typedef uint64_t Address;
  * levels of the hierarchy (core->l1->l2, etc.)
  */
 typedef enum {
-    GETS, // get line, exclusive permission not needed (triggered by a processor load)
-    GETX, // get line, exclusive permission needed (triggered by a processor store o atomic access)
-    PUTS, // clean writeback (lower cache is evicting this line, line was not modified)
-    PUTX,  // dirty writeback (lower cache is evicting this line, line was modified)
-    CLEAN,   // turn lines to I without writebacks
-    CLEAN_S     // turn lines to S without writebacks
+    GETS,   // get line, exclusive permission not needed (triggered by a processor load)
+    GETX,   // get line, exclusive permission needed (triggered by a processor store o atomic access)
+    PUTS,   // clean writeback (lower cache is evicting this line, line was not modified)
+    PUTX,   // dirty writeback (lower cache is evicting this line, line was modified)
+    CLEAN,  // turn lines to I without writebacks
+    CLEAN_S // turn lines to S without writebacks
 } AccessType;
 
 /* Types of Invalidation. An Invalidation is a request issued from upper to lower

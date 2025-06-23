@@ -94,6 +94,7 @@ CXLInterface::CXLInterface(uint32_t _bandwidth, uint32_t _latency, double _loadT
   curPhaseRXBytesMem.set(0);
   curPhaseRXBytesIO.set(0);
 
+
   curLatencyTX = zeroLoadLatency;
   curLatencyRX = zeroLoadLatency;
 
@@ -102,6 +103,17 @@ CXLInterface::CXLInterface(uint32_t _bandwidth, uint32_t _latency, double _loadT
   futex_init(&updateTXLock);
   futex_init(&updateRXLock);
   futex_init(&printLock);
+
+  profMemRX.set(0);
+  profMemTX.set(0);
+  profMemRXLat.set(0);
+  profMemTXLat.set(0);
+
+  profIoRX.set(0);
+  profIoTX.set(0);
+  profIoRXLat.set(0);
+  profIoTXLat.set(0);
+
 }
 void CXLInterface::printBandwidth() {
 
@@ -209,16 +221,20 @@ uint64_t CXLInterface::accessTX(uint32_t bytes, std::string source) {
 
   if (source.compare("io") == 0) {
     curPhaseTXBytesIO.atomicInc(bytes);
+    profIoTX.atomicInc();
+    profIoTXLat.atomicInc(curLatencyTX);
     //info("Interface received %d bytes on TX - bytes received so far: %d\n RX path received %d bytes. Dummy counter: %d", bytes, curPhaseTXBytesIO.get(), curPhaseRXBytesIO.get(), dummy_counter);
   } else if (source.compare("mem") == 0) {
     curPhaseTXBytesMem.atomicInc(bytes);
     profMemTX.atomicInc();
+    profMemTXLat.inc(curLatencyTX);
     //info("Interface received %d bytes of memory traffic on TX - bytes received so far: %d", bytes, curPhaseTXBytesMem.get());
-  } else {
-    panic("Unknown source of interface TX traffic");
+  } else if(source.compare("ack") == 0){
+      curPhaseTXBytesMem.atomicInc(bytes);
+  }else {
+      panic("Unknown source of interface TX traffic");
   }
   //TODO - add statistics
-  profMemTXLat.inc(curLatencyTX);
   return curLatencyTX;
 }
 uint64_t CXLInterface::accessRX(uint32_t bytes, std::string source) {
@@ -237,16 +253,20 @@ uint64_t CXLInterface::accessRX(uint32_t bytes, std::string source) {
 
   if (source.compare("io") == 0) {
     curPhaseRXBytesIO.atomicInc(bytes);
+    profIoRX.atomicInc();
+    profIoRXLat.atomicInc(curLatencyRX);
     //info("Interface received %d bytes on RX - bytes received so far: %d\n TX path received %d bytes. Dummy counter: %d", bytes, curPhaseRXBytesIO.get(), curPhaseTXBytesIO.get(), dummy_counter);
   } else if (source.compare("mem") == 0) {
     curPhaseRXBytesMem.atomicInc(bytes);
     profMemRX.atomicInc();
+    profMemRXLat.atomicInc(curLatencyRX);
     //info("Interface received %d bytes of memory traffic on RX - bytes received so far: %d", bytes, curPhaseRXBytesMem.get());
-  } else {
+  } else if (source.compare("ack") == 0){
+      curPhaseRXBytesMem.atomicInc(bytes);
+  }
+  else {
     panic("Unknown source of interface RX traffic");
   }
-  //TODO - add statistics
-  profMemRXLat.atomicInc(curLatencyRX);
   return curLatencyRX;
 }
 void CXLInterface::initStats(AggregateStat* parentStat) {
@@ -269,11 +289,17 @@ void CXLInterface::initStats(AggregateStat* parentStat) {
     profMemTXLat.init("memTXLatency", "Total Latency for Mem TX accesses"); interfaceStats->append(&profMemTXLat);
     profMemRXLat.init("memRXLatency", "Total Latency for Mem RX accesses"); interfaceStats->append(&profMemRXLat);
 
+    profIoTX.init("ioTX", "Number of I/O TX accesses"); interfaceStats->append(&profIoTX);
+    profIoRX.init("ioRX", "Number of I/O RX accesses"); interfaceStats->append(&profIoRX);
+    profIoTXLat.init("ioTXLatency", "Total Latency for I/O TX accesses"); interfaceStats->append(&profIoTXLat);
+    profIoRXLat.init("ioRXLatency", "Total Latency for I/O RX accesses"); interfaceStats->append(&profIoRXLat);
+
     parentStat->append(interfaceStats);
 }
 
 
-
+ // =================================================================================================================== //
+ // =================================================================================================================== //
 
 // ---- Below is to deal with a simple MD1Memory
 MD1Memory::MD1Memory(const uint32_t _id, const g_string& _name, const uint32_t _requestSize,

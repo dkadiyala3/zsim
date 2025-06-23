@@ -84,6 +84,11 @@ class CXLInterface  : public GlobAlloc {
     Counter profMemTXLat;
     Counter profMemRXLat;
 
+    Counter profIoTX;
+    Counter profIoRX;
+    Counter profIoTXLat;
+    Counter profIoRXLat;
+
 
 
     g_string name; //barely used
