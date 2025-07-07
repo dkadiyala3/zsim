@@ -10,7 +10,7 @@ use JSON;
 my @sorted;
 my @contents = `find ./* -iname "summary.out"`;
 @sorted = sort {
-    ($b =~ /ddr-to-cxl-(\d+)-/)[0] <=> ($a =~ /ddr-to-cxl-(\d+)-/)[0]
+    ($a =~ /frac-cxl-(\S+)\/summary.out/)[0] <=> ($b =~ /frac-cxl-(\S+)\/summary.out/)[0]
 } @contents;
 
 foreach(@sorted){

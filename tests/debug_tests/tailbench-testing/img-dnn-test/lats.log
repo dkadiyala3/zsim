@@ -1,0 +1,204 @@
+
+====== STARTING TO PROFILE =====
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=20100 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 20100 svc: 0.536 ms
+12 20100 end2end: 35.331 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=20200 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 20200 svc: 0.535 ms
+12 20200 end2end: 27.306 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=20300 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 20300 svc: 0.537 ms
+12 20300 end2end: 44.515 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=20400 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 20400 svc: 0.538 ms
+12 20400 end2end: 37.960 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=20500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 20500 svc: 0.538 ms
+12 20500 end2end: 46.742 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=20600 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 20600 svc: 0.539 ms
+12 20600 end2end: 33.723 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=20700 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 20700 svc: 0.487 ms
+12 20700 end2end: 29.507 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=20800 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 20800 svc: 0.537 ms
+12 20800 end2end: 40.420 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=20900 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 20900 svc: 0.539 ms
+12 20900 end2end: 32.192 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=21000 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 21000 svc: 0.531 ms
+12 21000 end2end: 29.612 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=21100 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 21100 svc: 0.537 ms
+12 21100 end2end: 30.276 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=21200 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 21200 svc: 0.535 ms
+12 21200 end2end: 50.655 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=21300 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 21300 svc: 0.533 ms
+12 21300 end2end: 42.868 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=21400 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 21400 svc: 0.538 ms
+12 21400 end2end: 40.027 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=21500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 21500 svc: 0.532 ms
+12 21500 end2end: 114.992 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=21600 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 21600 svc: 0.538 ms
+12 21600 end2end: 41.891 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=21700 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 21700 svc: 0.531 ms
+12 21700 end2end: 35.249 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=21800 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 21800 svc: 0.533 ms
+12 21800 end2end: 34.323 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=21900 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 21900 svc: 0.533 ms
+12 21900 end2end: 43.896 ms
+
+======== Running: TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=300000 TBENCH_QPS=22000 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist nice -n -10 /home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 12 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000
+
+
+TBENCH_MAXREQS = 300000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+12 22000 svc: 0.537 ms
+12 22000 end2end: 35.899 ms
+
+QPS        WORKERS    p95-SVC(ms)     p95-END2END(ms)
+20100      12              0.536     35.331
+20200      12              0.535     27.306
+20300      12              0.537     44.515
+20400      12              0.538     37.960
+20500      12              0.538     46.742
+20600      12              0.539     33.723
+20700      12              0.487     29.507
+20800      12              0.537     40.420
+20900      12              0.539     32.192
+21000      12              0.531     29.612
+21100      12              0.537     30.276
+21200      12              0.535     50.655
+21300      12              0.533     42.868
+21400      12              0.538     40.027
+21500      12              0.532    114.992
+21600      12              0.538     41.891
+21700      12              0.531     35.249
+21800      12              0.533     34.323
+21900      12              0.533     43.896
+22000      12              0.537     35.899
+

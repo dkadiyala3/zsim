@@ -1,0 +1,11 @@
+OpenJDK 64-Bit Server VM (25.362-b09) for linux-amd64 JRE (1.8.0_362-8u372-ga~us1-0ubuntu1~18.04-b09), built on May  6 2023 07:49:22 by "buildd" with gcc 7.5.0
+Memory: 4k page, physical 2377590228k(2001556296k free), swap 8388604k(7976000k free)
+CommandLine flags: -XX:InitialHeapSize=104857600 -XX:MaxHeapSize=10485760000 -XX:NewRatio=1 -XX:NewSize=7340032000 -XX:ParallelGCThreads=32 -XX:+PrintGC -XX:+PrintGCTimeStamps -XX:+ReduceSignalUsage -XX:+UseCompressedClassPointers -XX:+UseCompressedOops -XX:+UseSerialGC 
+0.078: [Full GC (System.gc())  8198K->516K(92224K), 0.0037389 secs]
+0.082: [Full GC (System.gc())  2156K->516K(92224K), 0.0018747 secs]
+0.480: [GC (Allocation Failure)  82047K->2746K(92224K), 0.0085955 secs]
+0.489: [Full GC (Allocation Failure)  2746K->2745K(92224K), 0.0078258 secs]
+0.588: [GC (Allocation Failure)  82047K->46551K(128704K), 0.0899239 secs]
+0.678: [Full GC (Allocation Failure)  46551K->46550K(128704K), 0.0398381 secs]
+0.792: [GC (Allocation Failure)  118527K->88797K(170924K), 0.0851144 secs]
+0.877: [Full GC (Allocation Failure)  88797K->88796K(170924K), 0.0685233 secs]

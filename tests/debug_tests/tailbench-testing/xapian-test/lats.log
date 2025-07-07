@@ -1,0 +1,204 @@
+
+====== STARTING TO PROFILE =====
+======== Running: TBENCH_QPS=16100 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 16100 svc: 1.713 ms
+12 16100 end2end: 6.323 ms
+
+======== Running: TBENCH_QPS=16200 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 16200 svc: 1.742 ms
+12 16200 end2end: 28.038 ms
+
+======== Running: TBENCH_QPS=16300 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 16300 svc: 1.666 ms
+12 16300 end2end: 3.327 ms
+
+======== Running: TBENCH_QPS=16400 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 16400 svc: 1.708 ms
+12 16400 end2end: 5.612 ms
+
+======== Running: TBENCH_QPS=16500 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 16500 svc: 1.718 ms
+12 16500 end2end: 7.958 ms
+
+======== Running: TBENCH_QPS=16600 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 16600 svc: 1.697 ms
+12 16600 end2end: 6.662 ms
+
+======== Running: TBENCH_QPS=16700 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 16700 svc: 1.714 ms
+12 16700 end2end: 22.255 ms
+
+======== Running: TBENCH_QPS=16800 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 16800 svc: 1.664 ms
+12 16800 end2end: 4.950 ms
+
+======== Running: TBENCH_QPS=16900 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 16900 svc: 1.701 ms
+12 16900 end2end: 26.864 ms
+
+======== Running: TBENCH_QPS=17000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 17000 svc: 1.720 ms
+12 17000 end2end: 68.993 ms
+
+======== Running: TBENCH_QPS=17100 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 17100 svc: 1.969 ms
+12 17100 end2end: 509.535 ms
+
+======== Running: TBENCH_QPS=17200 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 17200 svc: 2.035 ms
+12 17200 end2end: 641.700 ms
+
+======== Running: TBENCH_QPS=17300 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 17300 svc: 1.961 ms
+12 17300 end2end: 526.349 ms
+
+======== Running: TBENCH_QPS=17400 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 17400 svc: 2.041 ms
+12 17400 end2end: 687.914 ms
+
+======== Running: TBENCH_QPS=17500 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 17500 svc: 1.957 ms
+12 17500 end2end: 554.594 ms
+
+======== Running: TBENCH_QPS=17600 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 17600 svc: 2.008 ms
+12 17600 end2end: 666.525 ms
+
+======== Running: TBENCH_QPS=17700 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 17700 svc: 1.962 ms
+12 17700 end2end: 590.369 ms
+
+======== Running: TBENCH_QPS=17800 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 17800 svc: 1.935 ms
+12 17800 end2end: 556.514 ms
+
+======== Running: TBENCH_QPS=17900 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 17900 svc: 1.717 ms
+12 17900 end2end: 164.205 ms
+
+======== Running: TBENCH_QPS=18000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in nice -n -10 /home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 12 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 2500
+TBENCH_MINSLEEPNS = 100000
+12 18000 svc: 1.717 ms
+12 18000 end2end: 187.096 ms
+
+QPS        WORKERS    p95-SVC(ms)     p95-END2END(ms)
+16100      12              1.713      6.323
+16200      12              1.742     28.038
+16300      12              1.666      3.327
+16400      12              1.708      5.612
+16500      12              1.718      7.958
+16600      12              1.697      6.662
+16700      12              1.714     22.255
+16800      12              1.664      4.950
+16900      12              1.701     26.864
+17000      12              1.720     68.993
+17100      12              1.969    509.535
+17200      12              2.035    641.700
+17300      12              1.961    526.349
+17400      12              2.041    687.914
+17500      12              1.957    554.594
+17600      12              2.008    666.525
+17700      12              1.962    590.369
+17800      12              1.935    556.514
+17900      12              1.717    164.205
+18000      12              1.717    187.096
+

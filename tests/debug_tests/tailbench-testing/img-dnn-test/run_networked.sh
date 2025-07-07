@@ -1,0 +1,1 @@
+/home/mount/Tailbench/tailbench/img-dnn/run_networked.sh

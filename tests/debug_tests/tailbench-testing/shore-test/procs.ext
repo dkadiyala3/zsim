@@ -1,0 +1,120 @@
+
+// OOO-Core-0;
+process0 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "3";
+    ffiPoints = "100000000 200000000";
+    env = "THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile";
+};
+
+// OOO-Core-1;
+process1 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "4";
+    ffiPoints = "100000000 200000000";
+    env = "THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile";
+};
+
+// OOO-Core-2;
+process2 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "5";
+    ffiPoints = "100000000 200000000";
+    env = "THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile";
+};
+
+// OOO-Core-3;
+process3 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "6";
+    ffiPoints = "100000000 200000000";
+    env = "THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile";
+};
+
+// OOO-Core-4;
+process4 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "7";
+    ffiPoints = "100000000 200000000";
+    env = "THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile";
+};
+
+// OOO-Core-5;
+process5 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "8";
+    ffiPoints = "100000000 200000000";
+    env = "THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile";
+};
+
+// OOO-Core-6;
+process6 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "9";
+    ffiPoints = "100000000 200000000";
+    env = "THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile";
+};
+
+// OOO-Core-7;
+process7 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "10";
+    ffiPoints = "100000000 200000000";
+    env = "THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile";
+};
+
+// OOO-Core-8;
+process8 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "11";
+    ffiPoints = "100000000 200000000";
+    env = "THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile";
+};
+
+// OOO-Core-9;
+process9 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "12";
+    ffiPoints = "100000000 200000000";
+    env = "THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile";
+};
+
+// OOO-Core-10;
+process10 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "13";
+    ffiPoints = "100000000 200000000";
+    env = "THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile";
+};
+
+// OOO-Core-11;
+process11 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "14";
+    ffiPoints = "100000000 200000000";
+    env = "THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile";
+};

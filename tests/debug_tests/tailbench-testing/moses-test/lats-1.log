@@ -1,0 +1,2730 @@
+
+====== STARTING TO PROFILE =====
+======== Running: TBENCH_QPS=100 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 100 svc: 1.608 ms
+1 100 end2end: 3.207 ms
+
+======== Running: TBENCH_QPS=200 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 200 svc: 1.675 ms
+1 200 end2end: 3.130 ms
+
+======== Running: TBENCH_QPS=300 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 300 svc: 1.470 ms
+1 300 end2end: 3.859 ms
+
+======== Running: TBENCH_QPS=400 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 400 svc: 1.467 ms
+1 400 end2end: 4.397 ms
+
+======== Running: TBENCH_QPS=500 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 500 svc: 2.142 ms
+1 500 end2end: 16.159 ms
+
+======== Running: TBENCH_QPS=600 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 600 svc: 1.661 ms
+1 600 end2end: 14.768 ms
+
+======== Running: TBENCH_QPS=700 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 700 svc: 1.802 ms
+1 700 end2end: 305.205 ms
+
+======== Running: TBENCH_QPS=800 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 800 svc: 1.461 ms
+1 800 end2end: 628.846 ms
+
+======== Running: TBENCH_QPS=900 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 900 svc: 1.450 ms
+1 900 end2end: 1150.302 ms
+
+======== Running: TBENCH_QPS=1000 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 1000 svc: 1.599 ms
+1 1000 end2end: 2141.415 ms
+
+======== Running: TBENCH_QPS=1100 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 1100 svc: 1.412 ms
+1 1100 end2end: 1978.318 ms
+
+======== Running: TBENCH_QPS=1200 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 1200 svc: 1.414 ms
+1 1200 end2end: 2337.084 ms
+
+======== Running: TBENCH_QPS=1300 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 1300 svc: 1.422 ms
+1 1300 end2end: 2480.843 ms
+
+======== Running: TBENCH_QPS=1400 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 1400 svc: 1.419 ms
+1 1400 end2end: 2980.840 ms
+
+======== Running: TBENCH_QPS=1500 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 1500 svc: 1.458 ms
+1 1500 end2end: 3130.468 ms
+
+======== Running: TBENCH_QPS=1600 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 1600 svc: 1.839 ms
+1 1600 end2end: 3548.439 ms
+
+======== Running: TBENCH_QPS=1700 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 1700 svc: 1.496 ms
+1 1700 end2end: 3547.235 ms
+
+======== Running: TBENCH_QPS=1800 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 1800 svc: 1.444 ms
+1 1800 end2end: 3809.029 ms
+
+======== Running: TBENCH_QPS=1900 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 1900 svc: 1.424 ms
+1 1900 end2end: 3885.208 ms
+
+======== Running: TBENCH_QPS=2000 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+1 2000 svc: 1.455 ms
+1 2000 end2end: 4060.311 ms
+
+======== Running: TBENCH_QPS=100 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 100 svc: 2.391 ms
+3 100 end2end: 4.613 ms
+
+======== Running: TBENCH_QPS=200 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 200 svc: 1.737 ms
+3 200 end2end: 1.809 ms
+
+======== Running: TBENCH_QPS=300 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 300 svc: 1.958 ms
+3 300 end2end: 2.950 ms
+
+======== Running: TBENCH_QPS=400 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 400 svc: 1.905 ms
+3 400 end2end: 6.871 ms
+
+======== Running: TBENCH_QPS=500 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 500 svc: 2.560 ms
+3 500 end2end: 6.569 ms
+
+======== Running: TBENCH_QPS=600 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 600 svc: 4.077 ms
+3 600 end2end: 14.850 ms
+
+======== Running: TBENCH_QPS=700 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 700 svc: 4.007 ms
+3 700 end2end: 16.185 ms
+
+======== Running: TBENCH_QPS=800 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 800 svc: 5.620 ms
+3 800 end2end: 89.241 ms
+
+======== Running: TBENCH_QPS=900 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 900 svc: 5.112 ms
+3 900 end2end: 355.304 ms
+
+======== Running: TBENCH_QPS=1000 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 1000 svc: 4.210 ms
+3 1000 end2end: 97.036 ms
+
+======== Running: TBENCH_QPS=1100 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 1100 svc: 2.929 ms
+3 1100 end2end: 400.829 ms
+
+======== Running: TBENCH_QPS=1200 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 1200 svc: 2.292 ms
+3 1200 end2end: 309.017 ms
+
+======== Running: TBENCH_QPS=1300 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 1300 svc: 2.142 ms
+3 1300 end2end: 631.103 ms
+
+======== Running: TBENCH_QPS=1400 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 1400 svc: 2.190 ms
+3 1400 end2end: 104.439 ms
+
+======== Running: TBENCH_QPS=1500 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 1500 svc: 2.179 ms
+3 1500 end2end: 188.491 ms
+
+======== Running: TBENCH_QPS=1600 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+reading bin ttable
+size of OFF_T 8
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 1600 svc: 1.643 ms
+3 1600 end2end: 217.601 ms
+
+======== Running: TBENCH_QPS=1700 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 1700 svc: 1.807 ms
+3 1700 end2end: 607.836 ms
+
+======== Running: TBENCH_QPS=1800 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 1800 svc: 1.733 ms
+3 1800 end2end: 172.878 ms
+
+======== Running: TBENCH_QPS=1900 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 1900 svc: 1.917 ms
+3 1900 end2end: 228.384 ms
+
+======== Running: TBENCH_QPS=2000 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 3 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+3 2000 svc: 1.940 ms
+3 2000 end2end: 330.006 ms
+
+======== Running: TBENCH_QPS=100 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 100 svc: 2.173 ms
+4 100 end2end: 4.147 ms
+
+======== Running: TBENCH_QPS=200 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 200 svc: 5.400 ms
+4 200 end2end: 9.206 ms
+
+======== Running: TBENCH_QPS=300 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 300 svc: 9.000 ms
+4 300 end2end: 14.276 ms
+
+======== Running: TBENCH_QPS=400 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 400 svc: 8.769 ms
+4 400 end2end: 52.091 ms
+
+======== Running: TBENCH_QPS=500 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 500 svc: 5.523 ms
+4 500 end2end: 11.384 ms
+
+======== Running: TBENCH_QPS=600 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 600 svc: 7.438 ms
+4 600 end2end: 63.557 ms
+
+======== Running: TBENCH_QPS=700 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 700 svc: 10.418 ms
+4 700 end2end: 1075.905 ms
+
+======== Running: TBENCH_QPS=800 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 800 svc: 8.269 ms
+4 800 end2end: 987.577 ms
+
+======== Running: TBENCH_QPS=900 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 900 svc: 7.849 ms
+4 900 end2end: 358.947 ms
+
+======== Running: TBENCH_QPS=1000 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 1000 svc: 6.594 ms
+4 1000 end2end: 180.626 ms
+
+======== Running: TBENCH_QPS=1100 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 1100 svc: 5.141 ms
+4 1100 end2end: 327.635 ms
+
+======== Running: TBENCH_QPS=1200 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 1200 svc: 7.255 ms
+4 1200 end2end: 1557.802 ms
+
+======== Running: TBENCH_QPS=1300 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 1300 svc: 5.553 ms
+4 1300 end2end: 808.230 ms
+
+======== Running: TBENCH_QPS=1400 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 1400 svc: 1.883 ms
+4 1400 end2end: 248.391 ms
+
+======== Running: TBENCH_QPS=1500 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 1500 svc: 2.103 ms
+4 1500 end2end: 652.318 ms
+
+======== Running: TBENCH_QPS=1600 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 1600 svc: 2.550 ms
+4 1600 end2end: 454.832 ms
+
+======== Running: TBENCH_QPS=1700 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 1700 svc: 7.688 ms
+4 1700 end2end: 2252.985 ms
+
+======== Running: TBENCH_QPS=1800 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 1800 svc: 5.820 ms
+4 1800 end2end: 1880.648 ms
+
+======== Running: TBENCH_QPS=1900 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 1900 svc: 4.442 ms
+4 1900 end2end: 1397.154 ms
+
+======== Running: TBENCH_QPS=2000 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 4 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+4 2000 svc: 9.515 ms
+4 2000 end2end: 4558.245 ms
+
+======== Running: TBENCH_QPS=100 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: binary file loaded, default OFF_T: -1
+-1
+binary phrasefile loaded, default OFF_T: binary file loaded, default OFF_T: -1
+-1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 100 svc: 2.958 ms
+12 100 end2end: 6.447 ms
+
+======== Running: TBENCH_QPS=200 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 200 svc: 5.100 ms
+12 200 end2end: 8.613 ms
+
+======== Running: TBENCH_QPS=300 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 300 svc: 3.164 ms
+12 300 end2end: 6.876 ms
+
+======== Running: TBENCH_QPS=400 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 400 svc: 4.734 ms
+12 400 end2end: 8.825 ms
+
+======== Running: TBENCH_QPS=500 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 500 svc: 5.089 ms
+12 500 end2end: 9.781 ms
+
+======== Running: TBENCH_QPS=600 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 600 svc: 8.087 ms
+12 600 end2end: 20.283 ms
+
+======== Running: TBENCH_QPS=700 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T reading bin ttable
+size of OFF_T 8
+8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 700 svc: 6.399 ms
+12 700 end2end: 26.627 ms
+
+======== Running: TBENCH_QPS=800 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 800 svc: 6.269 ms
+12 800 end2end: 52.571 ms
+
+======== Running: TBENCH_QPS=900 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 900 svc: 6.926 ms
+12 900 end2end: 72.553 ms
+
+======== Running: TBENCH_QPS=1000 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 1000 svc: 7.298 ms
+12 1000 end2end: 193.163 ms
+
+======== Running: TBENCH_QPS=1100 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 1100 svc: 6.993 ms
+12 1100 end2end: 518.141 ms
+
+======== Running: TBENCH_QPS=1200 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 1200 svc: 6.261 ms
+12 1200 end2end: 1197.579 ms
+
+======== Running: TBENCH_QPS=1300 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 1300 svc: 6.703 ms
+12 1300 end2end: 1541.506 ms
+
+======== Running: TBENCH_QPS=1400 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 1400 svc: 6.398 ms
+12 1400 end2end: 1934.768 ms
+
+======== Running: TBENCH_QPS=1500 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 1500 svc: 7.541 ms
+12 1500 end2end: 2374.573 ms
+
+======== Running: TBENCH_QPS=1600 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1binary phrasefile loaded, default OFF_T: -1
+
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 1600 svc: 6.407 ms
+12 1600 end2end: 2055.247 ms
+
+======== Running: TBENCH_QPS=1700 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 1700 svc: 5.358 ms
+12 1700 end2end: 2218.180 ms
+
+======== Running: TBENCH_QPS=1800 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 1800 svc: 5.323 ms
+12 1800 end2end: 2414.618 ms
+
+======== Running: TBENCH_QPS=1900 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 1900 svc: 5.659 ms
+12 1900 end2end: 2521.877 ms
+
+======== Running: TBENCH_QPS=2000 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 12 -num-tasks 10000 -verbose 0
+
+
+/home/mount/Tailbench/tailbench/moses/bin
+Creating lexical reordering...
+weights: 0.000 0.000 0.000 0.000 0.000 0.000 
+binary file loaded, default OFF_T: -1
+TBENCH_MAXREQS = 5000
+TBENCH_WARMUPREQS = 5000
+TBENCH_MINSLEEPNS = 10000
+reading bin ttable
+reading bin ttable
+size of OFF_T 8
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+reading bin ttable
+size of OFF_T 8
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+binary phrasefile loaded, default OFF_T: -1
+binary file loaded, default OFF_T: -1
+12 2000 svc: 4.918 ms
+12 2000 end2end: 2571.582 ms
+
+QPS        WORKERS    p95-SVC(ms)     p95-END2END(ms)
+100        1               1.608      3.207
+200        1               1.675      3.130
+300        1               1.470      3.859
+400        1               1.467      4.397
+500        1               2.142     16.159
+600        1               1.661     14.768
+700        1               1.802    305.205
+800        1               1.461    628.846
+900        1               1.450   1150.302
+1000       1               1.599   2141.415
+1100       1               1.412   1978.318
+1200       1               1.414   2337.084
+1300       1               1.422   2480.843
+1400       1               1.419   2980.840
+1500       1               1.458   3130.468
+1600       1               1.839   3548.439
+1700       1               1.496   3547.235
+1800       1               1.444   3809.029
+1900       1               1.424   3885.208
+2000       1               1.455   4060.311
+
+QPS        WORKERS    p95-SVC(ms)     p95-END2END(ms)
+100        3               2.391      4.613
+200        3               1.737      1.809
+300        3               1.958      2.950
+400        3               1.905      6.871
+500        3               2.560      6.569
+600        3               4.077     14.850
+700        3               4.007     16.185
+800        3               5.620     89.241
+900        3               5.112    355.304
+1000       3               4.210     97.036
+1100       3               2.929    400.829
+1200       3               2.292    309.017
+1300       3               2.142    631.103
+1400       3               2.190    104.439
+1500       3               2.179    188.491
+1600       3               1.643    217.601
+1700       3               1.807    607.836
+1800       3               1.733    172.878
+1900       3               1.917    228.384
+2000       3               1.940    330.006
+
+QPS        WORKERS    p95-SVC(ms)     p95-END2END(ms)
+100        4               2.173      4.147
+200        4               5.400      9.206
+300        4               9.000     14.276
+400        4               8.769     52.091
+500        4               5.523     11.384
+600        4               7.438     63.557
+700        4              10.418   1075.905
+800        4               8.269    987.577
+900        4               7.849    358.947
+1000       4               6.594    180.626
+1100       4               5.141    327.635
+1200       4               7.255   1557.802
+1300       4               5.553    808.230
+1400       4               1.883    248.391
+1500       4               2.103    652.318
+1600       4               2.550    454.832
+1700       4               7.688   2252.985
+1800       4               5.820   1880.648
+1900       4               4.442   1397.154
+2000       4               9.515   4558.245
+
+QPS        WORKERS    p95-SVC(ms)     p95-END2END(ms)
+100        12              2.958      6.447
+200        12              5.100      8.613
+300        12              3.164      6.876
+400        12              4.734      8.825
+500        12              5.089      9.781
+600        12              8.087     20.283
+700        12              6.399     26.627
+800        12              6.269     52.571
+900        12              6.926     72.553
+1000       12              7.298    193.163
+1100       12              6.993    518.141
+1200       12              6.261   1197.579
+1300       12              6.703   1541.506
+1400       12              6.398   1934.768
+1500       12              7.541   2374.573
+1600       12              6.407   2055.247
+1700       12              5.358   2218.180
+1800       12              5.323   2414.618
+1900       12              5.659   2521.877
+2000       12              4.918   2571.582
+

@@ -1,0 +1,304 @@
+
+====== STARTING TO PROFILE =====
+======== Running: TBENCH_QPS=10100 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+3: now getting
+2: now getting
+1: now getting
+0: now getting
+4 10100 svc: 0.244 ms
+4 10100 end2end: 14.429 ms
+
+======== Running: TBENCH_QPS=10200 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+2: now getting
+0: now getting
+1: now getting
+3: now getting
+4 10200 svc: 0.251 ms
+4 10200 end2end: 35.824 ms
+
+======== Running: TBENCH_QPS=10300 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+1: now getting
+0: now getting
+3: now getting
+2: now getting
+4 10300 svc: 0.245 ms
+4 10300 end2end: 94.721 ms
+
+======== Running: TBENCH_QPS=10400 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+2: now getting
+1: now getting
+0: now getting
+3: now getting
+4 10400 svc: 0.242 ms
+4 10400 end2end: 12.844 ms
+
+======== Running: TBENCH_QPS=10500 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+0: now getting
+1: now getting
+2: now getting
+3: now getting
+4 10500 svc: 0.242 ms
+4 10500 end2end: 21.775 ms
+
+======== Running: TBENCH_QPS=10600 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+3: now getting
+2: now getting
+1: now getting
+0: now getting
+4 10600 svc: 0.241 ms
+4 10600 end2end: 21.196 ms
+
+======== Running: TBENCH_QPS=10700 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+2: now getting
+1: now getting
+0: now getting
+3: now getting
+4 10700 svc: 0.242 ms
+4 10700 end2end: 26.720 ms
+
+======== Running: TBENCH_QPS=10800 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+1: now getting
+3: now getting
+2: now getting
+0: now getting
+4 10800 svc: 0.245 ms
+4 10800 end2end: 58.736 ms
+
+======== Running: TBENCH_QPS=10900 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+1: now getting
+3: now getting
+2: now getting
+0: now getting
+4 10900 svc: 0.246 ms
+4 10900 end2end: 89.343 ms
+
+======== Running: TBENCH_QPS=11000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+2: now getting
+0: now getting
+1: now getting
+3: now getting
+4 11000 svc: 0.245 ms
+4 11000 end2end: 43.593 ms
+
+======== Running: TBENCH_QPS=11100 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+0: now getting
+2: now getting
+3: now getting
+1: now getting
+4 11100 svc: 0.239 ms
+4 11100 end2end: 55.296 ms
+
+======== Running: TBENCH_QPS=11200 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+3: now getting
+0: now getting
+1: now getting
+2: now getting
+4 11200 svc: 0.241 ms
+4 11200 end2end: 20.881 ms
+
+======== Running: TBENCH_QPS=11300 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+3: now getting
+1: now getting
+2: now getting
+0: now getting
+4 11300 svc: 0.242 ms
+4 11300 end2end: 350.000 ms
+
+======== Running: TBENCH_QPS=11400 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+0: now getting
+1: now getting
+2: now getting
+3: now getting
+4 11400 svc: 0.240 ms
+4 11400 end2end: 86.804 ms
+
+======== Running: TBENCH_QPS=11500 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+1: now getting
+3: now getting
+2: now getting
+0: now getting
+4 11500 svc: 0.240 ms
+4 11500 end2end: 152.078 ms
+
+======== Running: TBENCH_QPS=11600 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+3: now getting
+0: now getting
+2: now getting
+1: now getting
+4 11600 svc: 0.241 ms
+4 11600 end2end: 46.555 ms
+
+======== Running: TBENCH_QPS=11700 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+2: now getting
+0: now getting
+3: now getting
+1: now getting
+4 11700 svc: 0.243 ms
+4 11700 end2end: 383.359 ms
+
+======== Running: TBENCH_QPS=11800 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+2: now getting
+0: now getting
+1: now getting
+3: now getting
+4 11800 svc: 0.245 ms
+4 11800 end2end: 434.427 ms
+
+======== Running: TBENCH_QPS=11900 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+0: now getting
+2: now getting
+3: now getting
+1: now getting
+4 11900 svc: 0.243 ms
+4 11900 end2end: 512.193 ms
+
+======== Running: TBENCH_QPS=12000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000 nice -n -10 /home/mount/Tailbench/tailbench/masstree/mttest_integrated -j4 mycsba masstree
+
+
+TBENCH_MAXREQS = 50000
+TBENCH_WARMUPREQS = 14000
+TBENCH_MINSLEEPNS = 10000
+1/1 mycsba/masstree
+3: now getting
+0: now getting
+2: now getting
+1: now getting
+4 12000 svc: 0.239 ms
+4 12000 end2end: 23.032 ms
+
+QPS        WORKERS    p95-SVC(ms)     p95-END2END(ms)
+10100      4               0.244     14.429
+10200      4               0.251     35.824
+10300      4               0.245     94.721
+10400      4               0.242     12.844
+10500      4               0.242     21.775
+10600      4               0.241     21.196
+10700      4               0.242     26.720
+10800      4               0.245     58.736
+10900      4               0.246     89.343
+11000      4               0.245     43.593
+11100      4               0.239     55.296
+11200      4               0.241     20.881
+11300      4               0.242    350.000
+11400      4               0.240     86.804
+11500      4               0.240    152.078
+11600      4               0.241     46.555
+11700      4               0.243    383.359
+11800      4               0.245    434.427
+11900      4               0.243    512.193
+12000      4               0.239     23.032
+

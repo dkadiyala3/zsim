@@ -38,7 +38,9 @@ print "\n\n";
 
 my $verbose=1;
 my $parent = getppid();
-&info("Parent process PID: $parent");
+#&info("Parent process PID: $parent");
+&info("Process PID: $$");
+
 
 my $mainDir;
 chomp($mainDir = `pwd`);
@@ -46,11 +48,14 @@ chomp($mainDir = `pwd`);
 my $scriptName;
 chomp($scriptName = `readlink -f $0`);
 
+my $full_cmd = "$scriptName " . join(' ', @ARGV);
+&info("Launching: $full_cmd");
+
 ## Variables needed from the top level script for a single run
 my ($help, $configsDir, $scriptsDir, $binary, $benchmark,
 	$enableCXL, $percCxlUtil, $cxlBw, $cxlLatency,
 	$enableStatelessAlloc, $enablePageAlloc, $fracToCxl,
-	$enableIo, $recvBufSize, $injRate, $conRate
+	$enableIo, $recvBufSize, $injRate, $conRate, $fixedLatency
 );
 
 # Parse and get the options from commandline
@@ -65,11 +70,12 @@ my %argHash = ( "help"=>sub{&printUsage;exit;},
 				"cxl-latency"=>\$cxlLatency,
 				"stateless-alloc"=>\$enableStatelessAlloc,
 				"weighted-page-alloc"=>\$enablePageAlloc,
-				"perc-alloc-cxl"=>\$fracToCxl,
+				"frac-alloc-cxl"=>\$fracToCxl,
 				"enable-io"=>\$enableIo,
-				"recv-buf-size"=>\$recvBufSize,
+				"recv-buf-size-MB"=>\$recvBufSize,
 				"injection-rate"=>\$injRate,
-				"consumption-rate"=>\$conRate
+				"consumption-rate"=>\$conRate,
+				"fixed-mem-latency"=>\$fixedLatency
               );
 
 GetOptions(\%argHash,'help',
@@ -83,53 +89,130 @@ GetOptions(\%argHash,'help',
 					 'cxl-latency=i{1}',
 					 'stateless-alloc=s{1}',
 					 'weighted-page-alloc=s{1}',
-					 'perc-alloc-cxl=f',
+					 'frac-alloc-cxl=f',
 					 'enable-io=s{1}',
-	                 'recv-buf-size=i',
+	                 'recv-buf-size-MB=i',
 	                 'injection-rate=i',
-					 'consumption-rate=i'
+					 'consumption-rate=i',
+					 'fixed-mem-latency=s{1}'
 );
 
 #####################  START OF MAIN SCRIPT ######################
 
 # validate user inputs
 &inputValidation;
-print Dumper \%argHash;
+#print Dumper \%argHash;
 
 # create the directory structure and setup the run
 &initialize();
 
+# run the benchmark
+&runBenchmark();
+
 
 exit;
 
+
+sub runBenchmark {
+	# try to dump a run.sh file just to make sure it helps to re-run individual run later.
+	my $temp_path;
+	my $pass = 0;
+
+	&info("Launching ./run.sh");
+	`bash run.sh`;
+}
+
 sub initialize{
 	# step-1 create the directory structure and move into it.
-	my $path = "$mainDir/CXL-RT-".($cxlLatency*2)."ns"."/$benchmark/cxl_utility_${percCxlUtil}";
-	if($enableIo eq "false"){
-		$path = "$path/perc-cxl-$fracToCxl";
-	}else{
-		$path = "$path/perc_cxl_${fracToCxl}_inj_${injRate}_con_${conRate}";
-	}
+	my $path = "$mainDir/CXL-RT-".($cxlLatency*2)."ns"."/$benchmark";
+	($path = "$path/stateless-alloc") if($enableStatelessAlloc eq "true");
+	($path = "$path/weighted-page-alloc") if($enablePageAlloc eq "true");
 
-	print "$path\n";
+	$path = "$path/cxl_utility_${percCxlUtil}"; # append the CXL perc utility
+
+	if($enableIo eq "false"){ # no-io
+		$path = "$path/frac-cxl-$fracToCxl";
+	}else{ #with-io
+		my $recvBufInMB = sprintf("%d",($recvBufSize /(1024 * 1024)));
+		$path = "$path/recv_buf_${recvBufInMB}MB/frac_cxl_${fracToCxl}_inj_${injRate}_con_${conRate}";
+	}
 
 	# Create the directory and move inside it.
 	`mkdir -p $path` if(!(-d $path));
 	chdir "$path";
 
 	# copy the necessary config files from master config.
-	`cp $configsDir/master-standalone\.cfg standalone.cfg`;
-	`cp $configsDir/cleanup\.sh .`;
-	`cp $configsDir/AMD_EPYC-9754_DDR5-4800_CURVE.txt .`;
+	if($fixedLatency eq "true") {
+		(&error("Unable to find zsim fixed-latency master configuration file")) if (!(-e -f -r "$configsDir/zsim/master-zsim_no-io-FIXED_LATENCY.cfg"));
+		`cp $configsDir/zsim/master-zsim_no-io-FIXED_LATENCY.cfg zsim.cfg`;
 
-	# copy the benchmark related generate_
+		# copy the benchmark related generate_config.pl
+		(&error("Unable to find the benchmark related procs file")) if(!(-e -f -r "$configsDir/benchmarks/$benchmark/no-io.procs.ext"));
+		`cp $configsDir/benchmarks/$benchmark/no-io.procs.ext procs.ext`;
+		`cat procs.ext >> zsim.cfg`
+
+	}elsif($enableIo eq "true"){
+		(&error("Unable to find zsim master io configuration file")) if (!(-e -f -r "$configsDir/zsim/master-zsim_with-io.cfg"));
+		`cp $configsDir/zsim/master-zsim_with-io.cfg zsim.cfg`;
+
+		# copy the benchmark related generate_config.pl
+		(&error("Unable to find the benchmark related procs file")) if(!(-e -f -r "$configsDir/benchmarks/$benchmark/with-io.procs.ext"));
+		`cp $configsDir/benchmarks/$benchmark/with-io.procs.ext procs.ext`;
+		`cat procs.ext >> zsim.cfg`
+
+	}else{
+		(&error("Unable to find zsim master regular configuration file")) if (!(-e -f -r "$configsDir/zsim/master-zsim_no-io.cfg"));
+		`cp $configsDir/zsim/master-zsim_no-io.cfg zsim.cfg`;
+
+		# copy the benchmark related generate_config.pl
+		(&error("Unable to find the benchmark related procs file")) if(!(-e -f -r "$configsDir/benchmarks/$benchmark/no-io.procs.ext"));
+		`cp $configsDir/benchmarks/$benchmark/no-io.procs.ext procs.ext`;
+		`cat procs.ext >> zsim.cfg`
+	}
+
+	# copy the cleanup.sh file as well
+	`cp $configsDir/zsim/cleanup.sh .`;
+
+	# copy the run.sh file as well
+	`cp $configsDir/zsim/run.sh .`;
+
+
+	# Set the parameters in the zsim config file.
+	my @cmds;
+	push(@cmds, "sed -i \'s\/PERC_CXL_UTILITY\/$percCxlUtil\/g\' zsim.cfg"); # perc-utility
+	push(@cmds, "sed -i \'s\/ENABLE_CXL\/$enableCXL\/g\' zsim.cfg"); # enable-cxl
+	push(@cmds, "sed -i \'s\/CXL_BW_IN_GBPS\/$cxlBw\/g\' zsim.cfg"); #cxl-bw
+	push(@cmds, "sed -i \'s\/CXL_LATENCY_PER_DIRECTION\/$cxlLatency\/g\' zsim.cfg"); #cxl-latency
+	push(@cmds, "sed -i \'s\/ENABLE_STATELESS_ALLOC\/$enableStatelessAlloc\/g\' zsim.cfg"); #stateless-alloc
+	push(@cmds, "sed -i \'s\/ENABLE_WEIGHTED_PAGE_ALLOC\/$enablePageAlloc\/g\' zsim.cfg"); #weighted-page-alloc
+	push(@cmds, "sed -i \'s\/FRAC_CXL_ALLOC\/$fracToCxl\/g\' zsim.cfg"); #perc-alloc-cxl
+	push(@cmds, "sed -i \'s\/ENABLE_IO\/$enableIo\/g\' zsim.cfg"); #enable-io
+	push(@cmds, "sed -i \'s\/RECV_BUF_POOL_SIZE\/$recvBufSize\/g\' zsim.cfg"); #recv-buf-size
+	push(@cmds, "sed -i \'s\/INJECTION_RATE\/$injRate\/g\' zsim.cfg"); #injection-rate
+	push(@cmds, "sed -i \'s\/CONSUMPTION_RATE\/$conRate\/g\' zsim.cfg"); #consumption-rate
+
+	# update the run script as well.
+	push(@cmds, "sed -i \'s\|ZSIM_BINARY_PATH\|$binary\|g\' run.sh");
+	push(@cmds, "sed -i \'s\|SCRIPTS_DIR_PATH\|$scriptsDir\|g\' run.sh");
+
+	# run the sed commands to update the files
+	foreach (@cmds){
+		`$_`;
+	}
+
+	## Change the file permissions.
+	`chmod -R 777 $path`;
 }
 
 sub inputValidation{
 
 	&info("Validating the input arguments provided...");
 
-	# 1. check zsim binary, master-configs, scripts-dir
+	# 1. check if a benchmark name is provided;
+	&error("Provide a valid benchmark name") if(!defined($benchmark));
+	$benchmark=~tr/A-Z/a-z/;
+
+	# 2. check zsim binary, master-configs, scripts-dir
 
 	&error("ZSim binary not provided") if(!defined($binary));
 	chomp($binary = `readlink -f $binary`);
@@ -145,18 +228,15 @@ sub inputValidation{
 
 	&error("Path to master configurations directory not provided") if(!defined($configsDir));
 	chomp($configsDir = `readlink -f $configsDir`);
-	if( !(-e -d $configsDir)) {
-		&error("Please provide a valid path to master configurations directory. $!");
-	}else{
-		# verify if the master-standalone.cfg, cleanup.sh exist or not.
-		&error("Unable to find the master-standalone.cfg in directory $configsDir") if(!(-e -f -r "$configsDir/master-standalone.cfg"));
-		&error("Unable to find the cleanup.sh in directory $configsDir") if(!(-e -f -r "$configsDir/cleanup.sh"));
-		&error("Unable to find AMD_EPYC-9754_DDR5-4800_CURVE.txt in directory $configsDir") if(!(-e -f -r "$configsDir/AMD_EPYC-9754_DDR5-4800_CURVE.txt"));
-	}
+	&error("Please provide a valid path to master configurations directory. $!") if( !(-e -d $configsDir));
 
-	# 2. check if a benchmark name is provided;
-	&error("Provide a valid benchmark name") if(!defined($benchmark));
-	$benchmark=~tr/A-Z/a-z/;
+
+	# check if the zsim configs folder exists
+	&error("Please provide a valid path to master zsim configurations directory. $!") if( !(-e -d "$configsDir/zsim"));
+
+	# check if the benchmark configs folder exists
+	&error("Please provide a valid path to master $benchmark configurations directory. $!") if( !(-e -d "$configsDir/benchmarks/$benchmark"));
+
 
 	# 3. validate CXL related options
 	($enableCXL="false") if(!defined($enableCXL));
@@ -172,7 +252,7 @@ sub inputValidation{
 	$enableStatelessAlloc=~tr/A-Z/a-z/;
 
 	($enablePageAlloc="false") if(!defined($enablePageAlloc));
-	$enableStatelessAlloc=~tr/A-Z/a-z/;
+	$enablePageAlloc=~tr/A-Z/a-z/;
 
 	($fracToCxl=0.00) if(!defined($fracToCxl));
 	$fracToCxl = sprintf("%0.2f",$fracToCxl);
@@ -181,12 +261,64 @@ sub inputValidation{
 	($enableIo="false") if(!defined($enableIo));
 	$enableIo=~tr/A-Z/a-z/;
 
-	($recvBufSize=1048576) if(!defined($recvBufSize));
+	($recvBufSize=1) if(!defined($recvBufSize));
+	$recvBufSize = sprintf("%d",($recvBufSize*1024*1024));
 	($injRate=2) if(!defined($injRate));
 	($conRate=2) if(!defined($conRate));
 
+	# 4. Miscellaneous
+	($fixedLatency="false") if(!(defined($fixedLatency)));
+	$fixedLatency=~tr/A-Z/a-z/;
+
+	# Can't have both stateless allocation and randompage togther.
+	if(($enableStatelessAlloc eq "true") && ($enablePageAlloc)) {
+		&error("Cannot have both stateless allocation and weighted page allocation enabled at same time!");
+	}
+}
+sub monitor{
+	(print("[MONITORING]: ".shift(@_)."\n") ) if($verbose == 1);
 }
 
+sub info{
+	(print("[INFO]: ".shift(@_)."\n") ) if($verbose == 1);
+}
+sub warn{
+	(print("[WARN]: ".shift(@_)."\n") ) if($verbose == 1);
+}
+
+sub error{
+	print("\n[***ERROR***]: ".shift(@_)."\n\n");
+	&printUsage;
+	exit;
+}
+
+sub printUsage{
+
+	print"\n\t
+    Usage:
+            $0 -sescdir\=<path> \\
+               -benchdir\=<path> \\
+               -benchname\=<string> \\
+               -retries\=<num> \\
+               -threads\=<num> \\
+               -inputconfig\=<string> \\
+               -sescconfig\=<string> \\
+               -clangOpt\=<num>
+
+            [-help        ]    Display help and usage of this script
+            [-sescdir     ]    full path to the hinted_rtm SESC directory.
+            [-benchdir    ]    full path to the STAMP benchmarks directory.
+            [-benchname   ]    STAMP bechmark name in lowercase letters.
+            [-retries     ]    retries threshold for htm-pthspin-lin. default(0)
+            [-threads     ]    threads for sesc simulation. [1|2|4|8|16] (default=1)
+            [-inputconfig ]    Input configuration tag for the benchmark provided.
+            [-sescconfig  ]    hardware configuration for sesc simulator.
+            [-tmCAMBuffer ]    TM-CAM Buffer size. (For IBM Power8 style implementation)
+            [-compiler    ]    Compiler used to compile STAMP binaries.
+            [-compilerOpt ]    Optimization level used by compiler to generate binaries.
+	\n";
+
+}
 =cut
 
 my $compile = 0;
@@ -1315,43 +1447,4 @@ sub setup_leetm{
 }
 
 =cut
-sub monitor{
-	(print("[MONITORING]: ".shift(@_)."\n") ) if($verbose == 1);
-}
 
-sub info{
-	(print("[INFO]: ".shift(@_)."\n") ) if($verbose == 1);
-}
-sub error{
-	print("\n[***ERROR***]: ".shift(@_)."\n\n");
-	&printUsage;
-	exit;
-}
-
-sub printUsage{
-
-	print"\n\t
-    Usage:
-            $0 -sescdir\=<path> \\
-               -benchdir\=<path> \\
-               -benchname\=<string> \\
-               -retries\=<num> \\
-               -threads\=<num> \\
-               -inputconfig\=<string> \\ 
-               -sescconfig\=<string> \\
-               -clangOpt\=<num>
-
-            [-help        ]    Display help and usage of this script   
-            [-sescdir     ]    full path to the hinted_rtm SESC directory.
-            [-benchdir    ]    full path to the STAMP benchmarks directory.
-            [-benchname   ]    STAMP bechmark name in lowercase letters.
-            [-retries     ]    retries threshold for htm-pthspin-lin. default(0)
-            [-threads     ]    threads for sesc simulation. [1|2|4|8|16] (default=1)  
-            [-inputconfig ]    Input configuration tag for the benchmark provided.
-            [-sescconfig  ]    hardware configuration for sesc simulator.
-            [-tmCAMBuffer ]    TM-CAM Buffer size. (For IBM Power8 style implementation)
-            [-compiler    ]    Compiler used to compile STAMP binaries.
-            [-compilerOpt ]    Optimization level used by compiler to generate binaries.
-	\n";
-
-}

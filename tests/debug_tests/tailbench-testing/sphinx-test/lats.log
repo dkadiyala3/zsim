@@ -1,0 +1,810 @@
+
+====== STARTING TO PROFILE =====
+======== Running: TBENCH_QPS=10 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 10 svc: 636.492 ms
+1 10 end2end: 6153.781 ms
+
+======== Running: TBENCH_QPS=20 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 20 svc: 640.685 ms
+1 20 end2end: 7342.383 ms
+
+======== Running: TBENCH_QPS=30 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 30 svc: 641.743 ms
+1 30 end2end: 7777.036 ms
+
+======== Running: TBENCH_QPS=40 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 40 svc: 645.196 ms
+1 40 end2end: 7973.841 ms
+
+======== Running: TBENCH_QPS=50 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 50 svc: 637.744 ms
+1 50 end2end: 8064.323 ms
+
+======== Running: TBENCH_QPS=60 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 60 svc: 641.988 ms
+1 60 end2end: 8166.795 ms
+
+======== Running: TBENCH_QPS=70 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 70 svc: 642.084 ms
+1 70 end2end: 8218.850 ms
+
+======== Running: TBENCH_QPS=80 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 80 svc: 642.739 ms
+1 80 end2end: 8267.216 ms
+
+======== Running: TBENCH_QPS=90 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 90 svc: 640.695 ms
+1 90 end2end: 8289.119 ms
+
+======== Running: TBENCH_QPS=100 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 100 svc: 638.651 ms
+1 100 end2end: 8300.766 ms
+
+======== Running: TBENCH_QPS=110 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 110 svc: 643.210 ms
+1 110 end2end: 8349.480 ms
+
+======== Running: TBENCH_QPS=120 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 120 svc: 645.111 ms
+1 120 end2end: 8389.335 ms
+
+======== Running: TBENCH_QPS=130 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 130 svc: 642.712 ms
+1 130 end2end: 8374.246 ms
+
+======== Running: TBENCH_QPS=140 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 140 svc: 641.592 ms
+1 140 end2end: 8378.540 ms
+
+======== Running: TBENCH_QPS=150 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 150 svc: 637.505 ms
+1 150 end2end: 8381.339 ms
+
+======== Running: TBENCH_QPS=160 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 160 svc: 640.849 ms
+1 160 end2end: 8414.012 ms
+
+======== Running: TBENCH_QPS=170 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 170 svc: 642.387 ms
+1 170 end2end: 8416.095 ms
+
+======== Running: TBENCH_QPS=180 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 180 svc: 640.108 ms
+1 180 end2end: 8412.278 ms
+
+======== Running: TBENCH_QPS=190 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 190 svc: 642.631 ms
+1 190 end2end: 8438.347 ms
+
+======== Running: TBENCH_QPS=200 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 1
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+1 200 svc: 638.479 ms
+1 200 end2end: 8424.121 ms
+
+======== Running: TBENCH_QPS=10 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 10 svc: 586.827 ms
+3 10 end2end: 1002.447 ms
+
+======== Running: TBENCH_QPS=20 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 20 svc: 587.237 ms
+3 20 end2end: 1837.556 ms
+
+======== Running: TBENCH_QPS=30 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 30 svc: 581.173 ms
+3 30 end2end: 2190.444 ms
+
+======== Running: TBENCH_QPS=40 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 40 svc: 580.503 ms
+3 40 end2end: 2383.668 ms
+
+======== Running: TBENCH_QPS=50 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 50 svc: 582.708 ms
+3 50 end2end: 2455.243 ms
+
+======== Running: TBENCH_QPS=60 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 60 svc: 579.574 ms
+3 60 end2end: 2529.202 ms
+
+======== Running: TBENCH_QPS=70 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 70 svc: 581.421 ms
+3 70 end2end: 2596.228 ms
+
+======== Running: TBENCH_QPS=80 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 80 svc: 592.124 ms
+3 80 end2end: 2651.640 ms
+
+======== Running: TBENCH_QPS=90 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 90 svc: 588.014 ms
+3 90 end2end: 2658.075 ms
+
+======== Running: TBENCH_QPS=100 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 100 svc: 591.861 ms
+3 100 end2end: 2680.352 ms
+
+======== Running: TBENCH_QPS=110 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 110 svc: 592.521 ms
+3 110 end2end: 2694.427 ms
+
+======== Running: TBENCH_QPS=120 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 120 svc: 594.023 ms
+3 120 end2end: 2703.010 ms
+
+======== Running: TBENCH_QPS=130 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 130 svc: 592.832 ms
+3 130 end2end: 2719.543 ms
+
+======== Running: TBENCH_QPS=140 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 140 svc: 592.862 ms
+3 140 end2end: 2742.522 ms
+
+======== Running: TBENCH_QPS=150 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 150 svc: 583.357 ms
+3 150 end2end: 2769.057 ms
+
+======== Running: TBENCH_QPS=160 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 160 svc: 590.810 ms
+3 160 end2end: 2746.716 ms
+
+======== Running: TBENCH_QPS=170 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 170 svc: 592.774 ms
+3 170 end2end: 2760.538 ms
+
+======== Running: TBENCH_QPS=180 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 180 svc: 593.781 ms
+3 180 end2end: 2767.186 ms
+
+======== Running: TBENCH_QPS=190 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 190 svc: 593.730 ms
+3 190 end2end: 2767.376 ms
+
+======== Running: TBENCH_QPS=200 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 3
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+3 200 svc: 594.496 ms
+3 200 end2end: 2770.957 ms
+
+======== Running: TBENCH_QPS=10 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 10 svc: 578.678 ms
+4 10 end2end: 681.303 ms
+
+======== Running: TBENCH_QPS=20 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 20 svc: 585.845 ms
+4 20 end2end: 1200.152 ms
+
+======== Running: TBENCH_QPS=30 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 30 svc: 580.702 ms
+4 30 end2end: 1659.162 ms
+
+======== Running: TBENCH_QPS=40 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 40 svc: 592.751 ms
+4 40 end2end: 1759.191 ms
+
+======== Running: TBENCH_QPS=50 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 50 svc: 589.396 ms
+4 50 end2end: 1870.322 ms
+
+======== Running: TBENCH_QPS=60 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 60 svc: 589.520 ms
+4 60 end2end: 1934.753 ms
+
+======== Running: TBENCH_QPS=70 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 70 svc: 589.832 ms
+4 70 end2end: 1972.041 ms
+
+======== Running: TBENCH_QPS=80 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 80 svc: 590.551 ms
+4 80 end2end: 2008.106 ms
+
+======== Running: TBENCH_QPS=90 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 90 svc: 572.607 ms
+4 90 end2end: 1951.950 ms
+
+======== Running: TBENCH_QPS=100 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 100 svc: 574.241 ms
+4 100 end2end: 1954.721 ms
+
+======== Running: TBENCH_QPS=110 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 110 svc: 574.588 ms
+4 110 end2end: 1949.701 ms
+
+======== Running: TBENCH_QPS=120 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 120 svc: 574.094 ms
+4 120 end2end: 1960.524 ms
+
+======== Running: TBENCH_QPS=130 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 130 svc: 574.065 ms
+4 130 end2end: 1967.850 ms
+
+======== Running: TBENCH_QPS=140 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 140 svc: 572.897 ms
+4 140 end2end: 1987.372 ms
+
+======== Running: TBENCH_QPS=150 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 150 svc: 574.869 ms
+4 150 end2end: 1992.605 ms
+
+======== Running: TBENCH_QPS=160 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 160 svc: 575.390 ms
+4 160 end2end: 2000.327 ms
+
+======== Running: TBENCH_QPS=170 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 170 svc: 576.837 ms
+4 170 end2end: 2013.681 ms
+
+======== Running: TBENCH_QPS=180 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 180 svc: 573.665 ms
+4 180 end2end: 2008.500 ms
+
+======== Running: TBENCH_QPS=190 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 190 svc: 574.996 ms
+4 190 end2end: 2015.675 ms
+
+======== Running: TBENCH_QPS=200 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 4
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+4 200 svc: 573.359 ms
+4 200 end2end: 2006.363 ms
+
+======== Running: TBENCH_QPS=10 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 10 svc: 720.021 ms
+12 10 end2end: 723.196 ms
+
+======== Running: TBENCH_QPS=20 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 20 svc: 722.322 ms
+12 20 end2end: 761.075 ms
+
+======== Running: TBENCH_QPS=30 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 30 svc: 735.212 ms
+12 30 end2end: 779.224 ms
+
+======== Running: TBENCH_QPS=40 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 40 svc: 631.893 ms
+12 40 end2end: 752.617 ms
+
+======== Running: TBENCH_QPS=50 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 50 svc: 682.735 ms
+12 50 end2end: 800.362 ms
+
+======== Running: TBENCH_QPS=60 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 60 svc: 646.167 ms
+12 60 end2end: 810.215 ms
+
+======== Running: TBENCH_QPS=70 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 70 svc: 581.849 ms
+12 70 end2end: 749.127 ms
+
+======== Running: TBENCH_QPS=80 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 80 svc: 615.380 ms
+12 80 end2end: 796.446 ms
+
+======== Running: TBENCH_QPS=90 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 90 svc: 615.705 ms
+12 90 end2end: 813.877 ms
+
+======== Running: TBENCH_QPS=100 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 100 svc: 556.705 ms
+12 100 end2end: 771.465 ms
+
+======== Running: TBENCH_QPS=110 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 110 svc: 622.168 ms
+12 110 end2end: 866.086 ms
+
+======== Running: TBENCH_QPS=120 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 120 svc: 568.175 ms
+12 120 end2end: 792.349 ms
+
+======== Running: TBENCH_QPS=130 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 130 svc: 571.383 ms
+12 130 end2end: 801.850 ms
+
+======== Running: TBENCH_QPS=140 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 140 svc: 637.366 ms
+12 140 end2end: 828.406 ms
+
+======== Running: TBENCH_QPS=150 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 150 svc: 584.783 ms
+12 150 end2end: 801.587 ms
+
+======== Running: TBENCH_QPS=160 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 160 svc: 580.739 ms
+12 160 end2end: 825.809 ms
+
+======== Running: TBENCH_QPS=170 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 170 svc: 586.831 ms
+12 170 end2end: 833.395 ms
+
+======== Running: TBENCH_QPS=180 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 180 svc: 572.609 ms
+12 180 end2end: 823.017 ms
+
+======== Running: TBENCH_QPS=190 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 190 svc: 561.912 ms
+12 190 end2end: 817.080 ms
+
+======== Running: TBENCH_QPS=200 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples nice -n -10 /home/mount/Tailbench/tailbench/sphinx/decoder_integrated -t 12
+
+
+TBENCH_MAXREQS = 25
+TBENCH_WARMUPREQS = 10
+TBENCH_MINSLEEPNS = 10000
+12 200 svc: 585.125 ms
+12 200 end2end: 807.287 ms
+
+QPS        WORKERS    p95-SVC(ms)     p95-END2END(ms)
+10         1             636.492   6153.781
+20         1             640.685   7342.383
+30         1             641.743   7777.036
+40         1             645.196   7973.841
+50         1             637.744   8064.323
+60         1             641.988   8166.795
+70         1             642.084   8218.850
+80         1             642.739   8267.216
+90         1             640.695   8289.119
+100        1             638.651   8300.766
+110        1             643.210   8349.480
+120        1             645.111   8389.335
+130        1             642.712   8374.246
+140        1             641.592   8378.540
+150        1             637.505   8381.339
+160        1             640.849   8414.012
+170        1             642.387   8416.095
+180        1             640.108   8412.278
+190        1             642.631   8438.347
+200        1             638.479   8424.121
+
+QPS        WORKERS    p95-SVC(ms)     p95-END2END(ms)
+10         3             586.827   1002.447
+20         3             587.237   1837.556
+30         3             581.173   2190.444
+40         3             580.503   2383.668
+50         3             582.708   2455.243
+60         3             579.574   2529.202
+70         3             581.421   2596.228
+80         3             592.124   2651.640
+90         3             588.014   2658.075
+100        3             591.861   2680.352
+110        3             592.521   2694.427
+120        3             594.023   2703.010
+130        3             592.832   2719.543
+140        3             592.862   2742.522
+150        3             583.357   2769.057
+160        3             590.810   2746.716
+170        3             592.774   2760.538
+180        3             593.781   2767.186
+190        3             593.730   2767.376
+200        3             594.496   2770.957
+
+QPS        WORKERS    p95-SVC(ms)     p95-END2END(ms)
+10         4             578.678    681.303
+20         4             585.845   1200.152
+30         4             580.702   1659.162
+40         4             592.751   1759.191
+50         4             589.396   1870.322
+60         4             589.520   1934.753
+70         4             589.832   1972.041
+80         4             590.551   2008.106
+90         4             572.607   1951.950
+100        4             574.241   1954.721
+110        4             574.588   1949.701
+120        4             574.094   1960.524
+130        4             574.065   1967.850
+140        4             572.897   1987.372
+150        4             574.869   1992.605
+160        4             575.390   2000.327
+170        4             576.837   2013.681
+180        4             573.665   2008.500
+190        4             574.996   2015.675
+200        4             573.359   2006.363
+
+QPS        WORKERS    p95-SVC(ms)     p95-END2END(ms)
+10         12            720.021    723.196
+20         12            722.322    761.075
+30         12            735.212    779.224
+40         12            631.893    752.617
+50         12            682.735    800.362
+60         12            646.167    810.215
+70         12            581.849    749.127
+80         12            615.380    796.446
+90         12            615.705    813.877
+100        12            556.705    771.465
+110        12            622.168    866.086
+120        12            568.175    792.349
+130        12            571.383    801.850
+140        12            637.366    828.406
+150        12            584.783    801.587
+160        12            580.739    825.809
+170        12            586.831    833.395
+180        12            572.609    823.017
+190        12            561.912    817.080
+200        12            585.125    807.287
+
