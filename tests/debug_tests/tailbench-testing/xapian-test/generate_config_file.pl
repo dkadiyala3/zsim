@@ -12,12 +12,11 @@ my $numCores = 12;
 my $startProc = 0;
 my $startMask = 3;
 
-#my $ffiStart = 200_000_000_000;
-my $ffiStart =  10_000_000_000;
-my $ffiEnd   =     200_000_000; #10_000_000_000_000
+my $ffiStart =  200_000_000_000;
+my $ffiEnd   =      200_000_000; #10_000_000_000_000
+   $ffiEnd  +=       30_000_000; 
 
-
-my $env = 'TBENCH_QPS=50 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in';
+my $env = 'TBENCH_QPS=6000 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=2500 TBENCH_MINSLEEPNS=100000 TBENCH_TERMS_FILE=/home/mount/Tailbench/tailbench.inputs/xapian/terms.in';
 my $cmd = '/home/mount/Tailbench/tailbench/xapian/xapian_integrated -n 1 -d /home/mount/Tailbench/tailbench.inputs/xapian/wiki -r 1000000000';
 
 

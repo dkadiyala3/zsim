@@ -4,8 +4,8 @@ process0 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "3";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
+    ffiPoints = "200000000000 200500000";
+    env = "TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
     command = "/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree";
 };
 
@@ -14,8 +14,8 @@ process1 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "4";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
+    ffiPoints = "200000000000 200500000";
+    env = "TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
     command = "/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree";
 };
 
@@ -24,8 +24,8 @@ process2 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "5";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
+    ffiPoints = "200000000000 200500000";
+    env = "TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
     command = "/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree";
 };
 
@@ -34,8 +34,8 @@ process3 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "6";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
+    ffiPoints = "200000000000 200500000";
+    env = "TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
     command = "/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree";
 };
 
@@ -44,8 +44,8 @@ process4 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "7";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
+    ffiPoints = "200000000000 200500000";
+    env = "TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
     command = "/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree";
 };
 
@@ -54,8 +54,8 @@ process5 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "8";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
+    ffiPoints = "200000000000 200500000";
+    env = "TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
     command = "/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree";
 };
 
@@ -64,8 +64,8 @@ process6 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "9";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
+    ffiPoints = "200000000000 200500000";
+    env = "TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
     command = "/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree";
 };
 
@@ -74,8 +74,8 @@ process7 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "10";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
+    ffiPoints = "200000000000 200500000";
+    env = "TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
     command = "/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree";
 };
 
@@ -84,8 +84,8 @@ process8 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "11";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
+    ffiPoints = "200000000000 200500000";
+    env = "TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
     command = "/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree";
 };
 
@@ -94,8 +94,8 @@ process9 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "12";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
+    ffiPoints = "200000000000 200500000";
+    env = "TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
     command = "/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree";
 };
 
@@ -104,8 +104,8 @@ process10 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "13";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
+    ffiPoints = "200000000000 200500000";
+    env = "TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
     command = "/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree";
 };
 
@@ -114,7 +114,7 @@ process11 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "14";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
+    ffiPoints = "200000000000 200500000";
+    env = "TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000";
     command = "/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree";
 };

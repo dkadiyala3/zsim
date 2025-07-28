@@ -4,8 +4,8 @@ process0 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "3";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
+    ffiPoints = "200000000000 200000000";
+    env = "TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
     command = "./decoder_integrated -t 1";
 };
 
@@ -14,8 +14,8 @@ process1 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "4";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
+    ffiPoints = "200000000000 200000000";
+    env = "TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
     command = "./decoder_integrated -t 1";
 };
 
@@ -24,8 +24,8 @@ process2 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "5";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
+    ffiPoints = "200000000000 200000000";
+    env = "TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
     command = "./decoder_integrated -t 1";
 };
 
@@ -34,8 +34,8 @@ process3 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "6";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
+    ffiPoints = "200000000000 200000000";
+    env = "TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
     command = "./decoder_integrated -t 1";
 };
 
@@ -44,8 +44,8 @@ process4 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "7";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
+    ffiPoints = "200000000000 200000000";
+    env = "TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
     command = "./decoder_integrated -t 1";
 };
 
@@ -54,8 +54,8 @@ process5 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "8";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
+    ffiPoints = "200000000000 200000000";
+    env = "TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
     command = "./decoder_integrated -t 1";
 };
 
@@ -64,8 +64,8 @@ process6 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "9";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
+    ffiPoints = "200000000000 200000000";
+    env = "TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
     command = "./decoder_integrated -t 1";
 };
 
@@ -74,8 +74,8 @@ process7 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "10";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
+    ffiPoints = "200000000000 200000000";
+    env = "TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
     command = "./decoder_integrated -t 1";
 };
 
@@ -84,8 +84,8 @@ process8 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "11";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
+    ffiPoints = "200000000000 200000000";
+    env = "TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
     command = "./decoder_integrated -t 1";
 };
 
@@ -94,8 +94,8 @@ process9 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "12";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
+    ffiPoints = "200000000000 200000000";
+    env = "TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
     command = "./decoder_integrated -t 1";
 };
 
@@ -104,8 +104,8 @@ process10 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "13";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
+    ffiPoints = "200000000000 200000000";
+    env = "TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
     command = "./decoder_integrated -t 1";
 };
 
@@ -114,7 +114,7 @@ process11 = {
     startFastForwarded = true;
     syncedFastForward = "Never";
     mask = "14";
-    ffiPoints = "10000000000 200000000";
-    env = "TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
+    ffiPoints = "200000000000 200000000";
+    env = "TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples";
     command = "./decoder_integrated -t 1";
 };

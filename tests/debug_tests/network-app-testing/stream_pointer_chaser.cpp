@@ -179,6 +179,7 @@ int main(int argc, char* argv[]) {
 
     // Signal to de-register the non-nw app.
     //register_buffer((void*) 0, (void*) 0x30);
+
     //zsim_roi_end();
     //register_buffer((void*)(nullptr), (void*)0x20); // Custom NOP. Does nothing.
 

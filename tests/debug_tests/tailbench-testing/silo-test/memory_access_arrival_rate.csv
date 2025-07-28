@@ -1,3 +1,0 @@
-# Memory arrival rate per million cycles per controller
-# ============================================
-#mem-controller,bin(1e6_cycles),#total,#reads,#writes

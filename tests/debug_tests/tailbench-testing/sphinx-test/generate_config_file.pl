@@ -12,13 +12,12 @@ my $numCores = 12;
 my $startProc = 0;
 my $startMask = 3;
 
-#my $ffiStart = 200_000_000_000;
-my $ffiStart =   10_000_000_000;
+my $ffiStart = 200_000_000_000;
 my $ffiEnd   =     200_000_000; #10_000_000_000_000
-
+   $ffiEnd  +=       2_800_000;
 
 my $cmd = './decoder_integrated -t 1';
-my $env = 'TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples';
+my $env = 'TBENCH_QPS=30 TBENCH_MAXREQS=1000000 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples';
 
 
 my $wfh;

@@ -1,0 +1,5 @@
+# CXL Interface Bandwidth (GB/s) stats
+# Reports avg cxl bandwidth utilization for every 100 phases
+# ============================================
+
+#phases,TX,TX-mem,TX-io,TX-meta,RX,RX-mem,RX-io,RX-meta

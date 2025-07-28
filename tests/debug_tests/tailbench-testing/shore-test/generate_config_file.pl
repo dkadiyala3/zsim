@@ -12,9 +12,9 @@ my $numCores = 12;
 my $startProc = 0;
 my $startMask = 3;
 
-#my $ffiStart = 200_000_000_000;
+my $ffiStart = 200_000_000_000;
 #my $ffiStart =   10_000_000_000;
-my $ffiStart =     100_000_000;
+#my $ffiStart =     100_000_000;
 #my $ffiEnd   =     200_000_000;
 my $ffiEnd   =     200_000_000; #10_000_000_000_000
 
@@ -23,7 +23,7 @@ my $ffiEnd   =     200_000_000; #10_000_000_000_000
 #my $input = 'bwaves_2.in';
 #my $env = 'TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples';
 
-my $env = 'THREADS=12 TBENCH_QPS=10 TBENCH_MAXREQS=250 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000';
+my $env = 'THREADS=1 TBENCH_QPS=30 TBENCH_MAXREQS=500000000 TBENCH_WARMUPREQS=250 TBENCH_MINSLEEPNS=10000';
 my $cmd = '/home/mount/Tailbench/tailbench/shore/shore-kits/shore_kits_integrated -i cmdfile';
 
 

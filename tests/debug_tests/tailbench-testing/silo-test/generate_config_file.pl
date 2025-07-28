@@ -12,9 +12,9 @@ my $numCores = 12;
 my $startProc = 0;
 my $startMask = 3;
 
-#my $ffiStart = 200_000_000_000;
+my $ffiStart =    10_000_000;
 #my $ffiStart =   10_000_000_000;
-my $ffiStart =     1_000;
+#my $ffiStart =     1_000;
 #my $ffiEnd   =     200_000_000;
 my $ffiEnd   =     200_000_000; #10_000_000_000_000
 
@@ -23,8 +23,8 @@ my $ffiEnd   =     200_000_000; #10_000_000_000_000
 #my $input = 'bwaves_2.in';
 #my $env = 'TBENCH_QPS=1 TBENCH_MAXREQS=25 TBENCH_WARMUPREQS=10 TBENCH_MINSLEEPNS=10000 TBENCH_AN4_CORPUS=/home/mount/Tailbench/tailbench.inputs/sphinx TBENCH_AUDIO_SAMPLES=audio_samples';
 
-my $env = 'TBENCH_QPS=1000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=20000 TBENCH_MINSLEEPNS=10000';
-my $cmd = '/home/mount/Tailbench/tailbench/silo/out-perf.masstree/benchmarks/dbtest_integrated --verbose --bench tpcc --num-threads 1 --scale-factor 1  --retry-aborted-transactions --ops-per-worker 10000000';
+my $env = 'TBENCH_QPS=2000 TBENCH_MAXREQS=500000000 TBENCH_WARMUPREQS=20000 TBENCH_MINSLEEPNS=10000';
+my $cmd = '/home/mount/Tailbench/tailbench/silo/out-perf.masstree/benchmarks/dbtest_integrated --verbose --bench tpcc --num-threads 1 --scale-factor 1  --retry-aborted-transactions --ops-per-worker 500000000';
 
 
 my $wfh;

@@ -12,12 +12,12 @@ my $numCores = 12;
 my $startProc = 0;
 my $startMask = 3;
 
-#my $ffiStart = 200_000_000_000;
-my $ffiStart =  10_000_000_000;
-my $ffiEnd   =     200_000_000; #10_000_000_000_000
+my $ffiStart =  200_000_000_000;
+my $ffiEnd   =      200_000_000;
+   $ffiEnd  +=          500_000;
 
 
-my $env = 'TBENCH_QPS=2000 TBENCH_MAXREQS=50000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000';
+my $env = 'TBENCH_QPS=6000 TBENCH_MAXREQS=5000000 TBENCH_WARMUPREQS=14000 TBENCH_MINSLEEPNS=10000';
 my $cmd = '/home/mount/Tailbench/tailbench/masstree/mttest_integrated -j1 mycsba masstree';
 
 

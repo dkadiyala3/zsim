@@ -12,15 +12,14 @@ my $numCores = 12;
 my $startProc = 0;
 my $startMask = 3;
 
-#my $ffiStart =   4_100_000_000;
-my $ffiStart =  10_000_000_000;
-my $ffiEnd   =     200_000_000; #10_000_000_000_000
-
+my $ffiStart =  200_000_000_000;
+my $ffiEnd   =      200_000_000; #10_000_000_000_000
+   $ffiEnd  +=          980_000;
 
 #my $env = 'TBENCH_QPS=100 TBENCH_MAXREQS=5000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000';
 #my $cmd = '/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 10000 -verbose 0';
 
-my $env = 'TBENCH_QPS=2000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000';
+my $env = 'TBENCH_QPS=2000 TBENCH_MAXREQS=100000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000';
 my $cmd = '/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0';
 
 my $wfh;

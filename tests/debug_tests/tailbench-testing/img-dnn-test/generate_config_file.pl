@@ -12,15 +12,15 @@ my $numCores = 12;
 my $startProc = 0;
 my $startMask = 3;
 
-my $ffiStart = 10_000_000_000;
+my $ffiStart = 200_000_000_000;
 #my $ffiStart =   10_000_000_000;
 #my $ffiStart =   4_100_000_000;
 #my $ffiEnd   =     200_000_000;
 my $ffiEnd   =     200_000_000; #10_000_000_000_000
+   $ffiEnd  +=         900_000; 
 
 
-
-my $env = 'TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=12500 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist';
+my $env = 'TBENCH_WARMUPREQS=6000 TBENCH_MAXREQS=125000 TBENCH_QPS=6000 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist';
 my $cmd = '/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000';
 
 
