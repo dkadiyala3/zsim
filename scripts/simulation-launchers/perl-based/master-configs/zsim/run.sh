@@ -10,5 +10,6 @@ SCRIPTS_DIR="SCRIPTS_DIR_PATH"
 perl ${SCRIPTS_DIR}/split_zsim_dump.pl ./zsim.out 2>&1 | tee -a run.log
 perl ${SCRIPTS_DIR}/diff_extract.pl 2>&1 | tee -a run.log
 chmod -R 777 *
+rm zsim.h5
 bzip2 -9 run.log
 

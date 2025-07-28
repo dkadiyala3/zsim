@@ -64,12 +64,43 @@ uint64_t SimpleMemory::access(MemReq& req) {
     236B + 20B of overhead
 
     Manage interface as x16, with 16B slots. Only 15/16 slots are useful data, rest are metadata (CRC, FEC, ..)
-    Each 16B slots is either a Data slot or a Header slot
+    Each 16B slots is either a Data slot or a Header slot . (Please refer to Figure 6-10. Standard 256B Flit Applied to Physical Lanes (x16)
+    in CXL 3.2 specification document.)
     A header slot carries addresses, and is either a DRS (Data response) or an NDR (non-data response)
     Addresses can be batched together into a single header slot - apparently supported batches are DRS+NDR, 2DRS, 2NDR, 3DRS, maybe more possible combos
     For simplicity, assume that packing of 2 headers per slot is achieved. Emulate this by incurring 8B of data transfer per header
     Currently this is done by having the caller of accessTX(), accessRX() include these additional bytes
+
+    ========== LATEST UPDATE BY DIVYA ===============
+    Considering the implementation specifics we shall stick to 64B flit mode in both the Physical Layer and Link Layer.
+    Flit formatting in CXL-3.2 for 68B flit: In 68B Flit mode, a 16-bit Protocol ID field is associated with each
+    528-bit flit payload (512 bits of payload + 16 bits of CRC) received from the link layer, which is striped
+    across the lanes on an 8-bit granularity. (Refer to section 6.2.2 in CXL-3.2 spec)
+
+    A x16 CXL link has a raw bandwidth of 64 (128) GB/s per direction at 32.0 (64.0) GT/s data rate. However, there are
+    protocol overheads due to the link transferring data besides the actual payload including headers, CRC, and protocol
+    ID/Flit HDR (see Section 3.2). Additionally, different workloads lead to different request and response patterns and
+    use up Flit slots differently. Thus, the realizable data bandwidth is determined by a multi-layer interaction between
+    workload, protocol, and underlying IP. ( ** REFERENCE **: Please refer section 6.3 of Debendra Das Sharma, Robert Blankenship,
+    and Daniel Berger. 2024. An Introduction to the Compute Express Link (CXL) Interconnect. ACM Comput. Surv. 56, 11,
+    Article 290 (November 2024), 37 pages. https://doi.org/10.1145/3669900 )
+
+    Depending on CXL.io or CXL.mem, there are different link efficiencies.
+    For CXL.io in 68-Byte Flit mode, assuming a 2% DLLP overhead, link efficiency is 0.906 and 0.92 with sync Hdr
+    on or off, respectively
+
+    CXL.cache+mem in 68-Byte Flit mode (CXL 1.1-2.0) has three common overheads: 128/130 represents the sync Hdr overhead
+    (unless sync Hdr bypass is supported), 374/375 represents the bandwidth loss due to SKP Ordered Sets for common clock
+    (higher for other modes), and 64/68 represents the Flit overhead (2 Bytes each for protocol ID and Flit CRC).
+    This results in a link efficiency of 0.924 with sync Hdr on and 0.939 when sync Hdr is off, respectively.
+    ( ** REFERENCE **: Please refere section "Realizable Bandwidth on a x16 CXL Link" of D. D. Sharma, "Compute Express Link
+    (CXL): Enabling Heterogeneous Data-Centric Computing With Heterogeneous Memory Hierarchy," in IEEE Micro, vol. 43,
+    no. 2, pp. 99-109, 1 March-April 2023, doi: 10.1109/MM.2022.3228561.)
+
+    Assuming Sync HDR OFF,  we shall use a link efficiency of 0.939.
 */
+
+
 CXLInterface::CXLInterface(uint32_t _bandwidth, uint32_t _latency, double _loadThresh,
                            g_string& _name
                            ):
@@ -78,21 +109,39 @@ CXLInterface::CXLInterface(uint32_t _bandwidth, uint32_t _latency, double _loadT
   lastTXPhase = 0;
   lastRXPhase = 0;
 
-  effectiveBandwidth = bandwidth * 15.0 / 16.0; //read above why
-  double bytesPerCycle = ((double)effectiveBandwidth * (1ull << 30)) / ((double)zinfo->freqMHz * 1000000);
-  assert(bytesPerCycle > 0.0);
+  //effectiveBandwidth = bandwidth * 15.0 / 16.0; //read above why
+  //double bytesPerCycle = ((double)effectiveBandwidth * (1ull << 30)) / ((double)zinfo->freqMHz * 1000000);
+  //assert(bytesPerCycle > 0.0);
 
+  effectiveBandwidth = bandwidth * CXL_LINK_EFF; //read above why
   zeroLoadLatency = (uint32_t)((double)latency * zinfo->freqMHz / 1000); //convert ns to cycles
+
   info("%s initiated with zero load latency of %d cycles and effective bandwidth of %f GB/s.", name.c_str(), zeroLoadLatency, effectiveBandwidth);
 
-  smoothedBytesTXed = 0;
-  smoothedBytesRXed = 0;
+  smoothedBytesTXed = 0.0;
+  smoothedBytesRXed = 0.0;
+
+  smoothedBytesTXtotal = 0.0;
+  smoothedBytesRXtotal = 0.0;
+  smoothedBytesTXMem = 0.0;
+  smoothedBytesRXMem = 0.0;
+  smoothedBytesTXIo = 0.0;
+  smoothedBytesRXIo = 0.0;
+  smoothedBytesTXMetaData = 0.0;
+  smoothedBytesRXMetaData = 0.0;
+
   curPhaseTXBytes.set(0);
   curPhaseRXBytes.set(0);
+
+  curPhaseTXBytesTotal.set(0);
+  curPhaseRXBytesTotal.set(0);
   curPhaseTXBytesMem.set(0);
-  curPhaseTXBytesIO.set(0);
   curPhaseRXBytesMem.set(0);
+  curPhaseTXBytesIO.set(0);
   curPhaseRXBytesIO.set(0);
+  curPhaseTXBytesMetaData.set(0);
+  curPhaseRXBytesMetaData.set(0);
+
 
 
   curLatencyTX = zeroLoadLatency;
@@ -113,35 +162,73 @@ CXLInterface::CXLInterface(uint32_t _bandwidth, uint32_t _latency, double _loadT
   profIoTX.set(0);
   profIoRXLat.set(0);
   profIoTXLat.set(0);
-
 }
 void CXLInterface::printBandwidth() {
+    futex_lock(&printLock);
 
-  futex_lock(&printLock);
-  bool print = false;
-  uint64_t cycles = (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
-  if (cycles >= 1000000) {
-    print = true;
-    lastPrintPhase = zinfo->numPhases;
-  }
-  futex_unlock(&printLock);
-  if (!print) return;
+        uint64_t phaseCycles = (zinfo->numPhases - lastRXPhase) * zinfo->phaseLength;
 
-  double conversion = ((zinfo->freqMHz * 1000000.0)/(1ul<<30)) / cycles;
-  info("\n---------------------------------------");
-  info("Effective CXL Bandwidth in use: %0.2f GB/s",this->effectiveBandwidth);
-  //info("Cycles passed: %d, TX bytes IO: %d, RX bytes IO: %d", cycles, curPhaseTXBytesIO.get(), curPhaseRXBytesIO.get());
-  //info("Phase %d CXL interface (BYTES PER KILO-CYCLE) -\n TX usage: %f GB/s mem, %f GB/s IO\n RX usage: %f GB/s mem, %f GB/s IO", zinfo->numPhases, curPhaseTXBytesMem.get() * 1000.0 / cycles, curPhaseTXBytesIO.get() * 1000.0 / cycles, curPhaseRXBytesMem.get() * 1000.0 / cycles, curPhaseRXBytesIO.get() * 1000.0 / cycles);
-  info("Phase %lu CXL interface:", zinfo->numPhases);
-  info("\tTX usage: mem - %0.2f GB/s, IO - %0.2f GB/s", curPhaseTXBytesMem.get() * conversion, curPhaseTXBytesIO.get() * conversion);
-  info("\tRX usage: mem - %0.2f GB/s, IO - %0.2f GB/s", curPhaseRXBytesMem.get() * conversion, curPhaseRXBytesIO.get() * conversion);
-  info("\n---------------------------------------");
+        smoothedBytesTXtotal = curPhaseTXBytesTotal.get() * 0.5 + smoothedBytesTXtotal * 0.5;
+        smoothedBytesRXtotal = curPhaseRXBytesTotal.get() * 0.5 + smoothedBytesRXtotal * 0.5;
 
-  curPhaseTXBytesMem.set(0);
-  curPhaseTXBytesIO.set(0);
-  curPhaseRXBytesMem.set(0);
-  curPhaseRXBytesIO.set(0);
+        smoothedBytesTXMem = curPhaseTXBytesMem.get() * 0.5 + smoothedBytesTXMem * 0.5;
+        smoothedBytesRXMem = curPhaseRXBytesMem.get() * 0.5 + smoothedBytesRXMem * 0.5;
 
+        smoothedBytesTXIo  = curPhaseTXBytesIO.get() * 0.5  + smoothedBytesTXIo * 0.5;
+        smoothedBytesRXIo  = curPhaseRXBytesIO.get() * 0.5  + smoothedBytesRXIo * 0.5;
+
+        smoothedBytesTXMetaData = curPhaseTXBytesMetaData.get() * 0.5 + smoothedBytesTXMetaData * 0.5;
+        smoothedBytesRXMetaData = curPhaseRXBytesMetaData.get() * 0.5 + smoothedBytesRXMetaData * 0.5;
+
+        // double conversion = ((zinfo->freqMHz * 1000000.0)/(1ul<<30)) / cycles;  // this gives in GiB/s
+        // double conversion = ((zinfo->freqMHz * 1000000.0) / 1e9) / cycles;  // This gives in GB/s
+        double conversion = (zinfo->freqMHz * 1e-3) / phaseCycles;
+        // Append the bandwidth in the following order and update to global structure
+        // TX_mem, TX_io, TX_ack, RX_mem, RX_io, RX_ack
+        float curTXBw = smoothedBytesTXtotal * conversion;
+        float curRXBw = smoothedBytesRXtotal * conversion;
+        float curMemTXBw = smoothedBytesTXMem * conversion;
+        float curMemRXBw = smoothedBytesRXMem * conversion;
+        float curIoTXBw = smoothedBytesTXIo * conversion;
+        float curIoRXBw = smoothedBytesRXIo * conversion;
+        float curMetaDataTXBw = smoothedBytesTXMetaData * conversion;
+        float curMetaDataRXBw = smoothedBytesRXMetaData * conversion;
+
+        g_vector<float> bandwidths = {curTXBw, curMemTXBw, curIoTXBw, curMetaDataTXBw, curRXBw, curMemRXBw, curIoRXBw, curMetaDataRXBw};
+        zinfo->cxlInterfaceBw.push_back(bandwidths);
+
+        uint64_t printCycles = (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
+
+        if (printCycles >= 1000000) {
+            info("\n---------------------------------------");
+            info("Effective CXL Bandwidth in use: %0.2f GB/s",this->effectiveBandwidth);
+            //info("Cycles passed: %d, TX bytes IO: %d, RX bytes IO: %d", cycles, curPhaseTXBytesIO.get(), curPhaseRXBytesIO.get());
+            //info("Phase %d CXL interface (BYTES PER KILO-CYCLE) -\n TX usage: %f GB/s mem, %f GB/s IO\n RX usage: %f GB/s mem, %f GB/s IO", zinfo->numPhases, curPhaseTXBytesMem.get() * 1000.0 / cycles, curPhaseTXBytesIO.get() * 1000.0 / cycles, curPhaseRXBytesMem.get() * 1000.0 / cycles, curPhaseRXBytesIO.get() * 1000.0 / cycles);
+            info("Phase %lu CXL interface:", zinfo->numPhases);
+            info("\tTX usage: totalTX - %0.2f GB/s, mem - %0.2f GB/s, IO - %0.2f GB/s, MetaData - %0.2f GB/s",
+                 curTXBw, curMemTXBw, curIoTXBw, curMetaDataTXBw);
+
+            info("\tRX usage: totalRX - %0.2f GB/s, mem - %0.2f GB/s, IO - %0.2f GB/s, MetaData - %0.2f GB/s",
+                 curRXBw, curMemRXBw, curIoRXBw, curMetaDataRXBw);
+
+            info("\n---------------------------------------");
+            lastPrintPhase = zinfo->numPhases;
+        }
+
+        curPhaseTXBytesTotal.set(0);
+        curPhaseRXBytesTotal.set(0);
+
+        curPhaseTXBytesMem.set(0);
+        curPhaseRXBytesMem.set(0);
+
+        curPhaseTXBytesIO.set(0);
+        curPhaseRXBytesIO.set(0);
+
+        curPhaseTXBytesMetaData.set(0);
+        curPhaseRXBytesMetaData.set(0);
+        __sync_synchronize();
+
+    futex_unlock(&printLock);
 }
 void CXLInterface::updateTXLatency() {
 
@@ -150,7 +237,7 @@ void CXLInterface::updateTXLatency() {
 
   smoothedBytesTXed =  (curPhaseTXBytes.get()*0.5) + (smoothedBytesTXed*0.5);
   double demand = smoothedBytesTXed/((double)phaseCycles);
-  double load = demand/bandwidth;
+  double load = demand/effectiveBandwidth;
 
   //Clamp load
   if (load > loadThresh) {
@@ -170,18 +257,19 @@ void CXLInterface::updateTXLatency() {
   profUpdatesTX.inc();
 
   curPhaseTXBytes.set(0);
-
   __sync_synchronize();
+
   lastTXPhase = zinfo->numPhases;
+  __sync_synchronize();
 }
 void CXLInterface::updateRXLatency() {
 
-  uint32_t phaseCycles = (zinfo->numPhases - lastRXPhase)*(zinfo->phaseLength);
+  uint32_t phaseCycles = (zinfo->numPhases - lastRXPhase) * (zinfo->phaseLength);
   //if (phaseCycles < 1000) return; //Skip with short phases
 
   smoothedBytesRXed =  ((double)curPhaseRXBytes.get()*0.5) + (smoothedBytesRXed*0.5);
   double demand = smoothedBytesRXed/((double)phaseCycles);
-  double load = demand/bandwidth;
+  double load = demand/effectiveBandwidth;
 
   //Clamp load
   if (load > loadThresh) {
@@ -203,10 +291,12 @@ void CXLInterface::updateRXLatency() {
 
   curPhaseRXBytes.set(0);
   __sync_synchronize();
+
   lastRXPhase = zinfo->numPhases;
+  __sync_synchronize();
 }
 
-uint64_t CXLInterface::accessTX(uint32_t bytes, std::string source) {
+uint64_t CXLInterface::accessTX(uint32_t bytes, std::string source, std::string tag) {
 
   //printBandwidth();
   if (zinfo->numPhases > lastTXPhase) {
@@ -217,7 +307,9 @@ uint64_t CXLInterface::accessTX(uint32_t bytes, std::string source) {
       }
       futex_unlock(&updateTXLock);
   }
-  curPhaseTXBytes.atomicInc(bytes);
+
+  curPhaseTXBytes.atomicInc(bytes);  // Increment the total bytes moved on TX in this transaction.
+  curPhaseTXBytesTotal.atomicInc(bytes); // For bandwidth reporting purposes.
 
   if (source.compare("io") == 0) {
     curPhaseTXBytesIO.atomicInc(bytes);
@@ -229,46 +321,73 @@ uint64_t CXLInterface::accessTX(uint32_t bytes, std::string source) {
     profMemTX.atomicInc();
     profMemTXLat.inc(curLatencyTX);
     //info("Interface received %d bytes of memory traffic on TX - bytes received so far: %d", bytes, curPhaseTXBytesMem.get());
-  } else if(source.compare("ack") == 0){
-      curPhaseTXBytesMem.atomicInc(bytes);
   }else {
       panic("Unknown source of interface TX traffic");
   }
+
+  if (tag == "M2S-Req"){
+     curPhaseTXBytesMetaData.inc(16);
+  } else if(tag == "M2S-RwD"){
+     curPhaseTXBytesMetaData.inc(16);
+  } else if(tag == "NULL"){
+     curPhaseTXBytesMetaData.inc(0);
+  }
+  else{
+      panic("Incorrect tag \"%s\" on interface TX (CPU to Device) traffic", tag.c_str());
+  }
+
+
   //TODO - add statistics
   return curLatencyTX;
 }
-uint64_t CXLInterface::accessRX(uint32_t bytes, std::string source) {
+uint64_t CXLInterface::accessRX(uint32_t bytes, std::string source, std::string tag) {
 
-  printBandwidth();
   if (zinfo->numPhases > lastRXPhase) {
       futex_lock(&updateRXLock);
       //Recheck, someone may have updated value of lastTXPhase already
       if (zinfo->numPhases > lastRXPhase) {
+          printBandwidth();
           updateRXLatency();
       }
       futex_unlock(&updateRXLock);
   }
 
   curPhaseRXBytes.atomicInc(bytes);
+  curPhaseRXBytesTotal.atomicInc(bytes); // For bandwidth reporting purposes.
 
   if (source.compare("io") == 0) {
     curPhaseRXBytesIO.atomicInc(bytes);
     profIoRX.atomicInc();
     profIoRXLat.atomicInc(curLatencyRX);
     //info("Interface received %d bytes on RX - bytes received so far: %d\n TX path received %d bytes. Dummy counter: %d", bytes, curPhaseRXBytesIO.get(), curPhaseTXBytesIO.get(), dummy_counter);
-  } else if (source.compare("mem") == 0) {
+  }
+  else if (source.compare("mem") == 0) {
     curPhaseRXBytesMem.atomicInc(bytes);
     profMemRX.atomicInc();
     profMemRXLat.atomicInc(curLatencyRX);
     //info("Interface received %d bytes of memory traffic on RX - bytes received so far: %d", bytes, curPhaseRXBytesMem.get());
-  } else if (source.compare("ack") == 0){
-      curPhaseRXBytesMem.atomicInc(bytes);
   }
   else {
     panic("Unknown source of interface RX traffic");
   }
+
+  if (tag == "S2M-NDR"){
+      curPhaseRXBytesMetaData.inc(16);
+  }
+  else if(tag == "S2M-DRS"){
+      curPhaseRXBytesMetaData.inc(16);
+  }
+  else if(tag == "NULL"){
+      curPhaseRXBytesMetaData.inc(0);
+  }
+  else{
+      panic("Incorrect tag \"%s\" on interface RX (Device to CPU) traffic", tag.c_str());
+  }
+
   return curLatencyRX;
 }
+
+
 void CXLInterface::initStats(AggregateStat* parentStat) {
     AggregateStat* interfaceStats = new AggregateStat();
     interfaceStats->init(name.c_str(), "Interface stats");
@@ -586,13 +705,13 @@ uint64_t MD1Memory::access(MemReq& req) {
         if (interface != nullptr && zinfo->cacheWarmedUp) {
             // Account for the memory access through CXL interface.
             if (isWrite) {
-                interface->accessTX(64+8, "mem"); //extra time to get to device
-                interface->accessRX(8, "mem"); //ack returning from memory
+                interface->accessTX(64+16, "mem", "M2S-RwD"); //CPU to Device (M2S Request With Data)
+                interface->accessRX(16, "mem","S2M-NDR"); //ack returning from memory. S2M No Data Response
                 //interface->accessRX(64); //extra time to return from device
                 //info("Interface added %d cycles to write memory access latency.", extraLat);
             } else {
-                interface->accessTX(8, "mem"); //send request to device
-                interface->accessRX(64+8, "mem"); //get cache block back - data plus metadata
+                interface->accessTX(16, "mem", "M2S-Req"); //send request to device (M2S Request)
+                interface->accessRX(64+16, "mem","S2M-DRS"); //get cache block back with meta data. S2M Data Response.
                 //info("Interface added %d cycles to read memory access latency.", extraLat);
             }
 

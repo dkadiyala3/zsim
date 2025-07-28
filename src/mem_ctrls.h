@@ -32,6 +32,8 @@
 #include "stats.h"
 #include "pagestats.h"
 
+#define CXL_LINK_EFF 0.939
+
 /* Simple memory (or memory bank), has a fixed latency */
 class SimpleMemory : public MemObject {
     private:
@@ -59,6 +61,15 @@ class CXLInterface  : public GlobAlloc {
     uint32_t curLatencyTX;
     uint32_t curLatencyRX;
 
+    double smoothedBytesTXMem;
+    double smoothedBytesRXMem;
+    double smoothedBytesTXIo;
+    double smoothedBytesRXIo;
+    double smoothedBytesTXMetaData;
+    double smoothedBytesRXMetaData;
+
+    double smoothedBytesTXtotal;
+    double smoothedBytesRXtotal;
 
     uint32_t latency;
     double loadThresh;
@@ -77,6 +88,10 @@ class CXLInterface  : public GlobAlloc {
     Counter curPhaseRXBytesMem;
     Counter curPhaseTXBytesIO;
     Counter curPhaseRXBytesIO;
+    Counter curPhaseTXBytesMetaData;
+    Counter curPhaseRXBytesMetaData;
+    Counter curPhaseTXBytesTotal;
+    Counter curPhaseRXBytesTotal;
 
     // adding counter to measure the Avg Access Latency
     Counter profMemTX;
@@ -122,8 +137,8 @@ class CXLInterface  : public GlobAlloc {
     }*/
 
     //uint32_t access(Address lineAddr, AccessType type, uint32_t childId, MESIState* state /*both input and output*/, MESIState initialState, lock_t* childLock);
-    uint64_t accessTX(uint32_t bytes, std::string source);
-    uint64_t accessRX(uint32_t bytes, std::string source);
+    uint64_t accessTX(uint32_t bytes, std::string source, std::string tag);
+    uint64_t accessRX(uint32_t bytes, std::string source, std::string tag);
 
     const char* getName() {return name.c_str();}
     uint32_t getUnloadedLat() {return zeroLoadLatency;}

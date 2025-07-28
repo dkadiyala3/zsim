@@ -328,13 +328,13 @@ uint64_t AnalyticalMemory::access(MemReq &req) {
         if (interface != nullptr && zinfo->cacheWarmedUp) {
             // Account for the memory access through CXL interface.
             if (isWrite) {
-                interface->accessTX(64+8, "mem"); //extra time to get to device
-                interface->accessRX(8, "mem"); //ack returning from memory
+                interface->accessTX(64+16, "mem", "M2S-RwD"); //CPU to Device (M2S Request With Data)
+                interface->accessRX(16, "mem","S2M-NDR"); //ack returning from memory. S2M No Data Response
                 //interface->accessRX(64); //extra time to return from device
                 //info("Interface added %d cycles to write memory access latency.", extraLat);
             } else {
-                interface->accessTX(8, "mem"); //send request to device
-                interface->accessRX(64+8, "mem"); //get cache block back - data plus metadata
+                interface->accessTX(16, "mem", "M2S-Req"); //send request to device (M2S Request)
+                interface->accessRX(64+16, "mem","S2M-DRS"); //get cache block back with meta data. S2M Data Response.
                 //info("Interface added %d cycles to read memory access latency.", extraLat);
             }
 

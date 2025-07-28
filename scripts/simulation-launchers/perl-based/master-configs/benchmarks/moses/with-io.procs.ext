@@ -1,0 +1,120 @@
+
+// OOO-Core-0;
+process2 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "3";
+    ffiPoints = "10000000000 200000000";
+    env = "TBENCH_QPS=4000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0";
+};
+
+// OOO-Core-1;
+process3 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "4";
+    ffiPoints = "10000000000 200000000";
+    env = "TBENCH_QPS=4000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0";
+};
+
+// OOO-Core-2;
+process4 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "5";
+    ffiPoints = "10000000000 200000000";
+    env = "TBENCH_QPS=4000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0";
+};
+
+// OOO-Core-3;
+process5 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "6";
+    ffiPoints = "10000000000 200000000";
+    env = "TBENCH_QPS=4000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0";
+};
+
+// OOO-Core-4;
+process6 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "7";
+    ffiPoints = "10000000000 200000000";
+    env = "TBENCH_QPS=4000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0";
+};
+
+// OOO-Core-5;
+process7 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "8";
+    ffiPoints = "10000000000 200000000";
+    env = "TBENCH_QPS=4000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0";
+};
+
+// OOO-Core-6;
+process8 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "9";
+    ffiPoints = "10000000000 200000000";
+    env = "TBENCH_QPS=4000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0";
+};
+
+// OOO-Core-7;
+process9 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "10";
+    ffiPoints = "10000000000 200000000";
+    env = "TBENCH_QPS=4000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0";
+};
+
+// OOO-Core-8;
+process10 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "11";
+    ffiPoints = "10000000000 200000000";
+    env = "TBENCH_QPS=4000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0";
+};
+
+// OOO-Core-9;
+process11 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "12";
+    ffiPoints = "10000000000 200000000";
+    env = "TBENCH_QPS=4000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0";
+};
+
+// OOO-Core-10;
+process12 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "13";
+    ffiPoints = "10000000000 200000000";
+    env = "TBENCH_QPS=4000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0";
+};
+
+// OOO-Core-11;
+process13 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "14";
+    ffiPoints = "10000000000 200000000";
+    env = "TBENCH_QPS=4000 TBENCH_MAXREQS=10000 TBENCH_WARMUPREQS=5000 TBENCH_MINSLEEPNS=10000";
+    command = "/home/mount/Tailbench/tailbench/moses/bin/moses_integrated -config /home/mount/Tailbench/tailbench/moses/moses.ini -input-file /home/mount/Tailbench/tailbench.inputs/moses/testTerms -threads 1 -num-tasks 100000 -verbose 0";
+};

@@ -1,6 +1,0 @@
-
-
-[INFO]: Process PID: 131878
-[INFO]: Launching: /home/mount/zSim/scripts/run_zsim_benchmark.pl --binary /home/mount/zSim/build/opt/zsim --master-configs /home/mount/zSim/scripts/simulation-launchers/perl-based/master-configs --scripts /home/mount/zSim/scripts/simulation-launchers/perl-based/master-configs --fixed-mem-latency false --enable-cxl true --cxl-bw 64 --cxl-latency 50 --benchmark masstree --weighted-page-alloc true --perc-utility 10.0 --frac-alloc-cxl 0.15 --enable-io true --recv-buf-size-MB 1 --injection-rate 2 --consumption-rate 2
-[INFO]: Validating the input arguments provided...
-[INFO]: Launching ./run.sh

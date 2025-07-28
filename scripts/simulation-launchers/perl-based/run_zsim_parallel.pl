@@ -22,14 +22,16 @@ use v5.10;
 # Option to enable the INFO messages.
 my $verbose=1;
 
-my (@benchmarks, @percUtil, @fracAlloc, @cxlLats,
+my (@benchmarks, @llcWarmups, @percUtil, @fracAlloc, @cxlLats,
 	@trafficAllocConfigs, @recvBufSizes, @injRates, @conRates);
 
 my ($help, $maxProcs, $binary, $configsDir, $scriptsDir,
 	$benchmarksStr, $enableCxl, $percCxlUtilStr, $fracCxlAllocStr,
 	$cxlBw, $cxlLatStr, $trafficAllocConfigsStr,
 	$enableIo, $recvBufSizeStr, $injRatesStr, $conRatesStr,
-	$enableFixedLatency);
+	$enableFixedLatency, $enableBaseline);
+
+my %llcWarmupThreshMap;
 
 my %argHash = (
 	"help"=>sub{&printUsage; exit;},
@@ -38,12 +40,14 @@ my %argHash = (
 	"master-configs"=>\$configsDir,
 	"scripts-dir"=>\$scriptsDir,
 	"benchmarks"=>\@benchmarks,
+	"llc-warmups"=>\@llcWarmups,
 	"enable-cxl"=>\$enableCxl,
 	"perc-cxl-utility"=>\@percUtil,
 	"frac-cxl-alloc"=>\@fracAlloc,
 	"cxl-bw"=>\$cxlBw,
 	"cxl-latencies"=>\@cxlLats,
 	"traffic-alloc-configs"=>\@trafficAllocConfigs,
+	"enable-baseline"=>\$enableBaseline,
 	"enable-io"=>\$enableIo,
 	"recv-buffer-sizes"=>\@recvBufSizes,
 	"injection-rates"=>\@injRates,
@@ -79,12 +83,14 @@ GetOptions(
 	'master-configs=s'          => \$configsDir,
 	'scripts-dir=s'             => \$scriptsDir,
 	'benchmarks=s{1,}'          => \@benchmarks,
+	'llc-warmups=s{1,}'			=> \@llcWarmups,
 	'enable-cxl=s'              => \$enableCxl,
 	'perc-cxl-utility=f{1,}'    => \@percUtil,
 	'frac-cxl-alloc=f{1,}'      => \@fracAlloc,
 	'cxl-bw=f'                  => \$cxlBw,
 	'cxl-latencies=i{1,}'       => \@cxlLats,
 	'traffic-alloc-configs=s{1,}' => \@trafficAllocConfigs,
+	'enable-baseline=s{1}'		=> \$enableBaseline,
 	'enable-io=s'               => \$enableIo,
 	'recv-buffer-sizes=i{1,}'   => \@recvBufSizes,
 	'injection-rates=i{1,}'     => \@injRates,
@@ -144,8 +150,9 @@ if( $enableIo eq "true"){
 #	print "\t$tag\n";
 #}
 &info("================ LAUNCHING THE RUNS IN PARALLEL UPTO MAX $maxProcs processes ================\n\n");
+
 # Start Launching the tasks as parallel runs.
-#&startMultiprocessing;
+&startMultiprocessing;
 
 
 #print "\nThe tasks populated are :\n";
@@ -170,8 +177,10 @@ sub poolTasksWithoutIo{
 						my $cmd = "perl $scriptsDir/run_zsim_benchmark.pl";
 						$cmd = $cmd . " \-\-binary $binary";
 						$cmd = $cmd . " \-\-master-configs $configsDir";
-						$cmd = $cmd . " \-\-scripts $configsDir";
-						$cmd = $cmd . " \-\-fixed-mem-latency $enableFixedLatency";
+						$cmd = $cmd . " \-\-scripts $scriptsDir";
+						$cmd = $cmd . " \-\-llc-warmup $llcWarmupThreshMap{$benchmark}";
+						$cmd = $cmd . " \-\-enable-fixed-latency $enableFixedLatency";
+						$cmd = $cmd . " \-\-enable-baseline $enableBaseline";
 						$cmd = $cmd . " \-\-enable-cxl $enableCxl";
 						$cmd = $cmd . " \-\-cxl-bw $cxlBw";
 						$cmd = $cmd . " \-\-cxl-latency $latency";
@@ -197,32 +206,32 @@ sub poolTasksWithIo{
 	foreach my $latency (@cxlLats) {
 		foreach my $benchmark (@benchmarks) {
 			foreach my $allocConfig (@trafficAllocConfigs){
-				foreach my $percUtil (@percUtil){
-					foreach my $fraction (@fracAlloc) {
-						foreach my $bufSize (@recvBufSizes) {
-							foreach my $injRate (@injRates) {
-								foreach my $conRate (@conRates) {
-									my $cmd = "perl $scriptsDir/run_zsim_benchmark.pl";
-									$cmd = $cmd . " \-\-binary $binary";
-									$cmd = $cmd . " \-\-master-configs $configsDir";
-									$cmd = $cmd . " \-\-scripts $configsDir";
-									$cmd = $cmd . " \-\-fixed-mem-latency $enableFixedLatency";
-									$cmd = $cmd . " \-\-enable-cxl $enableCxl";
-									$cmd = $cmd . " \-\-cxl-bw $cxlBw";
-									$cmd = $cmd . " \-\-cxl-latency $latency";
-									$cmd = $cmd . " \-\-benchmark $benchmark";
-									($cmd = $cmd . " \-\-weighted-page-alloc true") if ($allocConfig eq "weighted-page");
-									($cmd = $cmd . " \-\-stateless-alloc true") if ($allocConfig eq "stateless");
-									$cmd = $cmd . " \-\-perc-utility $percUtil";
-									$cmd = $cmd . " \-\-frac-alloc-cxl $fraction";
-									$cmd = $cmd . " \-\-enable-io $enableIo";
-									$cmd = $cmd . " \-\-recv-buf-size-MB $bufSize";
-									$cmd = $cmd . " \-\-injection-rate $injRate";
-									$cmd = $cmd . " \-\-consumption-rate $conRate";
+				for(my $idx=0; $idx<scalar(@percUtil); $idx++) {
+					foreach my $bufSize (@recvBufSizes) {
+						foreach my $injRate (@injRates) {
+							foreach my $conRate (@conRates) {
+								my $cmd = "perl $scriptsDir/run_zsim_benchmark.pl";
+								$cmd = $cmd . " \-\-binary $binary";
+								$cmd = $cmd . " \-\-master-configs $configsDir";
+								$cmd = $cmd . " \-\-scripts $scriptsDir";
+								$cmd = $cmd . " \-\-llc-warmup $llcWarmupThreshMap{$benchmark}";
+								$cmd = $cmd . " \-\-enable-fixed-latency $enableFixedLatency";
+								$cmd = $cmd . " \-\-enable-baseline $enableBaseline";
+								$cmd = $cmd . " \-\-enable-cxl $enableCxl";
+								$cmd = $cmd . " \-\-cxl-bw $cxlBw";
+								$cmd = $cmd . " \-\-cxl-latency $latency";
+								$cmd = $cmd . " \-\-benchmark $benchmark";
+								($cmd = $cmd . " \-\-weighted-page-alloc true") if ($allocConfig eq "weighted-page");
+								($cmd = $cmd . " \-\-stateless-alloc true") if ($allocConfig eq "stateless");
+								$cmd = $cmd . " \-\-perc-utility $percUtil[$idx]";
+								$cmd = $cmd . " \-\-frac-alloc-cxl $fracAlloc[$idx]";
+								$cmd = $cmd . " \-\-enable-io $enableIo";
+								$cmd = $cmd . " \-\-recv-buf-size-MB $bufSize";
+								$cmd = $cmd . " \-\-injection-rate $injRate";
+								$cmd = $cmd . " \-\-consumption-rate $conRate";
 
-									# Finally, push the command into the taskPool.
-									push(@taskPool, $cmd);
-								}
+								# Finally, push the command into the taskPool.
+								push(@taskPool, $cmd);
 							}
 						}
 					}
@@ -244,7 +253,15 @@ sub inputValidation {
 
 	# check master configs
 	(&error("Please provide a valid master configurations directory path")) if(!defined($configsDir));
+	 chomp($configsDir = `readlink -f $configsDir`);
 	(&error("Unable to find zsim configs directory inside $configsDir"))if(!(-d "$configsDir/zsim"));
+
+	# Check the warmup thresholds and make a hashmap
+	(&error("Please provide one value per benchmark")) if(scalar(@llcWarmups) != scalar(@benchmarks));
+	my @warmups = @llcWarmups;
+	foreach my $benchmark (@benchmarks){
+		$llcWarmupThreshMap{$benchmark} = shift(@warmups);
+	}
 
 	#check benchmarks
 	#(&error("Please provide valid benchmarks")) if(!defined($benchmarksStr));
@@ -260,7 +277,7 @@ sub inputValidation {
 	}
 	&info("Total number of valid benchmarks are ".scalar(@tmp)."\n");
 	foreach(@tmp){
-		&info("\t|-- $_");
+		&info("\t|-- $_ llc_warmup_threshold $llcWarmupThreshMap{$_}");
 	}
 	print("\n");
 
@@ -329,11 +346,18 @@ sub inputValidation {
 	#@conRates = split(/[,\s]+/,$conRatesStr);
 	(&error("Please provide atleast one valid IO consumption rate \[2 \| 10 \| 16\]")) if(scalar(@conRates)==0);
 
+	# check if baseline config is enabled.
+	($enableBaseline="false") if(!defined($enableBaseline));
+	$enableBaseline=~tr/A-Z/a-z/;
+
 	# check fixed latency is enabled
 	($enableFixedLatency = "false")if(!defined($enableFixedLatency));
 	$enableFixedLatency=~tr/A-Z/a-z/;
 
-	if($enableFixedLatency eq "true"){
+
+	if($enableFixedLatency eq "true" || $enableBaseline eq "true"){
+		warn("Baseline configuration is turned on. Disabling CXL, io, and traffic allocations");
+		$enableBaseline = "true";
 		$enableCxl = "false";
 		$enableIo = "false";
 	}
@@ -413,8 +437,8 @@ sub startMultiprocessing{
 			print "\n";
 			&info("All tasks dispatched for execution!") if(scalar(@taskPool)==0);
 			&info("Running processes reached max allowed processes\( $maxProcs \) to run");
-			&info("Waiting for 5 sec ...\n");
-			sleep(5);
+			&info("Waiting for 300 sec ...\n");
+			sleep(300);
 			&removeCompletedTasks;
 		}
 	
@@ -461,7 +485,7 @@ sub getrunTag{
 	($benchmark=$1) if($string=~m/\-\-benchmark\s+(\S+)/);
 	($config="wtpage") if($string=~m/\-\-(weighted-page-alloc)\s+(true)/);
 	($config="stless") if($string=~m/\-\-(stateless-alloc)\s+(true)/);
-	($latency=$1) if($string=~m/\-\-cxl\-latency\s+(\S+)/);
+	($latency= $1 * 2) if($string=~m/\-\-cxl\-latency\s+(\S+)/);
 	($utility=$1) if($string=~m/\-\-perc\-utility\s+(\S+)/);
 	($frac=$1) if($string=~m/\-\-frac\-alloc\-cxl\s+(\S+)/);
 

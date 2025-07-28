@@ -46,9 +46,12 @@ my %cumlative=(
     "ipc"         => 0
 );
 
-my ($amat0, $amat1) = ("NILL","NILL");
+my ($memAccesses0, $memAccesses1) = (0, 0);
+my ($amat0, $amat1, $weightedAmat) = (0,0,0);
 my ($amatRX, $amatTX) = ("NILL","NILL");
 my ($bwMem0, $bwMem1) = ("NILL","NILL");
+my ($meanMem0, $meanMem1, $meanMerged) = (0,0,0);
+my ($stdDevMem0, $stdDevMem1, $stdDevMerged) = (0,0,0);
 my $meanipc = 0;
 
 my @cores = (0..11);
@@ -81,9 +84,9 @@ printf("Average:, %d, %d, %d, %d, %0.2f\n",
 $meanipc = sprintf("%0.2f", $cumlative{"ipc"}/scalar(@cores));
 print "--------------------------------------------------------\n";
 
-
+## Parse the used memory bandwidths from the used_memory_bandwidth.csv. Reports the
+## average total bandwidth utilized by each memory module
 system("python3 /home/mount/zSim/scripts/parse_used_mem_bw.py used_memory_bandwidth.csv");
-
 my @content = `python3 /home/mount/zSim/scripts/parse_used_mem_bw.py used_memory_bandwidth.csv`;
 foreach my $line (@content){
     chomp($line); $line=~s/^\s+//; $line=~s/\s+$//;
@@ -91,22 +94,65 @@ foreach my $line (@content){
     ($bwMem1 = $1) if($line=~m/Memory Controller 1.0 - Average BW: (\S+) GB\/s/);
 }
 
-print "\nmem, rdlat, rd, AMAT(cycles)\n";
+## Parse the AMAT for each memory module.
+print "\nmem, cumLatency, cumAccesses, AMAT(cycles)\n";
 print "----------------------------\n";
-foreach my $mem ( sort keys(%{$data0{"root"}{"mem"}})){
+foreach my $mem ( sort keys(%{$data0{"root"}{"mem"}})){ ## for each memory module
     if($mem=~m/mem\-\d+/){
-      my $ref0 = $data0{"root"}{"mem"}{$mem};
-      my $ref1 = $data1{"root"}{"mem"}{$mem};
-      my $rdlat = $ref1->{"rdlat"}{"value"} - $ref0->{"rdlat"}{"value"};
-      my $rd = $ref1->{"rd"}{"value"} - $ref0->{"rd"}{"value"};
-      my $amat = 0;
-        ($amat = sprintf("%0.2f",$rdlat/$rd)) if ($rd>0);
-      printf("%-4s, %15d, %10d, %4.2f\n", $mem, $rdlat, $rd, $amat);
-      #print "$mem, $rdlat, $rd, $amat\n";
+        my $ref0 = $data0{"root"}{"mem"}{$mem};
+        my $ref1 = $data1{"root"}{"mem"}{$mem};
+
+        my $rdLat = $ref1->{"rdlat"}{"value"} - $ref0->{"rdlat"}{"value"};
+        my $wrLat = $ref1->{"wrlat"}{"value"} - $ref0->{"wrlat"}{"value"};
+        #my $cumLat = $rdLat + $wrLat;
+        my $cumLat = $rdLat; ## Considering only read latency for AMAT calculation
+
+        my $reads  = $ref1->{"rd"}{"value"} - $ref0->{"rd"}{"value"};
+        my $writes = $ref1->{"wr"}{"value"} - $ref0->{"wr"}{"value"};
+        #my $cumAccesses = $reads + $writes;
+        my $cumAccesses = $reads;  ## Considering only read latency for AMAT calculation
+
+        ($memAccesses0 = $cumAccesses) if($mem eq "mem-0");
+        ($memAccesses1 = $cumAccesses) if($mem eq "mem-1");
+
+        my $amat = 0;
+        ($amat = sprintf("%0.2f",$cumLat/$cumAccesses)) if ($cumAccesses>0);
+
+        printf("%-4s, %15d, %10d, %4.2f\n", $mem, $cumLat, $cumAccesses, $amat);
+        #print "$mem, $rdlat, $rd, $amat\n";
         ($amat0 = $amat) if($mem eq "mem-0");
-        ($amat1 = $amat) if($mem eq "mem-1")
+        ($amat1 = $amat) if($mem eq "mem-1");
     }
 }
+
+# Compute the weighted AMAT for mem-0 and mem-1
+my $mem_0_ratio = ($memAccesses0 / ($memAccesses0 + $memAccesses1));
+my $mem_1_ratio = ($memAccesses1 / ($memAccesses0 + $memAccesses1));
+$weightedAmat = sprintf("%0.2f", $mem_0_ratio * $amat0 + $mem_1_ratio * $amat1);
+printf("%-4s, %11s, %11s, %4.2f\n", "weighted", "","" , $weightedAmat);
+
+# From the memory latency histogram
+print "\n";
+print "== Printing the statistical measures ==\n";
+system("perl /home/mount/zSim/scripts/get_updated_variance.pl ./");
+my @content = `perl /home/mount/zSim/scripts/get_updated_variance.pl ./`;
+foreach my $line (@content){
+    chomp($line); $line=~s/^\s+//; $line=~s/\s+$//;
+    #print "$line\n";
+    if($line=~m/mem-0,\s+(\S+),\s+(\S+),\s+(\d+\.\d+)/){
+        $meanMem0 = $1;
+        $stdDevMem0 = $3;
+    }
+    if($line=~m/mem-1,\s+(\S+),\s+(\S+),\s+(\d+\.\d+)/){
+        $meanMem1 = $1;
+        $stdDevMem1 = $3;
+    }
+    if($line=~m/merged,\s+(\S+),\s+(\S+),\s+(\d+\.\d+)/){
+        $meanMerged = $1;
+        $stdDevMerged = $3;
+    }
+}
+
 print "\n";
 print "CXL, Latency, Accesses, AMAT(cycles)\n";
 print "----------------------------\n";
@@ -131,8 +177,8 @@ if($totalTX) {
 #print "RX, $RXlat, $totalRX, ".sprintf("%0.2f",$RXlat/$totalRX)."\n";
 
 print "\n";
-print "$amat0, $amat1, $amatRX, $amatTX, $meanipc, $bwMem0, $bwMem1\n";
-system `echo "$amat0, $amat1, $amatRX, $amatTX, $meanipc, $bwMem0, $bwMem1" > summary.out`;
+print "$amat0, $stdDevMem0, $amat1, $stdDevMem1, $weightedAmat, $stdDevMerged, $amatRX, $amatTX, $meanipc, $bwMem0, $bwMem1\n";
+system `echo "$amat0, $stdDevMem0, $amat1, $stdDevMem1, $weightedAmat, $stdDevMerged, $amatRX, $amatTX, $meanipc, $bwMem0, $bwMem1" > summary.out`;
 print "\n";
 
 exit;

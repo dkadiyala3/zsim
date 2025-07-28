@@ -52,8 +52,8 @@ my $full_cmd = "$scriptName " . join(' ', @ARGV);
 &info("Launching: $full_cmd");
 
 ## Variables needed from the top level script for a single run
-my ($help, $configsDir, $scriptsDir, $binary, $benchmark,
-	$enableCXL, $percCxlUtil, $cxlBw, $cxlLatency,
+my ($help, $configsDir, $scriptsDir, $binary, $benchmark, $llcWarmup,
+	$enableCXL, $percCxlUtil, $cxlBw, $cxlLatency, $enableBaseline,
 	$enableStatelessAlloc, $enablePageAlloc, $fracToCxl,
 	$enableIo, $recvBufSize, $injRate, $conRate, $fixedLatency
 );
@@ -64,18 +64,20 @@ my %argHash = ( "help"=>sub{&printUsage;exit;},
 				"master-configs"=>\$configsDir,
 				"scripts"=>\$scriptsDir,
 				"benchmark"=>\$benchmark,
+				"llc-warmup"=>\$llcWarmup,
 				"enable-cxl"=>\$enableCXL,
 				"perc-utility"=>\$percCxlUtil,
 				"cxl-bw"=>\$cxlBw,
 				"cxl-latency"=>\$cxlLatency,
 				"stateless-alloc"=>\$enableStatelessAlloc,
 				"weighted-page-alloc"=>\$enablePageAlloc,
+			    "enable-baseline"=>\$enableBaseline,
 				"frac-alloc-cxl"=>\$fracToCxl,
 				"enable-io"=>\$enableIo,
 				"recv-buf-size-MB"=>\$recvBufSize,
 				"injection-rate"=>\$injRate,
 				"consumption-rate"=>\$conRate,
-				"fixed-mem-latency"=>\$fixedLatency
+				"enable-fixed-latency"=>\$fixedLatency
               );
 
 GetOptions(\%argHash,'help',
@@ -83,18 +85,20 @@ GetOptions(\%argHash,'help',
 					 'scripts=s{1}',
 					 'master-configs=s{1}',
 					 'benchmark=s{1}',
+					 'llc-warmup=f{1}',
 					 'enable-cxl=s{1}',
 					 'perc-utility=f',
 					 'cxl-bw=i{1}',
 					 'cxl-latency=i{1}',
 					 'stateless-alloc=s{1}',
 					 'weighted-page-alloc=s{1}',
+	                 'enable-baseline=s{1}',
 					 'frac-alloc-cxl=f',
 					 'enable-io=s{1}',
 	                 'recv-buf-size-MB=i',
 	                 'injection-rate=i',
 					 'consumption-rate=i',
-					 'fixed-mem-latency=s{1}'
+					 'enable-fixed-latency=s{1}'
 );
 
 #####################  START OF MAIN SCRIPT ######################
@@ -124,17 +128,23 @@ sub runBenchmark {
 
 sub initialize{
 	# step-1 create the directory structure and move into it.
-	my $path = "$mainDir/CXL-RT-".($cxlLatency*2)."ns"."/$benchmark";
+	my $path = "$mainDir/$benchmark";
 	($path = "$path/stateless-alloc") if($enableStatelessAlloc eq "true");
 	($path = "$path/weighted-page-alloc") if($enablePageAlloc eq "true");
+	($path = "$path/baseline") if($enableBaseline eq "true");
 
-	$path = "$path/cxl_utility_${percCxlUtil}"; # append the CXL perc utility
+	if($enableBaseline eq "false") {
+		$path = "$path/CXL-RT-" . ($cxlLatency * 2) . "ns";
+		$path = "$path/cxl_utility_${percCxlUtil}"; # append the CXL perc utility
 
-	if($enableIo eq "false"){ # no-io
-		$path = "$path/frac-cxl-$fracToCxl";
-	}else{ #with-io
-		my $recvBufInMB = sprintf("%d",($recvBufSize /(1024 * 1024)));
-		$path = "$path/recv_buf_${recvBufInMB}MB/frac_cxl_${fracToCxl}_inj_${injRate}_con_${conRate}";
+		if ($enableIo eq "false") { # no-io
+			$path = "$path/frac-cxl-$fracToCxl";
+		}
+		else {
+			#with-io
+			my $recvBufInMB = sprintf("%d", ($recvBufSize / (1024 * 1024)));
+			$path = "$path/recv_buf_${recvBufInMB}MB/frac_cxl_${fracToCxl}_inj_${injRate}_con_${conRate}";
+		}
 	}
 
 	# Create the directory and move inside it.
@@ -145,6 +155,15 @@ sub initialize{
 	if($fixedLatency eq "true") {
 		(&error("Unable to find zsim fixed-latency master configuration file")) if (!(-e -f -r "$configsDir/zsim/master-zsim_no-io-FIXED_LATENCY.cfg"));
 		`cp $configsDir/zsim/master-zsim_no-io-FIXED_LATENCY.cfg zsim.cfg`;
+
+		# copy the benchmark related generate_config.pl
+		(&error("Unable to find the benchmark related procs file")) if(!(-e -f -r "$configsDir/benchmarks/$benchmark/no-io.procs.ext"));
+		`cp $configsDir/benchmarks/$benchmark/no-io.procs.ext procs.ext`;
+		`cat procs.ext >> zsim.cfg`
+
+	}elsif($enableBaseline eq "true"){
+		(&error("Unable to find zsim master baseline configuration file")) if (!(-e -f -r "$configsDir/zsim/master-zsim_baseline.cfg"));
+		`cp $configsDir/zsim/master-zsim_baseline.cfg zsim.cfg`;
 
 		# copy the benchmark related generate_config.pl
 		(&error("Unable to find the benchmark related procs file")) if(!(-e -f -r "$configsDir/benchmarks/$benchmark/no-io.procs.ext"));
@@ -179,6 +198,7 @@ sub initialize{
 
 	# Set the parameters in the zsim config file.
 	my @cmds;
+	push(@cmds, "sed -i \'s\/ENABLE_FIXED_LATENCY\/$fixedLatency\/g\' zsim.cfg"); # perc-utility
 	push(@cmds, "sed -i \'s\/PERC_CXL_UTILITY\/$percCxlUtil\/g\' zsim.cfg"); # perc-utility
 	push(@cmds, "sed -i \'s\/ENABLE_CXL\/$enableCXL\/g\' zsim.cfg"); # enable-cxl
 	push(@cmds, "sed -i \'s\/CXL_BW_IN_GBPS\/$cxlBw\/g\' zsim.cfg"); #cxl-bw
@@ -186,6 +206,7 @@ sub initialize{
 	push(@cmds, "sed -i \'s\/ENABLE_STATELESS_ALLOC\/$enableStatelessAlloc\/g\' zsim.cfg"); #stateless-alloc
 	push(@cmds, "sed -i \'s\/ENABLE_WEIGHTED_PAGE_ALLOC\/$enablePageAlloc\/g\' zsim.cfg"); #weighted-page-alloc
 	push(@cmds, "sed -i \'s\/FRAC_CXL_ALLOC\/$fracToCxl\/g\' zsim.cfg"); #perc-alloc-cxl
+	push(@cmds, "sed -i \'s\/LLC_WARMUP_THRESHOLD\/$llcWarmup\/g\' zsim.cfg"); #llc-warmup
 	push(@cmds, "sed -i \'s\/ENABLE_IO\/$enableIo\/g\' zsim.cfg"); #enable-io
 	push(@cmds, "sed -i \'s\/RECV_BUF_POOL_SIZE\/$recvBufSize\/g\' zsim.cfg"); #recv-buf-size
 	push(@cmds, "sed -i \'s\/INJECTION_RATE\/$injRate\/g\' zsim.cfg"); #injection-rate
@@ -208,9 +229,10 @@ sub inputValidation{
 
 	&info("Validating the input arguments provided...");
 
-	# 1. check if a benchmark name is provided;
+	# 1. check if a benchmark name and llcwarmup is provided;
 	&error("Provide a valid benchmark name") if(!defined($benchmark));
 	$benchmark=~tr/A-Z/a-z/;
+	&error("Provide a valid llc warmup threshold value for the benchmark $benchmark") if(!defined($llcWarmup));
 
 	# 2. check zsim binary, master-configs, scripts-dir
 
@@ -271,9 +293,22 @@ sub inputValidation{
 	$fixedLatency=~tr/A-Z/a-z/;
 
 	# Can't have both stateless allocation and randompage togther.
-	if(($enableStatelessAlloc eq "true") && ($enablePageAlloc)) {
+	if(($enableStatelessAlloc eq "true") && ($enablePageAlloc eq "true")) {
 		&error("Cannot have both stateless allocation and weighted page allocation enabled at same time!");
 	}
+
+	# if baseline is enabled, then disable the rest.
+	($enableBaseline="false") if(!defined($enableBaseline));
+	$enableBaseline=~tr/A-Z/a-z/;
+	if($enableBaseline eq "true"){
+		warn("Basline configuration is tunred on. Disabling CXL, io, and traffic allocations");
+		$enableCXL = "false";
+		$enableStatelessAlloc = "false";
+		$enablePageAlloc = "false";
+		$fracToCxl = 0.00;
+		$enableIo = "false";
+	}
+
 }
 sub monitor{
 	(print("[MONITORING]: ".shift(@_)."\n") ) if($verbose == 1);

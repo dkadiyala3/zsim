@@ -22,14 +22,16 @@ use v5.10;
 # Option to enable the INFO messages.
 my $verbose=1;
 
-my (@benchmarks, @percUtil, @fracAlloc, @cxlLats,
+my (@benchmarks, @llcWarmups, @percUtil, @fracAlloc, @cxlLats,
 	@trafficAllocConfigs, @recvBufSizes, @injRates, @conRates);
 
 my ($help, $maxProcs, $binary, $configsDir, $scriptsDir,
 	$benchmarksStr, $enableCxl, $percCxlUtilStr, $fracCxlAllocStr,
 	$cxlBw, $cxlLatStr, $trafficAllocConfigsStr,
 	$enableIo, $recvBufSizeStr, $injRatesStr, $conRatesStr,
-	$enableFixedLatency);
+	$enableFixedLatency, $enableBaseline);
+
+my %llcWarmupThreshMap;
 
 my %argHash = (
 	"help"=>sub{&printUsage; exit;},
@@ -38,12 +40,14 @@ my %argHash = (
 	"master-configs"=>\$configsDir,
 	"scripts-dir"=>\$scriptsDir,
 	"benchmarks"=>\@benchmarks,
+	"llc-warmups"=>\@llcWarmups,
 	"enable-cxl"=>\$enableCxl,
 	"perc-cxl-utility"=>\@percUtil,
 	"frac-cxl-alloc"=>\@fracAlloc,
 	"cxl-bw"=>\$cxlBw,
 	"cxl-latencies"=>\@cxlLats,
 	"traffic-alloc-configs"=>\@trafficAllocConfigs,
+	"enable-baseline"=>\$enableBaseline,
 	"enable-io"=>\$enableIo,
 	"recv-buffer-sizes"=>\@recvBufSizes,
 	"injection-rates"=>\@injRates,
@@ -79,12 +83,14 @@ GetOptions(
 	'master-configs=s'          => \$configsDir,
 	'scripts-dir=s'             => \$scriptsDir,
 	'benchmarks=s{1,}'          => \@benchmarks,
+	'llc-warmups=s{1,}'			=> \@llcWarmups,
 	'enable-cxl=s'              => \$enableCxl,
 	'perc-cxl-utility=f{1,}'    => \@percUtil,
 	'frac-cxl-alloc=f{1,}'      => \@fracAlloc,
 	'cxl-bw=f'                  => \$cxlBw,
 	'cxl-latencies=i{1,}'       => \@cxlLats,
 	'traffic-alloc-configs=s{1,}' => \@trafficAllocConfigs,
+	'enable-baseline=s{1}'		=> \$enableBaseline,
 	'enable-io=s'               => \$enableIo,
 	'recv-buffer-sizes=i{1,}'   => \@recvBufSizes,
 	'injection-rates=i{1,}'     => \@injRates,
@@ -172,11 +178,13 @@ sub poolTasksWithoutIo{
 						$cmd = $cmd . " \-\-binary $binary";
 						$cmd = $cmd . " \-\-master-configs $configsDir";
 						$cmd = $cmd . " \-\-scripts $scriptsDir";
-						$cmd = $cmd . " \-\-fixed-mem-latency $enableFixedLatency";
+						$cmd = $cmd . " \-\-benchmark $benchmark";
+						$cmd = $cmd . " \-\-llc-warmup $llcWarmupThreshMap{$benchmark}";
+						$cmd = $cmd . " \-\-enable-fixed-latency $enableFixedLatency";
+						$cmd = $cmd . " \-\-enable-baseline $enableBaseline";
 						$cmd = $cmd . " \-\-enable-cxl $enableCxl";
 						$cmd = $cmd . " \-\-cxl-bw $cxlBw";
 						$cmd = $cmd . " \-\-cxl-latency $latency";
-						$cmd = $cmd . " \-\-benchmark $benchmark";
 						($cmd = $cmd . " \-\-weighted-page-alloc true") if ($allocConfig eq "weighted-page");
 						($cmd = $cmd . " \-\-stateless-alloc true") if ($allocConfig eq "stateless");
 						$cmd = $cmd . " \-\-perc-utility $percUtil";
@@ -206,11 +214,13 @@ sub poolTasksWithIo{
 								$cmd = $cmd . " \-\-binary $binary";
 								$cmd = $cmd . " \-\-master-configs $configsDir";
 								$cmd = $cmd . " \-\-scripts $scriptsDir";
-								$cmd = $cmd . " \-\-fixed-mem-latency $enableFixedLatency";
+								$cmd = $cmd . " \-\-benchmark $benchmark";
+								$cmd = $cmd . " \-\-llc-warmup $llcWarmupThreshMap{$benchmark}";
+								$cmd = $cmd . " \-\-enable-fixed-latency $enableFixedLatency";
+								$cmd = $cmd . " \-\-enable-baseline $enableBaseline";
 								$cmd = $cmd . " \-\-enable-cxl $enableCxl";
 								$cmd = $cmd . " \-\-cxl-bw $cxlBw";
 								$cmd = $cmd . " \-\-cxl-latency $latency";
-								$cmd = $cmd . " \-\-benchmark $benchmark";
 								($cmd = $cmd . " \-\-weighted-page-alloc true") if ($allocConfig eq "weighted-page");
 								($cmd = $cmd . " \-\-stateless-alloc true") if ($allocConfig eq "stateless");
 								$cmd = $cmd . " \-\-perc-utility $percUtil[$idx]";
@@ -246,6 +256,13 @@ sub inputValidation {
 	 chomp($configsDir = `readlink -f $configsDir`);
 	(&error("Unable to find zsim configs directory inside $configsDir"))if(!(-d "$configsDir/zsim"));
 
+	# Check the warmup thresholds and make a hashmap
+	(&error("Please provide one value per benchmark")) if(scalar(@llcWarmups) != scalar(@benchmarks));
+	my @warmups = @llcWarmups;
+	foreach my $benchmark (@benchmarks){
+		$llcWarmupThreshMap{$benchmark} = shift(@warmups);
+	}
+
 	#check benchmarks
 	#(&error("Please provide valid benchmarks")) if(!defined($benchmarksStr));
 	#$benchmarksStr=~s/^\s+//; $benchmarksStr=~s/\s+$//;
@@ -260,7 +277,7 @@ sub inputValidation {
 	}
 	&info("Total number of valid benchmarks are ".scalar(@tmp)."\n");
 	foreach(@tmp){
-		&info("\t|-- $_");
+		&info("\t|-- $_ \- $llcWarmupThreshMap{$_} \(llc_warmup_threshold\)");
 	}
 	print("\n");
 
@@ -329,13 +346,26 @@ sub inputValidation {
 	#@conRates = split(/[,\s]+/,$conRatesStr);
 	(&error("Please provide atleast one valid IO consumption rate \[2 \| 10 \| 16\]")) if(scalar(@conRates)==0);
 
+	# check if baseline config is enabled.
+	($enableBaseline="false") if(!defined($enableBaseline));
+	$enableBaseline=~tr/A-Z/a-z/;
+
 	# check fixed latency is enabled
 	($enableFixedLatency = "false")if(!defined($enableFixedLatency));
 	$enableFixedLatency=~tr/A-Z/a-z/;
 
-	if($enableFixedLatency eq "true"){
+
+	if($enableFixedLatency eq "true" || $enableBaseline eq "true"){
+		&warn("Baseline configuration is turned on. Disabling CXL, io, and traffic allocations");
+		$enableBaseline = "true";
 		$enableCxl = "false";
 		$enableIo = "false";
+
+		@cxlLats = ("50");
+		@trafficAllocConfigs = ("NILL");
+		@percUtil = ("100.0");
+		@fracAlloc = ("0.00");
+
 	}
 
 	# Disable adding runs pertaining to network if the IO is not enabled
@@ -461,7 +491,9 @@ sub getrunTag{
 	($benchmark=$1) if($string=~m/\-\-benchmark\s+(\S+)/);
 	($config="wtpage") if($string=~m/\-\-(weighted-page-alloc)\s+(true)/);
 	($config="stless") if($string=~m/\-\-(stateless-alloc)\s+(true)/);
-	($latency=$1) if($string=~m/\-\-cxl\-latency\s+(\S+)/);
+	($config="baseline") if($string=~m/\-\-(enable-baseline)\s+(true)/);
+	($config="fixedLat") if($string=~m/\-\-(enable-fixed-latency)\s+(true)/);
+	($latency= $1 * 2) if($string=~m/\-\-cxl\-latency\s+(\S+)/);
 	($utility=$1) if($string=~m/\-\-perc\-utility\s+(\S+)/);
 	($frac=$1) if($string=~m/\-\-frac\-alloc\-cxl\s+(\S+)/);
 
@@ -470,10 +502,10 @@ sub getrunTag{
 		($injRate=$1) if($string=~m/\-\-injection\-rate\s+(\d+)/);
 		($conRate=$1) if($string=~m/\-\-consumption\-rate\s+(\d+)/);
 
-		$tag = "${benchmark}_${config}_l${latency}_u${utility}_f${frac}_b${recvbuf}_ir${injRate}_cr${conRate}__PID_$childPid";
+		$tag = "${benchmark}_${config}_L${latency}_U${utility}_F${frac}_RB${recvbuf}_IR${injRate}_CR${conRate}__PID_$childPid";
 
 	}else{
-		$tag = "${benchmark}_${config}_l${latency}_u${utility}_f${frac}__PID_$childPid";
+		$tag = "${benchmark}_${config}_L${latency}_U${utility}_F${frac}__PID_$childPid";
 	}
 
 	return($tag);

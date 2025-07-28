@@ -1,0 +1,120 @@
+
+// OOO-Core-0;
+process2 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "3";
+    ffiPoints = "200000000000 201000000";
+    env = "TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=125000 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist";
+    command = "/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000";
+};
+
+// OOO-Core-1;
+process3 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "4";
+    ffiPoints = "200000000000 201000000";
+    env = "TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=125000 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist";
+    command = "/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000";
+};
+
+// OOO-Core-2;
+process4 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "5";
+    ffiPoints = "200000000000 201000000";
+    env = "TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=125000 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist";
+    command = "/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000";
+};
+
+// OOO-Core-3;
+process5 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "6";
+    ffiPoints = "200000000000 201000000";
+    env = "TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=125000 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist";
+    command = "/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000";
+};
+
+// OOO-Core-4;
+process6 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "7";
+    ffiPoints = "200000000000 201000000";
+    env = "TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=125000 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist";
+    command = "/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000";
+};
+
+// OOO-Core-5;
+process7 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "8";
+    ffiPoints = "200000000000 201000000";
+    env = "TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=125000 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist";
+    command = "/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000";
+};
+
+// OOO-Core-6;
+process8 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "9";
+    ffiPoints = "200000000000 201000000";
+    env = "TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=125000 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist";
+    command = "/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000";
+};
+
+// OOO-Core-7;
+process9 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "10";
+    ffiPoints = "200000000000 201000000";
+    env = "TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=125000 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist";
+    command = "/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000";
+};
+
+// OOO-Core-8;
+process10 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "11";
+    ffiPoints = "200000000000 201000000";
+    env = "TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=125000 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist";
+    command = "/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000";
+};
+
+// OOO-Core-9;
+process11 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "12";
+    ffiPoints = "200000000000 201000000";
+    env = "TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=125000 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist";
+    command = "/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000";
+};
+
+// OOO-Core-10;
+process12 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "13";
+    ffiPoints = "200000000000 201000000";
+    env = "TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=125000 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist";
+    command = "/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000";
+};
+
+// OOO-Core-11;
+process13 = {
+    startFastForwarded = true;
+    syncedFastForward = "Never";
+    mask = "14";
+    ffiPoints = "200000000000 201000000";
+    env = "TBENCH_WARMUPREQS=5000 TBENCH_MAXREQS=125000 TBENCH_QPS=500 TBENCH_MINSLEEPNS=10000 TBENCH_MNIST_DIR=/home/mount/Tailbench/tailbench.inputs/img-dnn/mnist";
+    command = "/home/mount/Tailbench/tailbench/img-dnn/img-dnn_integrated -r 1 -f /home/mount/Tailbench/tailbench.inputs/img-dnn/models/model.xml -n 100000000";
+};

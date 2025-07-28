@@ -9,7 +9,7 @@ use Data::Dumper;
 # 
 # --- Edit the following as you wish --- #
 my $numCores = 12;
-my $startProc = 2;
+my $startProc = 0;
 my $startMask = 3;
 
 #my $ffiStart = 200_000_000_000;
