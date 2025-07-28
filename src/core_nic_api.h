@@ -780,7 +780,7 @@ int inject_incoming_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void
 
     updateNicIngressOccupancy(cur_cycle, size);
 		if (nicInfo->interface != nullptr) {
-			nicInfo->interface->accessRX(size+8, "io");
+			nicInfo->interface->accessRX(size+8, "io","NULL");
 		}
 
     //bandwidth statistics
@@ -1175,7 +1175,8 @@ int deq_dpq(uint32_t srcId, OOOCore* core, OOOCoreRecorder* cRec, FilterCache* l
 			totalCacheBlockReads += tx_size;
 			updateNicEgressOccupancy(core_cycle, tx_size*64);
 			if (nicInfo->interface != nullptr) {
-				nicInfo->interface->accessTX(tx_size*64, "io");
+				nicInfo->interface->accessTX(tx_size*64, "io","NULL");
+                nicInfo->interface->accessRX(0, "io","NULL"); // For stats update.
 			}
 
             //bandwidth statistics
@@ -1426,7 +1427,7 @@ int divya_inject_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void* l
     }else {
         // Record the CXL interface usage on the ingress side.
         if (nicInfo->interface != nullptr) {
-            nicInfo->interface->accessRX(size, "io");
+            nicInfo->interface->accessRX(size, "io","NULL");
         }
 
         // Comput the bandwidth statistics
@@ -1735,7 +1736,8 @@ int divya_consume_packet(uint64_t& cur_cycle, glob_nic_elements* nicInfo, void* 
 
         //updateNicEgressOccupancy(cur_cycle, packet_size);
         if (nicInfo->interface != nullptr) {
-            nicInfo->interface->accessTX(packet_size, "io");
+            nicInfo->interface->accessTX(packet_size, "io", "NULL");
+            nicInfo->interface->accessRX(0, "io", "NULL"); // For stats update
         }
         //update_loadcon(lc_p,cur_cycle,lc_i);
 

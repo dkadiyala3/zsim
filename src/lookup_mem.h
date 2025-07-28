@@ -24,10 +24,14 @@ class LookupMemory : public MemObject {
         double availableBw;
         double utilityPerc;
         double stepSize;
-        uint32_t smoothedPhaseAccesses;
+        double smoothedPhaseAccesses;
+        double smoothedPhaseReads;
+        double smoothedPhaseWrites;
         uint32_t zeroLoadLatency;
         uint32_t curLatencyInCycles;
         uint32_t curPhaseAccesses;
+        uint32_t curPhaseReads;
+        uint32_t curPhaseWrites;
         lock_t updateLock;
         lock_t pageProfileLock;
         g_unordered_map<double, double> demandLatencyMap;
@@ -44,13 +48,8 @@ class LookupMemory : public MemObject {
         uint32_t preDelay, postDelayRd, postDelayWr;
 
         PAD();
-        uint64_t totalReads;
-        uint64_t totalWrites;
-        uint64_t totalAccesses;
 
         uint64_t lastAccesses;
-        uint64_t lastRdAcc;
-        uint64_t lastWrAcc;
         uint64_t lastPhase;
         uint64_t lastPrintPhase;
 
@@ -67,10 +66,13 @@ class LookupMemory : public MemObject {
         Counter nic_ingr_get,rb_dirty_evic_count;
         PAD();
 
-        static const uint32_t BINSIZE = 5, NUMBINS = 500;
+        static const uint32_t BINSIZE = 5, NUMBINS = 1000;
         VectorCounter latencyHist;
+        VectorCounter readLatencyHist;
+        VectorCounter writeLatencyHist;
 
         CXLInterface *interface;
+        bool isFixedLatency;
 
         // Declare the private methods here
         void updateLatency();
@@ -84,7 +86,7 @@ public:
         LookupMemory(uint32_t _id, const g_string& _name, const g_string& _tech,
                      const g_string& _filePath, const double _stepSize,
                      uint32_t _requestSize, double _utilityPerc, uint64_t _sysFreqHz,
-                     CXLInterface* _interface);
+                     CXLInterface* _interface, bool _isFixedLatency);
         uint64_t access(MemReq& req);
         const char* getName() {return name.c_str();}
         void initStats (AggregateStat* parentStat);

@@ -191,7 +191,7 @@ static void PopulateLevel(Config& config, const std::string& prefix, std::vector
         g_vector<bool> mask;
         if (!zinfo->traceDriven) {
             mask = ParseMask(config.get<const char*>(p_ss.str() +  ".mask", DefaultMaskStr().c_str()), zinfo->numCores);
-            printf("[INFO]: Printing the mask bit vector: ");
+            printf("[INFO]: Proc Id: %2d  Printing the mask bit vector: ",procIdx);
             for(auto x: mask){
                 printf("%d", static_cast<int>(x));
             }

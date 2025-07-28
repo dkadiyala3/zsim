@@ -222,6 +222,9 @@ struct GlobSimInfo {
     g_vector<g_vector<g_vector<uint32_t>>> memArrvRatePerMillionCycles;
 
 
+    // Adding counters to record the CXL bandwidth utilization
+    g_vector<g_vector<float>> cxlInterfaceBw;
+
     //g_vector<g_vector<float>> usedTotalBws;
     //g_vector<g_vector<float>> usedReadBws;
     //g_vector<g_vector<float>> usedWriteBws;
@@ -245,6 +248,7 @@ struct GlobSimInfo {
     // hooks to track the cache objects globally
     const char* llc;  // holds the name of llc cache group
     std::unordered_map<std::string, CacheGroup *>* ptrcMaP; // pointer to cMap structure. Assigned to cMap in init.cpp
+    lock_t llcLock;
     bool cacheWarmedUp; // global flag to indicate the llc warmup.
     double llcWarmupThreshold;
 
@@ -267,9 +271,7 @@ extern uint32_t lineBits; //process-local for performance, but logically global
 extern uint64_t procMask;
 
 extern GlobSimInfo* zinfo;
-
 extern glob_nic_elements* nicInfo;
-
 extern FilterCache** l1d_caches;
 
 //Process-wide functions, defined in zsim.cpp

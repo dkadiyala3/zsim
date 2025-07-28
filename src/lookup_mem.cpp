@@ -132,11 +132,12 @@ void LookupMemory::profilePage(MemReq &req) {
 LookupMemory::LookupMemory(uint32_t _id, const g_string &_name, const g_string &_tech,
                            const g_string& _filePath, const double _stepSize,
                            uint32_t _requestSize, double _utilityPerc,
-                           uint64_t _sysFreqHz, CXLInterface *_interface)
+                           uint64_t _sysFreqHz, CXLInterface *_interface, bool _isFixedLatency)
                            : id(_id), name(_name), tech(_tech), filePath(_filePath),
                              stepSize(_stepSize), requestSize(_requestSize), sysFreqHz(_sysFreqHz),
                              utilityPerc(_utilityPerc),
                              interface(_interface),
+                             isFixedLatency(_isFixedLatency),
                              memPageStats(_name) {
     // Process the input File here
     if (!filePath.empty()){
@@ -158,16 +159,15 @@ LookupMemory::LookupMemory(uint32_t _id, const g_string &_name, const g_string &
     zeroLoadLatency = (uint32_t)(demandLatencyMap[0.0] * 1e-9 * sysFreqHz); // unit is cycles
 
     smoothedPhaseAccesses = 0.0;
+    smoothedPhaseReads = 0.0;
+    smoothedPhaseWrites = 0.0;
+
     curPhaseAccesses = 0;
+    curPhaseReads = 0;
+    curPhaseWrites = 0;
+
     curLatencyInCycles = zeroLoadLatency;
 
-    totalAccesses = 0;
-    totalReads = 0;
-    totalWrites = 0;
-
-    lastRdAcc = 0;
-    lastWrAcc = 0;
-    lastAccesses = 0;
     lastPhase = 0;
     lastPrintPhase = 0;
 
@@ -204,7 +204,9 @@ void LookupMemory::initStats(AggregateStat *parentStat) {
     profTotalWrLat.init("wrlat", "Total latency experienced by write requests"); memStats->append(&profTotalWrLat);
     profUpdates.init("latUpdates", "Number of latency updates"); memStats->append(&profUpdates);
     profClampedLoads.init("clampedLoads", "Number of updates where the load was clamped to 95%"); memStats->append(&profClampedLoads);
-    latencyHist.init("mlh", "latency histogram for memory requests", NUMBINS); memStats->append(&latencyHist);
+    latencyHist.init("memlathist", "latency histogram for memory requests", NUMBINS); memStats->append(&latencyHist);
+    readLatencyHist.init("rdlathist", "latency histogram for memory reads", NUMBINS); memStats->append(&readLatencyHist);
+    writeLatencyHist.init("wrlathist", "latency histogram for memory writes", NUMBINS); memStats->append(&writeLatencyHist);
     dirty_evict_ing.init("recv_dirty_evict", "dirty evicted recv lines"); memStats->append(&dirty_evict_ing);
     dirty_evict_egr.init("lbuf_dirty_evict", "dirty evicted lbuf lines"); memStats->append(&dirty_evict_egr);
     nic_ingr_get.init("nic_ingr_get", "dma nic writes"); memStats->append(&nic_ingr_get);
@@ -224,23 +226,30 @@ void LookupMemory::updateLatency() {
     else {
         // Calculate the number of cyes elapsed in this phase.
         uint32_t phaseCycles = (zinfo->numPhases - lastPhase) * (zinfo->phaseLength);
-        smoothedPhaseAccesses = (uint32_t) ((curPhaseAccesses * 0.5) + (smoothedPhaseAccesses * 0.5));
+        smoothedPhaseAccesses = (curPhaseAccesses * 0.5) + (smoothedPhaseAccesses * 0.5);
         double requestsPerCycle = smoothedPhaseAccesses / ((double) phaseCycles);
         double loadFraction = (requestsPerCycle * requestSize * (double) sysFreqHz) / availableBw;
 
         if (loadFraction >= 0.90) { /* Clamp the latency to 500 ns if load excceds 90%*/
             profClampedLoads.atomicInc();
             //info("Load exceeded threshold! Clamping the latency to 1000ns")
-            curLatencyInCycles = (uint32_t) (1000.0 * 1e-9 * sysFreqHz); // ns * (cycles/sec)
-            /* enable this when measuring the per-core-bw with fixed zeroload latency DRAM */
-            //curLatencyInCycles = (uint32_t) (demandLatencyMap[0] * 1e-9 * sysFreqHz); // ns * (cycles/sec)
+            if(!isFixedLatency) {
+                curLatencyInCycles = (uint32_t) (1000.0 * 1e-9 * sysFreqHz); // ns * (cycles/sec)
+            }else {
+                /* enable this when measuring the per-core-bw with fixed zeroload latency DRAM */
+                curLatencyInCycles = (uint32_t) (demandLatencyMap[0] * 1e-9 * sysFreqHz); // ns * (cycles/sec)
+            }
         } else {
           //double nearestHalf = std::round(loadFraction * 100.0 * 2.0f) / 2.0f;
           //curLatencyInCycles = demandLatencyMap[nearestHalf] * 1e-9 * sysFreqHz;
           double nearest = std::round(loadFraction * 100.0 * 1.0f) / 1.0f;
-          curLatencyInCycles = demandLatencyMap[nearest] * 1e-9 * sysFreqHz; // ns * (cycles/sec)
-          //info("Phase: %u Utilization: %0.2f CurLatency: %u",zinfo->numPhases,loadFraction*100.0,curLatencyInCycles); // In cycles
-          //info("Phase: %u Utilization: %0.2f CurLatency(ns): %0.2f", zinfo->numPhases, loadFraction*100.0, demandLatencyMap[nearest]); // In ns
+          if(!isFixedLatency) {
+              curLatencyInCycles = demandLatencyMap[nearest] * 1e-9 * sysFreqHz; // ns * (cycles/sec)
+              //info("Phase: %u Utilization: %0.2f CurLatency: %u",zinfo->numPhases,loadFraction*100.0,curLatencyInCycles); // In cycles
+              //info("Phase: %u Utilization: %0.2f CurLatency(ns): %0.2f", zinfo->numPhases, loadFraction*100.0, demandLatencyMap[nearest]); // In ns
+          }else{
+             curLatencyInCycles = demandLatencyMap[0] * 1e-9 * sysFreqHz;
+          }
         }
 
         profUpdates.atomicInc();
@@ -251,30 +260,32 @@ void LookupMemory::updateLatency() {
         //     (uint32_t)ceilf(((double)curLatencyInCycles / sysFreqHz) * 1e9));
 
 
-        // Access Count
-        // Parse the controller id from its name
-        totalReads = profReads.get();
-        totalWrites = profWrites.get();
-        totalAccesses = totalReads + totalWrites;
+        // Updating the way memory bandwidth is calculated. Consider the smoothedBytes for computing bandwidth.
+
+        smoothedPhaseReads =  curPhaseReads * 0.5 + smoothedPhaseReads * 0.5;
+        double smoothedPhaseReadsBytes = smoothedPhaseReads * requestSize;
+
+        smoothedPhaseWrites =  curPhaseWrites * 0.5 + smoothedPhaseWrites * 0.5;
+        double smoothedPhaseWritesBytes = smoothedPhaseWrites * requestSize;
+
+        double smoothedPhaseAccessesBytes = smoothedPhaseAccesses * requestSize;
+
         // Formula to compute the bandwidth:
         // bytes     cycles      1         GiB
         // -----  *  ------  *  ---    =   ----
-        // cycle     sec       (10^9)      sec
-        float curBandwidth = ((totalAccesses - lastAccesses) * requestSize * sysFreqHz * 1e-9) /
-                             ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
-        float curRdBw = ((totalReads - lastRdAcc) * requestSize * sysFreqHz * 1e-9) /
-                        ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
-        float curWrBw = ((totalWrites - lastWrAcc) * requestSize * sysFreqHz * 1e-9) /
-                        ((zinfo->numPhases - lastPhase) * (zinfo->phaseLength)); //((realTime-lastTime)*0.001);
+        // cycles     sec       (10^9)      sec
+        float curBandwidth = (smoothedPhaseAccessesBytes * sysFreqHz * 1e-9) / phaseCycles;
+        float curRdBw = (smoothedPhaseReadsBytes * sysFreqHz * 1e-9) / phaseCycles;
+        float curWrBw = (smoothedPhaseWritesBytes * sysFreqHz * 1e-9) / phaseCycles;
 
         zinfo->usedMemBws[id][0].push_back(curBandwidth);
         zinfo->usedMemBws[id][1].push_back(curRdBw);
         zinfo->usedMemBws[id][2].push_back(curWrBw);
 
-        uint64_t cycles = (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
+        uint64_t printCycles = (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
 
         // Print for every million cycles to std:out
-        if (cycles >= 1000000) {
+        if (printCycles >= 1000000) {
             //OOOCore *core = static_cast<OOOCore *>(zinfo->cores[procIdx+3]);
             //uint64_t amat = (uint64_t) ((double)profTotalRdLat.get() / profReads.get() * 1e9) / sysFreqHz ;
             info("phase %ld mem-%d bandwidth in use: %0.2f GB/s", zinfo->numPhases, id, curBandwidth);
@@ -283,10 +294,9 @@ void LookupMemory::updateLatency() {
         }
 
         // reset the counters for next print phase.
-        lastAccesses = totalAccesses;
-        lastRdAcc = totalReads;
-        lastWrAcc = totalWrites;
         curPhaseAccesses = 0;
+        curPhaseReads = 0;
+        curPhaseWrites = 0;
     }
     lastPhase = zinfo->numPhases;
     __sync_synchronize();
@@ -305,7 +315,7 @@ uint64_t LookupMemory::access(MemReq &req) {
     }
 
     futex_lock(&pageProfileLock);
-    profilePage(req);
+    if(!nicInfo->enableIndependentIngressEgress){ profilePage(req); }
 
     // Update the latency for each phase based on
     // number of accesses received in last phase
@@ -332,6 +342,7 @@ uint64_t LookupMemory::access(MemReq &req) {
         case PUTX:{ // dirty writebacks
             profWrites.atomicInc();
             profTotalWrLat.atomicInc(writeLat);
+            __sync_fetch_and_add(&curPhaseWrites, 1);
             __sync_fetch_and_add(&curPhaseAccesses, 1);
             *req.state=I;
 
@@ -347,6 +358,7 @@ uint64_t LookupMemory::access(MemReq &req) {
         case GETS:{ // shared reads
             profReads.atomicInc();
             profTotalRdLat.atomicInc(readLat);
+            __sync_fetch_and_add(&curPhaseReads, 1);
             __sync_fetch_and_add(&curPhaseAccesses, 1);
 
              // NIC related actions
@@ -358,6 +370,7 @@ uint64_t LookupMemory::access(MemReq &req) {
         case GETX:{ // Exclusive reads
             profReads.atomicInc();
             profTotalRdLat.atomicInc(readLat);
+            __sync_fetch_and_add(&curPhaseReads, 1);
             __sync_fetch_and_add(&curPhaseAccesses, 1);
 
             // NIC related actions
@@ -371,10 +384,7 @@ uint64_t LookupMemory::access(MemReq &req) {
         default: panic("Unknown memory request type");
     }
 
-    // Also capture the read latency histogram for the memory requests.
-    //uint32_t bucket = std::min(NUMBINS - 1, curLatencyInCycles / BINSIZE);
-    uint32_t bucket = std::min(NUMBINS - 1, readLat / BINSIZE);
-    if(zinfo->cacheWarmedUp){latencyHist.inc(bucket, 1);}
+
 
 
     // Declare a respCycle timepoint
@@ -391,6 +401,21 @@ uint64_t LookupMemory::access(MemReq &req) {
         // check if the req is a read or a write
         bool isWrite = (req.type == PUTX || req.flags & MemReq::PKTIN);
 
+        // Record the memory access latency histogram here.
+        // Also capture the read latency histogram for the memory requests.
+        //uint32_t bucket = std::min(NUMBINS - 1, curLatencyInCycles / BINSIZE);
+        uint32_t bucket;
+        if(isWrite) {
+            bucket = std::min(NUMBINS - 1, writeLat / BINSIZE);
+            writeLatencyHist.atomicInc(bucket,1);
+        }else{
+            bucket = std::min(NUMBINS - 1, readLat / BINSIZE);
+            readLatencyHist.atomicInc(bucket,1);
+        }
+
+        if(zinfo->cacheWarmedUp){  latencyHist.atomicInc(bucket, 1); }
+
+
         // Compute the estimated response time here for a read or write request
         // for the bound phase.
         respCycle = req.cycle + (isWrite? minWrLatency : minRdLatency);
@@ -400,13 +425,13 @@ uint64_t LookupMemory::access(MemReq &req) {
         if (interface != nullptr && zinfo->cacheWarmedUp) {
             // Account for the memory access through CXL interface.
             if (isWrite) {
-                interface->accessTX(64+8, "mem"); //extra time to get to device
-                interface->accessRX(8, "ack"); //ack returning from memory
+                interface->accessTX(64+16, "mem", "M2S-RwD"); //CPU to Device (M2S Request With Data)
+                interface->accessRX(16, "mem","S2M-NDR"); //ack returning from memory. S2M No Data Response
                 //interface->accessRX(64); //extra time to return from device
                 //info("Interface added %d cycles to write memory access latency.", extraLat);
             } else {
-                interface->accessTX(8, "mem"); //send request to device
-                interface->accessRX(64+8, "mem"); //get cache block back - data plus metadata
+                interface->accessTX(16, "mem", "M2S-Req"); //send request to device (M2S Request)
+                interface->accessRX(64+16, "mem","S2M-DRS"); //get cache block back with meta data. S2M Data Response.
                 //info("Interface added %d cycles to read memory access latency.", extraLat);
             }
 

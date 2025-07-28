@@ -129,7 +129,7 @@ uint64_t TimingCache::access(MemReq& req) {
     if ( !zinfo->cacheWarmedUp && procIdx == 0 && (zinfo->numPhases > lastPhase) && name=="l3-0b0") {
         //dmsg("======= Begin Phase: %u ========",zinfo->numPhases);
         CacheGroup* group = zinfo->ptrcMaP->at((zinfo->llc));
-        if (!group || group->size() != 1)  //
+        if (!group || group->size() != 1)  // There should be only a single llc.
             panic("Unknown LLC cache group!");
 
         uint32_t totalValidLines = 0, totalNumLines = 0; // Counters to track the total number of valid lines in llc.
@@ -163,6 +163,7 @@ uint64_t TimingCache::access(MemReq& req) {
             futex_unlock(&zinfo->statsDumpLock);
         }
         lastPhase = zinfo->numPhases;
+        __sync_synchronize();
     }
 
     int req_level = req.flags >> 16;

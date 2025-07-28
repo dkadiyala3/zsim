@@ -517,7 +517,6 @@ void generate_raw_timestamp_files(bool run_success){
 }
 /* custom stats reporting */
 void dump_page_stats(){
-
     GlobSimInfo* zinfo  = static_cast<GlobSimInfo*>(gm_get_glob_ptr());
 
     for(uint64_t id=0; id<zinfo->memPageStats.size(); ++id){
@@ -544,7 +543,7 @@ void dump_page_stats(){
             //zinfo->memPageStats[id]->dumpPerPhaseBwContribution(zinfo->phaseLength,
             //                                                    zinfo->numPhases);
         }else{
-            printf("%s:%d %s This is a null pointer\n",__FILE__,__LINE__,__FUNCTION__);
+            info("%s:%d %s This is a null pointer\n",__FILE__,__LINE__,__FUNCTION__);
             //std::cout<<"This is a null pointer"<<std::endl;
         }
     }
@@ -581,6 +580,9 @@ void dump_memory_stats(){
     std::ofstream mem_bw_rpt("used_memory_bandwidth.csv");
     mem_bw_rpt<<"# Memory Bandwidth(GB/s) stats per controller and request type"<<std::endl;
     mem_bw_rpt<<"# Reports avg memory bandwidth for every 100 phases"<<std::endl;
+    mem_bw_rpt<<"# reqType = 0 (total bandwidth)"<<std::endl;
+    mem_bw_rpt<<"# reqType = 1 (read bandwidth)"<<std::endl;
+    mem_bw_rpt<<"# reqType = 2 (write bandwidth)"<<std::endl;
     mem_bw_rpt<<"# ============================================"<<std::endl;
     for(uint32_t memCntlr = 0; memCntlr<zinfo->numMemControllers; ++memCntlr){
         //std::string filename = "mem-"+std::to_string(memCntlr)+"_used_memory_bandwidth.txt";
@@ -606,8 +608,30 @@ void dump_memory_stats(){
     mem_bw_rpt.close();
 
 
+    // Dump the CXL bandwith utilization per phase
+    mem_bw_rpt.open("used_cxl_interface_bandwidth.csv");
+    mem_bw_rpt<<"# CXL Interface Bandwidth (GB/s) stats"<<std::endl;
+    mem_bw_rpt<<"# Reports avg cxl bandwidth utilization for every 100 phases"<<std::endl;
+    mem_bw_rpt<<"# ============================================"<<std::endl;
 
+    mem_bw_rpt<<std::endl;
+    mem_bw_rpt<<"#phases,TX,TX-mem,TX-io,TX-meta,RX,RX-mem,RX-io,RX-meta"<<std::endl;
 
+    std::vector<float> sum(8,0.0); uint32_t count = 0;
+    for(auto &bw : zinfo->cxlInterfaceBw){
+        ++count;
+        for(int i=0; i<8; ++i){ sum[i]+=bw[i]; }
+        if((count%100) == 0) {
+                mem_bw_rpt<<count;
+            for(int i=0; i<8; ++i){
+                mem_bw_rpt<<","<<std::setprecision(3) << std::fixed << (sum[i]/100);
+                sum[i]=0.0;
+            }   mem_bw_rpt<<std::endl;
+        }
+    }
+    mem_bw_rpt.close();
+
+    /*
     // Dump the memory arrivte rate per million cycles for each mem controller
     mem_bw_rpt.open("memory_access_arrival_rate.csv");
     mem_bw_rpt<<"# Memory arrival rate per million cycles per controller"<<std::endl;
@@ -622,6 +646,7 @@ void dump_memory_stats(){
         }
     }
     mem_bw_rpt.close();
+    */
 }
 
 

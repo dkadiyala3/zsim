@@ -514,20 +514,16 @@ uint64_t DDRMemory::access(MemReq& req) {
         uint64_t extraLat = 0;
 
         if (interface != nullptr) {
-          if (isWrite) {
-            //extraLat += interface->accessTX(64+8, "mem"); //extra time to get to device
-            interface->accessTX(64+8, "mem"); //extra time to get to device
-            interface->accessRX(8, "mem"); //ack returning from memory
-            //interface->accessRX(64); //extra time to return from device
-            //info("Interface added %d cycles to write memory access latency.", extraLat);
-          } else {
-            //extraLat += interface->accessTX(8, "mem"); //send request to device
-            //extraLat += interface->accessRX(64+8, "mem"); //get cache block back - data plus metadata
-            interface->accessTX(8, "mem"); //send request to device
-            interface->accessRX(64+8, "mem"); //get cache block back - data plus metadata
-
-            //info("Interface added %d cycles to read memory access latency.", extraLat);
-          }
+            if (isWrite) {
+                interface->accessTX(64+16, "mem", "M2S-RwD"); //CPU to Device (M2S Request With Data)
+                interface->accessRX(16, "mem","S2M-NDR"); //ack returning from memory. S2M No Data Response
+                //interface->accessRX(64); //extra time to return from device
+                //info("Interface added %d cycles to write memory access latency.", extraLat);
+            } else {
+                interface->accessTX(16, "mem", "M2S-Req"); //send request to device (M2S Request)
+                interface->accessRX(64+16, "mem","S2M-DRS"); //get cache block back with meta data. S2M Data Response.
+                //info("Interface added %d cycles to read memory access latency.", extraLat);
+            }
         }
         //alex - don't add the extra lat here, do it in weave
         //respCycle += extraLat;

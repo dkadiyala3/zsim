@@ -1275,6 +1275,21 @@ VOID HandleMagicOp(THREADID tid, ADDRINT op) {
                 if (procTreeNode->isInFastForward()) {
                     info("ROI_BEGIN, exiting fast-forward");
                     ExitFastForward();
+
+                    // Added by Divya to support the continuous injection for SURGE.
+                    if(nicInfo->isContinuousInjectionEnabled){
+                        nicInfo = static_cast<glob_nic_elements *>(gm_get_nic_ptr());
+                        futex_lock(&nicInfo->nic_lock);
+                            nicInfo->numProcsEnteredRoi += 1;
+                            info("Proc %d entered into ROI. numProcsEnteredROI: %d numNonNwAppProcs: %d",
+                                     procIdx, nicInfo->numProcsEnteredRoi, nicInfo->numNonNwAppProcs);
+                            if(nicInfo->numNonNwAppProcs == nicInfo->numProcsEnteredRoi){
+                                nicInfo->allProcsInRoi = true;
+                                info("=========== All non-nw apps entered into ROI =========");
+                            }
+                        futex_unlock(&nicInfo->nic_lock);
+                    }
+
                 } else {
                     warn("Ignoring ROI_BEGIN magic op, not in fast-forward");
                 }

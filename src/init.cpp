@@ -86,6 +86,9 @@ typedef std::vector<std::vector<BaseCache *> > CacheGroup;
 // Build each of the groups, starting with the LLC
 std::unordered_map<std::string, CacheGroup *> cMap;
 
+
+//std::unordered_map<std::string, CacheGroup *> cMap;
+
 extern void EndOfPhaseActions(); //in zsim.cpp
 
 /* zsim should be initialized in a deterministic and logical order, to avoid re-reading config vars
@@ -201,7 +204,8 @@ MemObject *BuildMemoryController(Config &config, const std::string &prefix, uint
         float utilityPerc = config.get<double>(prefix + ".utilityPerc", 10.0);
         float stepSize = config.get<double>(prefix + ".stepSize", 1.0);
         g_string filePath = config.get<const char*>(prefix + ".file","");
-        mem = new LookupMemory(id, name, tech, filePath, stepSize, lineSize, utilityPerc, cpuFreqHz, interface);
+        bool enableFixedLatency = config.get<bool>(prefix + ".enableFixedLatency",false);
+        mem = new LookupMemory(id, name, tech, filePath, stepSize, lineSize, utilityPerc, cpuFreqHz, interface, enableFixedLatency);
     }
     else {
         panic("Invalid memory controller type %s", type.c_str());
@@ -666,6 +670,7 @@ static void InitSystem(Config &config, CXLInterface *interface) {
     zinfo->llcWarmupThreshold = config.get<double>("sim.llc_warmup_threshold",0.95);
     info("LLC Warmup Threshold %0.2f", zinfo->llcWarmupThreshold);
     zinfo->ptrcMaP = &cMap;
+
     std::list<std::string> fringe; // FIFO
     fringe.push_back(llc);
     std::list<int> lvls;
@@ -700,7 +705,6 @@ static void InitSystem(Config &config, CXLInterface *interface) {
     /* Since we have checked for no loops, parent is mandatory, and all parents are checked valid,
      * it follows that we have a fully connected tree finishing at the LLC.
      */
-
 
 
     /* ------ Build the memory controllers --------------
