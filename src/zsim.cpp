@@ -368,10 +368,17 @@ VOID FFIBasicBlock(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
     ffiInstrsDone += bblInfo->instrs;
     if (unlikely(ffiInstrsDone >= ffiInstrsLimit)) {
         FFIAdvance();
+
+        // need some logic to synchornize the entry of all fast forwarding processes.
         assert(procTreeNode->isInFastForward());
+        procTreeNode->decrementSyncedFFProcsFlag();
+        __sync_synchronize(); //Make change globally visible
+        while (zinfo->syncedFFProcs) usleep(1*1000);
+        info("Proc %d exited synchronization point!", procIdx);
+
         futex_lock(&zinfo->ffLock);
-            info("FFI: Exiting fast-forward");
             ExitFastForward();
+            info("Proc %d FFI: Exiting fast-forward! syncedFFProcs left: %d numNonNwAppProcs: %d", procIdx, zinfo->syncedFFProcs, nicInfo->numNonNwAppProcs);
 
             if(nicInfo->isContinuousInjectionEnabled){
                 nicInfo = static_cast<glob_nic_elements *>(gm_get_nic_ptr());
@@ -385,10 +392,9 @@ VOID FFIBasicBlock(THREADID tid, ADDRINT bblAddr, BblInfo* bblInfo) {
                     }
                 futex_unlock(&nicInfo->nic_lock);
             }
-
         futex_unlock(&zinfo->ffLock);
-        FFITrackNFFInterval();
 
+        FFITrackNFFInterval();
         SimThreadStart(tid);
     }
 }

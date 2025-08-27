@@ -53,10 +53,25 @@ my $full_cmd = "$scriptName " . join(' ', @ARGV);
 
 ## Variables needed from the top level script for a single run
 my ($help, $configsDir, $scriptsDir, $binary, $benchmark, $llcWarmup,
-	$enableCXL, $percCxlUtil, $cxlBw, $cxlLatency, $enableBaseline,
-	$enableStatelessAlloc, $enablePageAlloc, $fracToCxl,
+	$enableCXL, $percCxlUtil, $cxlBw, $cxlLatency, $enableBaselineNoIo,
+	$enableBaselineWithIo, $enableStatelessAlloc, $enablePageAlloc, $fracToCxl,
 	$enableIo, $recvBufSize, $injRate, $conRate, $fixedLatency
 );
+
+## Paths to copy the contents for the spec related benchmarks
+my %spec_paths = (
+	"bwaves"     => '/home/mount/spec-benchmarks/spec2017/benchspec/CPU/503.bwaves_r/run/run_base_refrate_spec_ref_single_thread-m64.0000',
+	"lbm"        => '/home/mount/spec-benchmarks/spec2017/benchspec/CPU/519.lbm_r/run/run_base_refrate_spec_ref_single_thread-m64.0000',
+	"fotonik3d"  => '/home/mount/spec-benchmarks/spec2017/benchspec/CPU/549.fotonik3d_r/run/run_base_refrate_spec_ref_single_thread-m64.0000',
+	"mcf"        => '/home/mount/spec-benchmarks/spec2017/benchspec/CPU/505.mcf_r/run/run_base_refrate_spec_ref_single_thread-m64.0000',
+	"parest"     => '/home/mount/spec-benchmarks/spec2017/benchspec/CPU/510.parest_r/run/run_base_refrate_spec_ref_single_thread-m64.0000',
+	"cactusbssn" => '/home/mount/spec-benchmarks/spec2017/benchspec/CPU/507.cactuBSSN_r/run/run_base_refrate_spec_ref_single_thread-m64.0000',
+	"omnetpp"    => '/home/mount/spec-benchmarks/spec2017/benchspec/CPU/520.omnetpp_r/run/run_base_refrate_spec_ref_single_thread-m64.0000',
+	"xalancbmk"  => '/home/mount/spec-benchmarks/spec2017/benchspec/CPU/523.xalancbmk_r/run/run_base_refrate_spec_ref_single_thread-m64.0000',
+	"xz"		 => '/home/mount/spec-benchmarks/spec2017/benchspec/CPU/557.xz_r/run/run_base_refrate_spec_ref_single_thread-m64.0000'
+);
+
+
 
 # Parse and get the options from commandline
 my %argHash = ( "help"=>sub{&printUsage;exit;},
@@ -71,7 +86,8 @@ my %argHash = ( "help"=>sub{&printUsage;exit;},
 				"cxl-latency"=>\$cxlLatency,
 				"stateless-alloc"=>\$enableStatelessAlloc,
 				"weighted-page-alloc"=>\$enablePageAlloc,
-			    "enable-baseline"=>\$enableBaseline,
+			    "enable-baseline-no-io"=>\$enableBaselineNoIo,
+				"enable-baseline-with-io"=>\$enableBaselineWithIo,
 				"frac-alloc-cxl"=>\$fracToCxl,
 				"enable-io"=>\$enableIo,
 				"recv-buf-size-MB"=>\$recvBufSize,
@@ -92,7 +108,8 @@ GetOptions(\%argHash,'help',
 					 'cxl-latency=i{1}',
 					 'stateless-alloc=s{1}',
 					 'weighted-page-alloc=s{1}',
-	                 'enable-baseline=s{1}',
+	                 'enable-baseline-no-io=s{1}',
+					 'enable-baseline-with-io=s{1}',
 					 'frac-alloc-cxl=f',
 					 'enable-io=s{1}',
 	                 'recv-buf-size-MB=i',
@@ -117,20 +134,132 @@ GetOptions(\%argHash,'help',
 exit;
 
 
+#sub runBenchmark {
+#	# try to dump a run.sh file just to make sure it helps to re-run individual run later.
+#	my $temp_path;
+#	my $pass = 0;
+#
+#	&info("Launching ./run.sh");
+#	`bash run.sh`;
+#
+#	### Code for testing purpose!
+#	#for(my $i=0; $i<10; $i++){
+#	#	sleep(1);
+#	#}
+#	#`touch zsim.h5 zsim.out`;
+#}
+
 sub runBenchmark {
 	# try to dump a run.sh file just to make sure it helps to re-run individual run later.
 	my $temp_path;
-	my $pass = 0;
+	my $fail = "false";
 
-	&info("Launching ./run.sh");
-	`bash run.sh`;
+	my $test = "false";
+	if ($test eq "true") {
+		### Code for testing purpose!
+		for (my $i = 0; $i < 10; $i++) {
+			sleep(1);
+		}
+		`touch zsim.h5 zsim.out`;
+	}
+	else {
 
-	## Code for testing purpose!
-	#for(my $i=0; $i<20; $i++){
-	#	sleep(1);
-	#}
-	#`touch zsim.h5 zsim.out`;
+		# `bash run.sh`;
+		my $cmd = "/bin/bash run.sh";
+
+		&info("Launching $cmd");
+		$| = 1;
+
+		my $child_pid = open(my $PIPE, "-|", "$cmd 2>&1") ||
+			die(&error("Cannot fork a process to run: $!\n"));
+
+		&info("Current PID: $$ Child PID: $child_pid");
+		while (my $line = <$PIPE>) {
+			chomp $line;
+
+			if ($line =~ m/Pin app terminated abnormally/) {
+				$fail = "true";
+				&warn("Found: $line\n");
+				last;
+			}
+		}
+		sleep(5);
+		&info("Killing PID $child_pid\n") if($fail eq "true");
+		kill(-9, -$child_pid) if($fail eq "true");
+		close($PIPE);
+	}
 }
+
+#sub runBenchmark {
+#	my $fail = "false";
+#	my $test = "false";
+#
+#	$| = 1; # Autoflush for real-time logs
+#
+#	if ($test eq "true") {
+#		# Test mode
+#		for (my $i = 0; $i < 10; $i++) { sleep(1); }
+#		`touch zsim.h5 zsim.out`;
+#		return;
+#	}
+#
+#	&info("Launching /bin/bash run.sh");
+#
+#	my $child_pid;
+#	my $pipe;
+#
+#	# Create a pipe for capturing output
+#	pipe(my $reader, my $writer) or die "Cannot create pipe: $!";
+#
+#	$child_pid = fork();
+#	die "Cannot fork: $!" unless defined $child_pid;
+#
+#	if ($child_pid == 0) {
+#		# CHILD process
+#		# Make the child the leader of a new process group
+#		POSIX::setsid() or die "Cannot setsid: $!";
+#
+#		# Redirect STDOUT and STDERR to the pipe
+#		close($reader);  ## Child process does not use reader. only parent does!
+#		                 ## instead child process writes to the writer which goes
+#		                 ## into the pipe
+#		open(STDOUT, ">&", $writer) or die "Cannot redirect STDOUT: $!";
+#		open(STDERR, ">&", $writer) or die "Cannot redirect STDERR: $!";
+#
+#		exec("/bin/bash", "run.sh") or die "Cannot exec run.sh: $!";
+#	}
+#
+#	# PARENT process
+#	close($writer); # We only read from the pipe. We don't need writer in parent process.
+#	$pipe = $reader;
+#
+#	while (my $line = <$pipe>) {
+#		chomp $line;
+#		if ($line =~m/Pin app terminated abnormally/) {
+#			$fail = "true";
+#			&warn("Found: $line");
+#			last;
+#		}
+#		# Uncomment to see all output
+#		# print "[run.sh] $line\n";
+#	}
+#
+#	# Close pipe
+#	close($pipe);
+#
+#	if ($fail eq "true") {
+#		&info("Killing entire process group for PID $child_pid");
+#		# Kill the child process group (child is group leader)
+#		kill(-9, -${child_pid});
+#		&info("Killed process group $child_pid");
+#		sleep(5);
+#	}
+#	else {
+#		# Wait for child to finish normally
+#		waitpid($child_pid, 0);
+#	}
+#}
+
 
 sub initialize{
 	# step-1 create the directory structure and move into it.
@@ -138,9 +267,10 @@ sub initialize{
 	($path = "$path/stateless-alloc") if($enableStatelessAlloc eq "true");
 	($path = "$path/weighted-page-alloc") if($enablePageAlloc eq "true");
 	($path = "$path/fixed-latency") if($fixedLatency eq "true");
-	($path = "$path/baseline") if($enableBaseline eq "true" && $fixedLatency eq "false");
+	($path = "$path/baseline-no-io") if($enableBaselineNoIo eq "true" && $fixedLatency eq "false");
+	($path = "$path/baseline-with-io") if($enableBaselineWithIo eq "true" && $fixedLatency eq "false");
 
-	if($enableBaseline eq "false") {
+	if($enableBaselineNoIo eq "false" && $enableBaselineWithIo eq "false" && $fixedLatency eq "false") {
 		$path = "$path/CXL-RT-" . ($cxlLatency * 2) . "ns";
 		$path = "$path/cxl_utility_${percCxlUtil}"; # append the CXL perc utility
 
@@ -168,16 +298,28 @@ sub initialize{
 		`cp $configsDir/benchmarks/$benchmark/no-io.procs.ext procs.ext`;
 		`cat procs.ext >> zsim.cfg`
 
-	}elsif($enableBaseline eq "true"){
-		(&error("Unable to find zsim master baseline configuration file")) if (!(-e -f -r "$configsDir/zsim/master-zsim_baseline.cfg"));
-		`cp $configsDir/zsim/master-zsim_baseline.cfg zsim.cfg`;
+	}
+	elsif($enableBaselineNoIo eq "true"){
+		(&error("Unable to find zsim master baseline configuration file")) if (!(-e -f -r "$configsDir/zsim/master-zsim_baseline_no-io.cfg"));
+		`cp $configsDir/zsim/master-zsim_baseline_no-io.cfg zsim.cfg`;
 
 		# copy the benchmark related generate_config.pl
 		(&error("Unable to find the benchmark related procs file")) if(!(-e -f -r "$configsDir/benchmarks/$benchmark/no-io.procs.ext"));
 		`cp $configsDir/benchmarks/$benchmark/no-io.procs.ext procs.ext`;
 		`cat procs.ext >> zsim.cfg`
 
-	}elsif($enableIo eq "true"){
+	}
+	elsif($enableBaselineWithIo eq "true"){
+		(&error("Unable to find zsim master baseline configuration file")) if (!(-e -f -r "$configsDir/zsim/master-zsim_baseline_with-io.cfg"));
+		`cp $configsDir/zsim/master-zsim_baseline_with-io.cfg zsim.cfg`;
+
+		# copy the benchmark related generate_config.pl
+		(&error("Unable to find the benchmark related procs file")) if(!(-e -f -r "$configsDir/benchmarks/$benchmark/with-io.procs.ext"));
+		`cp $configsDir/benchmarks/$benchmark/with-io.procs.ext procs.ext`;
+		`cat procs.ext >> zsim.cfg`
+
+	}
+	elsif(($enableBaselineWithIo eq "false") && ($enableIo eq "true")){
 		(&error("Unable to find zsim master io configuration file")) if (!(-e -f -r "$configsDir/zsim/master-zsim_with-io.cfg"));
 		`cp $configsDir/zsim/master-zsim_with-io.cfg zsim.cfg`;
 
@@ -186,7 +328,8 @@ sub initialize{
 		`cp $configsDir/benchmarks/$benchmark/with-io.procs.ext procs.ext`;
 		`cat procs.ext >> zsim.cfg`
 
-	}else{
+	}
+	else{
 		(&error("Unable to find zsim master regular configuration file")) if (!(-e -f -r "$configsDir/zsim/master-zsim_no-io.cfg"));
 		`cp $configsDir/zsim/master-zsim_no-io.cfg zsim.cfg`;
 
@@ -227,6 +370,14 @@ sub initialize{
 	foreach (@cmds){
 		`$_`;
 	}
+
+	## Special setup for the spec 2017 workloads.
+	if(exists($spec_paths{$benchmark})){
+		my $path = $spec_paths{$benchmark};
+		system("ln -sf $path/* .");
+		&info("Created softlinks for $benchmark from $path ..");
+	}
+
 
 	## Change the file permissions.
 	`chmod -R 777 $path`;
@@ -290,7 +441,7 @@ sub inputValidation{
 	($enableIo="false") if(!defined($enableIo));
 	$enableIo=~tr/A-Z/a-z/;
 
-	($recvBufSize=1) if(!defined($recvBufSize));
+	($recvBufSize=2) if(!defined($recvBufSize));
 	$recvBufSize = sprintf("%d",($recvBufSize*1024*1024));
 	($injRate=2) if(!defined($injRate));
 	($conRate=2) if(!defined($conRate));
@@ -304,11 +455,35 @@ sub inputValidation{
 		&error("Cannot have both stateless allocation and weighted page allocation enabled at same time!");
 	}
 
-	# if baseline is enabled, then disable the rest.
-	($enableBaseline="false") if(!defined($enableBaseline));
-	$enableBaseline=~tr/A-Z/a-z/;
-	if($enableBaseline eq "true"){
-		&warn("Baseline configuration is turned on. Disabling CXL, io, and traffic allocations");
+	# if baseline-no-io is enabled,
+	($enableBaselineNoIo="false") if(!defined($enableBaselineNoIo));
+	$enableBaselineNoIo=~tr/A-Z/a-z/;
+
+	# if baseline-with-io is enabled.
+	($enableBaselineNoIo="false") if(!defined($enableBaselineNoIo));
+	$enableBaselineNoIo=~tr/A-Z/a-z/;
+
+	if($enableBaselineNoIo eq "true"){
+		&warn("Baseline NO IO configuration is turned on. Disabling CXL, io, and traffic allocations");
+		$enableBaselineWithIo = "false";
+		$enableCXL = "false";
+		$enableStatelessAlloc = "false";
+		$enablePageAlloc = "false";
+		$fracToCxl = "0.00";
+		$enableIo = "false";
+	}
+	if($enableBaselineWithIo eq "true"){
+		&warn("Baseline WITH IO configuration is turned on. Disabling CXL and traffic allocations. Enabling IO");
+		$enableCXL = "false";
+		$enableStatelessAlloc = "false";
+		$enablePageAlloc = "false";
+		$fracToCxl = "0.00";
+
+		$enableIo = "true";
+	}
+
+	if($fixedLatency eq "true"){
+		&warn("FIXED LATENCY configuration is turned on. Disabling CXL, io, and traffic allocations");
 		$enableCXL = "false";
 		$enableStatelessAlloc = "false";
 		$enablePageAlloc = "false";

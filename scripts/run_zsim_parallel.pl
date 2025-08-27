@@ -23,13 +23,13 @@ use v5.10;
 my $verbose=1;
 
 my (@benchmarks, @llcWarmups, @percUtil, @fracAlloc, @cxlLats,
-	@trafficAllocConfigs, @recvBufSizes, @injRates, @conRates);
+	@trafficAllocConfigs, @recvBufSizes, @injRates, @conRates, @benchmarksAndLLCWarmups);
 
 my ($help, $maxProcs, $binary, $configsDir, $scriptsDir,
-	$benchmarksStr, $enableCxl, $percCxlUtilStr, $fracCxlAllocStr,
+	$enableCxl, $percCxlUtilStr, $fracCxlAllocStr,
 	$cxlBw, $cxlLatStr, $trafficAllocConfigsStr,
 	$enableIo, $recvBufSizeStr, $injRatesStr, $conRatesStr,
-	$enableFixedLatency, $enableBaseline);
+	$enableFixedLatency, $enableBaselineNoIo, $enableBaselineWithIo);
 
 my %llcWarmupThreshMap;
 
@@ -39,15 +39,15 @@ my %argHash = (
 	"binary"=>\$binary,
 	"master-configs"=>\$configsDir,
 	"scripts-dir"=>\$scriptsDir,
-	"benchmarks"=>\@benchmarks,
-	"llc-warmups"=>\@llcWarmups,
+	"benchmarks"=>\@benchmarksAndLLCWarmups,
 	"enable-cxl"=>\$enableCxl,
 	"perc-cxl-utility"=>\@percUtil,
 	"frac-cxl-alloc"=>\@fracAlloc,
 	"cxl-bw"=>\$cxlBw,
 	"cxl-latencies"=>\@cxlLats,
 	"traffic-alloc-configs"=>\@trafficAllocConfigs,
-	"enable-baseline"=>\$enableBaseline,
+	"enable-baseline-no-io"=>\$enableBaselineNoIo,
+	"enable-baseline-with-io"=>\$enableBaselineWithIo,
 	"enable-io"=>\$enableIo,
 	"recv-buffer-sizes"=>\@recvBufSizes,
 	"injection-rates"=>\@injRates,
@@ -82,15 +82,15 @@ GetOptions(
 	'binary=s'                  => \$binary,
 	'master-configs=s'          => \$configsDir,
 	'scripts-dir=s'             => \$scriptsDir,
-	'benchmarks=s{1,}'          => \@benchmarks,
-	'llc-warmups=s{1,}'			=> \@llcWarmups,
+	'benchmarks=s{1,}'          => \@benchmarksAndLLCWarmups,
 	'enable-cxl=s'              => \$enableCxl,
 	'perc-cxl-utility=f{1,}'    => \@percUtil,
 	'frac-cxl-alloc=f{1,}'      => \@fracAlloc,
 	'cxl-bw=f'                  => \$cxlBw,
 	'cxl-latencies=i{1,}'       => \@cxlLats,
 	'traffic-alloc-configs=s{1,}' => \@trafficAllocConfigs,
-	'enable-baseline=s{1}'		=> \$enableBaseline,
+	'enable-baseline-no-io=s{1}' => \$enableBaselineNoIo,
+	'enable-baseline-with-io=s{1}' => \$enableBaselineWithIo,
 	'enable-io=s'               => \$enableIo,
 	'recv-buffer-sizes=i{1,}'   => \@recvBufSizes,
 	'injection-rates=i{1,}'     => \@injRates,
@@ -181,7 +181,8 @@ sub poolTasksWithoutIo{
 						$cmd = $cmd . " \-\-benchmark $benchmark";
 						$cmd = $cmd . " \-\-llc-warmup $llcWarmupThreshMap{$benchmark}";
 						$cmd = $cmd . " \-\-enable-fixed-latency $enableFixedLatency";
-						$cmd = $cmd . " \-\-enable-baseline $enableBaseline";
+						$cmd = $cmd . " \-\-enable-baseline-no-io $enableBaselineNoIo";
+						$cmd = $cmd . " \-\-enable-baseline-with-io $enableBaselineWithIo";
 						$cmd = $cmd . " \-\-enable-cxl $enableCxl";
 						$cmd = $cmd . " \-\-cxl-bw $cxlBw";
 						$cmd = $cmd . " \-\-cxl-latency $latency";
@@ -217,7 +218,8 @@ sub poolTasksWithIo{
 								$cmd = $cmd . " \-\-benchmark $benchmark";
 								$cmd = $cmd . " \-\-llc-warmup $llcWarmupThreshMap{$benchmark}";
 								$cmd = $cmd . " \-\-enable-fixed-latency $enableFixedLatency";
-								$cmd = $cmd . " \-\-enable-baseline $enableBaseline";
+								$cmd = $cmd . " \-\-enable-baseline-no-io $enableBaselineNoIo";
+								$cmd = $cmd . " \-\-enable-baseline-with-io $enableBaselineWithIo";
 								$cmd = $cmd . " \-\-enable-cxl $enableCxl";
 								$cmd = $cmd . " \-\-cxl-bw $cxlBw";
 								$cmd = $cmd . " \-\-cxl-latency $latency";
@@ -256,17 +258,14 @@ sub inputValidation {
 	 chomp($configsDir = `readlink -f $configsDir`);
 	(&error("Unable to find zsim configs directory inside $configsDir"))if(!(-d "$configsDir/zsim"));
 
-	# Check the warmup thresholds and make a hashmap
-	(&error("Please provide one value per benchmark")) if(scalar(@llcWarmups) != scalar(@benchmarks));
-	my @warmups = @llcWarmups;
-	foreach my $benchmark (@benchmarks){
-		$llcWarmupThreshMap{$benchmark} = shift(@warmups);
+	# parse the benchmarks and warmup thresholds;
+	(&error("Please provide a valid benchmark and llc warmup threshold")) if(scalar(@benchmarksAndLLCWarmups) == 0 || scalar(@benchmarksAndLLCWarmups)%2!=0);
+	for(my $idx=0; $idx<scalar(@benchmarksAndLLCWarmups)-1; $idx=$idx+2){
+		push(@benchmarks,$benchmarksAndLLCWarmups[$idx]);
+		$llcWarmupThreshMap{$benchmarksAndLLCWarmups[$idx]} = $benchmarksAndLLCWarmups[$idx+1];
 	}
 
-	#check benchmarks
-	#(&error("Please provide valid benchmarks")) if(!defined($benchmarksStr));
-	#$benchmarksStr=~s/^\s+//; $benchmarksStr=~s/\s+$//;
-	#my @tokens = split(/[,\s]+/,$benchmarksStr);
+	# validate the input benchmarks.
 	my @tmp;
 	foreach my $benchmark (@benchmarks){
 		if( -d "$configsDir/benchmarks/$benchmark"){
@@ -276,8 +275,12 @@ sub inputValidation {
 		}
 	}
 	&info("Total number of valid benchmarks are ".scalar(@tmp)."\n");
+	my $str;
+	$str = sprintf("\t%-15s       %-8s","BENCHMARK","LLC_WARMUP_THRESHOLD"); &info("$str");
+	$str = sprintf("\t%-15s       %-8s","---------","--------------------"); &info("$str");
 	foreach(@tmp){
-		&info("\t|-- $_ \- $llcWarmupThreshMap{$_} \(llc_warmup_threshold\)");
+		$str = sprintf("\t|-- %-15s \-\t%-4s",$_,$llcWarmupThreshMap{$_}); &info("$str");
+		#&info("\t|-- $_ \- $llcWarmupThreshMap{$_} \(llc_warmup_threshold\)");
 	}
 	print("\n");
 
@@ -347,30 +350,47 @@ sub inputValidation {
 	(&error("Please provide atleast one valid IO consumption rate \[2 \| 10 \| 16\]")) if(scalar(@conRates)==0);
 
 	# check if baseline config is enabled.
-	($enableBaseline="false") if(!defined($enableBaseline));
-	$enableBaseline=~tr/A-Z/a-z/;
+	($enableBaselineNoIo="false") if(!defined($enableBaselineNoIo));
+	$enableBaselineNoIo=~tr/A-Z/a-z/;
+
+	# check if baseline config is enabled.
+	($enableBaselineWithIo="false") if(!defined($enableBaselineWithIo));
+	$enableBaselineWithIo=~tr/A-Z/a-z/;
 
 	# check fixed latency is enabled
 	($enableFixedLatency = "false")if(!defined($enableFixedLatency));
 	$enableFixedLatency=~tr/A-Z/a-z/;
 
 
-	if($enableFixedLatency eq "true" || $enableBaseline eq "true"){
-		&warn("Baseline configuration is turned on. Disabling CXL, io, and traffic allocations");
-		$enableBaseline = "true";
+	if($enableFixedLatency eq "true" || $enableBaselineNoIo eq "true" || $enableBaselineWithIo eq "true"){
+		&warn("Baseline configuration is turned on!");
 		$enableCxl = "false";
 		$enableIo = "false";
-
 		@cxlLats = ("50");
 		@trafficAllocConfigs = ("NILL");
 		@percUtil = ("100.0");
 		@fracAlloc = ("0.00");
 
+		if($enableFixedLatency eq "true"){
+			$enableBaselineNoIo = "false";
+			$enableBaselineWithIo = "false";
+			&warn("FIXED LATENCY Configuration is enabled!");
+
+		}elsif($enableBaselineNoIo eq "true"){
+			$enableBaselineWithIo = "false";
+			$enableFixedLatency = "false";
+			&warn("Baseline NO IO Configuration is enabled!");
+
+		}elsif($enableBaselineWithIo eq "true"){
+			$enableBaselineNoIo = "false";
+			$enableFixedLatency = "false";
+			&warn("Baseline WITH IO Configuration is enabled!");
+		}
 	}
 
 	# Disable adding runs pertaining to network if the IO is not enabled
 	if($enableIo eq "false"){
-		@recvBufSizes = ("1");
+		@recvBufSizes = ("2");
 		@injRates=("2");
 		@conRates=("2");
 	}
@@ -414,7 +434,7 @@ sub startMultiprocessing{
 				my $tag = &getrunTag($cmd, $pid);
 				$tracker{$pid}=$tag;
 				$all_procs{$tag}='running';
-				&info("Remainig tasks to be dispatched: ".scalar(@taskPool));# if($abort_flag);
+				&info("Remaining tasks to be dispatched: ".scalar(@taskPool));# if($abort_flag);
 	
 			}elsif($pid==0){ 
 				# this is a child process.
@@ -491,7 +511,8 @@ sub getrunTag{
 	($benchmark=$1) if($string=~m/\-\-benchmark\s+(\S+)/);
 	($config="wtpage") if($string=~m/\-\-(weighted-page-alloc)\s+(true)/);
 	($config="stless") if($string=~m/\-\-(stateless-alloc)\s+(true)/);
-	($config="baseline") if($string=~m/\-\-(enable-baseline)\s+(true)/);
+	($config="baseline-no-io") if($string=~m/\-\-(enable-baseline-no-io)\s+(true)/);
+	($config="baseline-with-io") if($string=~m/\-\-(enable-baseline-with-io)\s+(true)/);
 	($config="fixedLat") if($string=~m/\-\-(enable-fixed-latency)\s+(true)/);
 	($latency= $1 * 2) if($string=~m/\-\-cxl\-latency\s+(\S+)/);
 	($utility=$1) if($string=~m/\-\-perc\-utility\s+(\S+)/);

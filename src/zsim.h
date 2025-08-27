@@ -57,6 +57,7 @@ class VectorCounter;
 class AccessTraceWriter;
 class TraceDriver;
 class FilterCache;
+class TimingCache;
 template <typename T> class g_vector;
 
 typedef std::vector<std::vector<BaseCache *> > CacheGroup;
@@ -147,6 +148,8 @@ struct GlobSimInfo {
     volatile uint32_t globalFFProcs; //count of processes that are in either synced or unsynced FF
 
     volatile bool terminationConditionMet;
+
+    volatile uint32_t syncedFFProcs;
 
     const char* outputDir; //all the output files mst be dumped here. Stored because complex workloads often change dir, then spawn...
 
@@ -246,8 +249,9 @@ struct GlobSimInfo {
     lock_t statsDumpLock;
 
     // hooks to track the cache objects globally
-    const char* llc;  // holds the name of llc cache group
-    std::unordered_map<std::string, CacheGroup *>* ptrcMaP; // pointer to cMap structure. Assigned to cMap in init.cpp
+    BaseCache** llc_banks;
+    uint32_t numllc_banks;
+
     lock_t llcLock;
     bool cacheWarmedUp; // global flag to indicate the llc warmup.
     double llcWarmupThreshold;
@@ -273,6 +277,7 @@ extern uint64_t procMask;
 extern GlobSimInfo* zinfo;
 extern glob_nic_elements* nicInfo;
 extern FilterCache** l1d_caches;
+
 
 //Process-wide functions, defined in zsim.cpp
 uint32_t getCid(uint32_t tid);

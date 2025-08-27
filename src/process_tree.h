@@ -125,6 +125,7 @@ class ProcessTreeNode : public GlobAlloc {
         //In cpp file, they need to access zinfo
         void enterFastForward();
         void exitFastForward();
+        void decrementSyncedFFProcsFlag();
 
         inline uint32_t getClockDomain() const {
             return clockDomain;

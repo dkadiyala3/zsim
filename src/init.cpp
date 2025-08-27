@@ -658,7 +658,6 @@ static void InitSystem(Config &config, CXLInterface *interface) {
     if (parentlessCacheGroups.size() != 1) panic("Only one last-level cache allowed, found: %s",
                                                  Str(parentlessCacheGroups).c_str());
     std::string llc = parentlessCacheGroups[0];
-    zinfo->llc = llc.c_str();
 
     auto isTerminal = [&](std::string group) -> bool {
         return childMap[group].size() == 0;
@@ -669,7 +668,6 @@ static void InitSystem(Config &config, CXLInterface *interface) {
     zinfo->cacheWarmedUp = false;
     zinfo->llcWarmupThreshold = config.get<double>("sim.llc_warmup_threshold",0.95);
     info("LLC Warmup Threshold %0.2f", zinfo->llcWarmupThreshold);
-    zinfo->ptrcMaP = &cMap;
 
     std::list<std::string> fringe; // FIFO
     fringe.push_back(llc);
@@ -701,6 +699,26 @@ static void InitSystem(Config &config, CXLInterface *interface) {
     //Check single LLC
     if (cMap[llc]->size() != 1) panic("Last-level cache %s must have caches = 1, but %ld were specified", llc.c_str(),
                                       cMap[llc]->size());
+
+    CacheGroup* llcGroup = cMap[llc];
+    zinfo->numllc_banks = (*llcGroup)[0].size();
+    zinfo->llc_banks = gm_memalign<BaseCache*>(CACHE_LINE_BYTES, 12);
+    for(int i=0; i<zinfo->numllc_banks; ++i){
+        zinfo->llc_banks[i] = (*llcGroup)[0][i];
+    }
+
+
+    //Populate global core info
+    //assert(zinfo->numCores == coreIdx);
+    //zinfo->cores = gm_memalign<Core *>(CACHE_LINE_BYTES, zinfo->numCores);
+    //coreIdx = 0;
+    //for (const char *group: coreGroupNames) {
+    //    for (Core *core: coreMap[group]) {
+    //        zinfo->cores[coreIdx++] = core;
+    //        info("CoreGroup: %s  CoreIndex: %d", group, coreIdx-1);
+    //    }
+    //}
+
 
     /* Since we have checked for no loops, parent is mandatory, and all parents are checked valid,
      * it follows that we have a fully connected tree finishing at the LLC.
@@ -1281,6 +1299,8 @@ static void InitSystem(Config &config, CXLInterface *interface) {
     nicInfo->numProcsEnteredRoi = 0;
     nicInfo->allProcsInRoi = false;
 
+    zinfo->syncedFFProcs = nonNwProcs;
+
     uint32_t inval_read_rb = config.get<uint32_t>("sim.inval_read_rb", 0);
     nicInfo->inval_read_rb = inval_read_rb;
 
@@ -1433,6 +1453,7 @@ void SimInit(const char *configFile, const char *outputDir, uint32_t shmid) {
     zinfo->statsBackends = new g_vector<StatsBackend *>();
 
     l1d_caches = gm_calloc<FilterCache *>(256);
+
 
     // Initialize the config file
     Config config(configFile);

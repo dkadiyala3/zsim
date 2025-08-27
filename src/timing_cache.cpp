@@ -124,18 +124,18 @@ uint64_t TimingCache::access(MemReq& req) {
     }
 
     // mechanism to check if the cache is warmed up or not
-    // cMap structure is thread private to thread-0
-    // Also trigger this dump always from bank 0 of l3 cache to avoid multiple triggers from remaining banks.
-    if ( !zinfo->cacheWarmedUp && procIdx == 0 && (zinfo->numPhases > lastPhase) && name=="l3-0b0") {
+    //if ( !zinfo->cacheWarmedUp && procIdx == 0 && (zinfo->numPhases > lastPhase) && name=="l3-0b0") {
+    if ( !zinfo->cacheWarmedUp && (zinfo->numPhases > lastPhase)) {
         //dmsg("======= Begin Phase: %u ========",zinfo->numPhases);
-        CacheGroup* group = zinfo->ptrcMaP->at((zinfo->llc));
-        if (!group || group->size() != 1)  // There should be only a single llc.
-            panic("Unknown LLC cache group!");
+        futex_lock(&zinfo->llcLock);
+        if( !zinfo->cacheWarmedUp && (zinfo->numPhases > lastPhase)) { // This is to ensure any thread that entered the
+                                                                       // first if block should not proceed to check llc
+                                                                       // again and dump stats again.
+                                                                       // It's a hacky way but works for now! (DIVYA)
 
-        uint32_t totalValidLines = 0, totalNumLines = 0; // Counters to track the total number of valid lines in llc.
-
-        for (auto& cache: *group) {
-            for (auto& bank: cache) {
+            uint32_t totalValidLines = 0, totalNumLines = 0; // Counters to track the total number of valid lines in llc.
+            for (int i = 0; i < zinfo->numllc_banks; ++i) {  // iterate over all the llc banks to check valid lines.
+                BaseCache *bank = zinfo->llc_banks[i];
                 if (TimingCache *cachePtr = dynamic_cast<TimingCache *>(bank)) { // since we are dealing with llc
                     uint32_t numValidLines = 0;
                     for (uint32_t idx = 0; idx < numLines; idx++) {
@@ -146,24 +146,28 @@ uint64_t TimingCache::access(MemReq& req) {
                     totalValidLines += numValidLines;
                 }
             }
-        }
-        //dmsg("======= Phase: %lu totalValid: %u totalLines: %u ========",zinfo->numPhases, totalValidLines, totalNumLines);
-        // check if the cache is warmed up to 95%
-        if(totalNumLines > 0 && (static_cast<double>(totalValidLines) / totalNumLines) >= zinfo->llcWarmupThreshold){
-            info("======= Phase: %lu totalValid: %u totalLines: %u ========",
-                 zinfo->numPhases, totalValidLines, totalNumLines);
 
-            zinfo->cacheWarmedUp = true;
+            //dmsg("======= Phase: %lu totalValid: %u totalLines: %u ========",zinfo->numPhases, totalValidLines, totalNumLines);
+            // check if the cache is warmed up to 95%
+            if (totalNumLines > 0 && (static_cast<double>(totalValidLines) / totalNumLines) >= zinfo->llcWarmupThreshold) {
+                info("======= Phase: %lu totalValid: %u totalLines: %u ========",
+                     zinfo->numPhases, totalValidLines, totalNumLines);
+
+                info("====== L3 Cache is Warmed up!  Dumping the stats ======= \n");
+                futex_lock(&zinfo->statsDumpLock);
+                    info("Dumping the stats accumulated so far with trigger 30000");
+                    //zinfo->trigger = (30000 + procIdx);
+                    zinfo->trigger = (30000);
+                    for (StatsBackend *backend: *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
+                futex_unlock(&zinfo->statsDumpLock);
+
+                zinfo->cacheWarmedUp = true;  // Enable the cache warmup flag only after the stats dump is over!
+                __sync_synchronize();
+            }
+            lastPhase = zinfo->numPhases;
             __sync_synchronize();
-            info("====== L3 Cache is Warmed up!  Dumping the stats ======= \n");
-            futex_lock(&zinfo->statsDumpLock);
-                info("Dumping the stats accumulated so far with trigger 30000");
-                zinfo->trigger = (30000 + procIdx);
-                for (StatsBackend *backend: *(zinfo->statsBackends)) backend->dump(false /*unbuffered, write out*/);
-            futex_unlock(&zinfo->statsDumpLock);
         }
-        lastPhase = zinfo->numPhases;
-        __sync_synchronize();
+        futex_unlock(&zinfo->llcLock);
     }
 
     int req_level = req.flags >> 16;

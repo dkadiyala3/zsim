@@ -194,8 +194,8 @@ void CXLInterface::printBandwidth() {
         float curMetaDataTXBw = smoothedBytesTXMetaData * conversion;
         float curMetaDataRXBw = smoothedBytesRXMetaData * conversion;
 
-        g_vector<float> bandwidths = {curTXBw, curMemTXBw, curIoTXBw, curMetaDataTXBw, curRXBw, curMemRXBw, curIoRXBw, curMetaDataRXBw};
-        zinfo->cxlInterfaceBw.push_back(bandwidths);
+        //g_vector<float> bandwidths = {curTXBw, curMemTXBw, curIoTXBw, curMetaDataTXBw, curRXBw, curMemRXBw, curIoRXBw, curMetaDataRXBw};
+        //zinfo->cxlInterfaceBw.push_back(bandwidths);
 
         uint64_t printCycles = (zinfo->numPhases - lastPrintPhase) * zinfo->phaseLength;
 
@@ -246,11 +246,12 @@ void CXLInterface::updateTXLatency() {
             load, bandwidth, curPhaseTXBytes.get(), smoothedBytesTXed, zinfo->numPhases);
       load = loadThresh;
       profClampedLoadsTX.inc();
+      curLatencyTX = (uint32_t) (1000.0 * zinfo->freqMHz/1000); // Capping the latency at 1000 nanoseconds.
+  }else {
+
+      double latMultiplier = 1.0 + 0.5 * load / (1.0 - load); //See Pollancek-Khinchine formula
+      curLatencyTX = (uint32_t) (latMultiplier * zeroLoadLatency);
   }
-
-  double latMultiplier = 1.0 + 0.5*load/(1.0 - load); //See Pollancek-Khinchine formula
-  curLatencyTX = (uint32_t)(latMultiplier*zeroLoadLatency);
-
   //info("%s: Load %.2f, latency multiplier %.2f, latency %d", name.c_str(), load, latMultiplier, curLatencyTX);
   uint32_t intLoad = (uint32_t)(load*100.0);
   profLoadTX.inc(intLoad);
@@ -277,12 +278,13 @@ void CXLInterface::updateRXLatency() {
       warn("CXL_INTERFACE: Load exceeds limit on RX path, %f, clamping, bandwidth %f, curPhaseAccesses %lu, smoothed %f, phase %lu",
            load, bandwidth, curPhaseRXBytes.get(), smoothedBytesRXed, zinfo->numPhases);
       load = loadThresh;
-
       profClampedLoadsRX.inc();
-  }
+      curLatencyRX = (uint32_t) (1000.0 * zinfo->freqMHz/1000); // Capping the latency at 1000 nanoseconds.
+  }else {
 
-  double latMultiplier = 1.0 + 0.5*load/(1.0 - load); //See Pollancek-Khinchine formula
-  curLatencyRX = (uint32_t)(latMultiplier*zeroLoadLatency);
+      double latMultiplier = 1.0 + 0.5 * load / (1.0 - load); //See Pollancek-Khinchine formula
+      curLatencyRX = (uint32_t) (latMultiplier * zeroLoadLatency);
+  }
 
   //info("%s: Load %.2f, latency multiplier %.2f, latency %d", name.c_str(), load, latMultiplier, curLatencyRX);
   uint32_t intLoad = (uint32_t)(load*100.0);

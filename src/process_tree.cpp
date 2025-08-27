@@ -105,6 +105,12 @@ bool ProcessTreeNode::notifyEnd() {
     }
 }
 
+void ProcessTreeNode::decrementSyncedFFProcsFlag(){
+    assert(inFastForward);
+   __sync_fetch_and_sub(&zinfo->syncedFFProcs, 1);
+   __sync_synchronize();
+}
+
 void ProcessTreeNode::enterFastForward() {
     assert(!inFastForward);
     inFastForward = true;

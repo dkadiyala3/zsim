@@ -135,7 +135,7 @@ printf("%-4s, %11s, %11s, %4.2f\n", "weighted", "","" , $weightedAmat);
 print "\n";
 print "== Printing the statistical measures ==\n";
 system("perl /home/mount/zSim/scripts/get_updated_variance.pl ./");
-my @content = `perl /home/mount/zSim/scripts/get_updated_variance.pl ./`;
+@content = `perl /home/mount/zSim/scripts/get_updated_variance.pl ./`;
 foreach my $line (@content){
     chomp($line); $line=~s/^\s+//; $line=~s/\s+$//;
     #print "$line\n";
@@ -177,8 +177,8 @@ if($totalTX) {
 #print "RX, $RXlat, $totalRX, ".sprintf("%0.2f",$RXlat/$totalRX)."\n";
 
 print "\n";
-print "$amat0, $stdDevMem0, $amat1, $stdDevMem1, $weightedAmat, $stdDevMerged, $amatRX, $amatTX, $meanipc, $bwMem0, $bwMem1\n";
-system `echo "$amat0, $stdDevMem0, $amat1, $stdDevMem1, $weightedAmat, $stdDevMerged, $amatRX, $amatTX, $meanipc, $bwMem0, $bwMem1" > summary.out`;
+print "$amat0, $stdDevMem0, $amat1, $stdDevMem1, $weightedAmat, $stdDevMerged, $amatRX, $amatTX, $meanipc, $bwMem0, $bwMem1, $memAccesses0, $memAccesses1\n";
+system `echo "$amat0, $stdDevMem0, $amat1, $stdDevMem1, $weightedAmat, $stdDevMerged, $amatRX, $amatTX, $meanipc, $bwMem0, $bwMem1, $memAccesses0, $memAccesses1" > summary.out`;
 print "\n";
 
 exit;

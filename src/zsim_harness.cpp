@@ -758,7 +758,7 @@ int main(int argc, char *argv[]) {
     if (numProcs == 0) panic("No process config found. Config file needs at least a process0 entry");
 
     //Wait for all processes to finish
-    int sleepLength = 30; //300;
+    int sleepLength = 60; //300;
     GlobSimInfo* zinfo = nullptr;
     int32_t secsStalled = 0;
     int64_t lastNumPhases = 0;
